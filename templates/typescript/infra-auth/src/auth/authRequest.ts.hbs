@@ -7,13 +7,14 @@ type Call = (...args: unknown[]) => Promise<unknown>;
 
 /**
  * A Playwright request context that sends the client's bearer token with every request (extraHTTPHeaders), for API
- * tests of a protected service. Dispose it after the test. A token outlives a test run rarely; for a longer run create
- * a new context, which gets a fresh token from the client's cache.
+ * tests of a protected service. Dispose it after the test. The token is read once, here: a context that lives longer than
+ * the token needs a new one, so create it in the test, not in beforeAll, when the provider's tokens are short-lived.
  *
  * Playwright puts the headers of a failed request, the token included, into the call log of its error (and of a failed
  * `expect(response).toBeOK()`), which the reporters print: here that text shows `authorization: ***`. Not masked: a token
  * the server repeats in a response body, which toBeOK() prints too, and the Playwright trace (trace.zip, and an HTML or
- * blob report with it), which keeps the headers of every request. Keep the traces private or turn them off (README).
+ * blob report with it), which keeps the headers of every request. Keep the traces private or turn them off (README);
+ * `context.tracing.stop()` is no way out: Playwright Test stops the same recording later and fails the test.
  */
 export async function authorizedRequest(client: AuthClient, baseURL: string): Promise<APIRequestContext> {
   const authorization = await client.authorization();

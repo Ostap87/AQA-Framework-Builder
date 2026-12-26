@@ -75,10 +75,13 @@ public final class PlaywrightFactory {
 
     /**
      * Marks the current thread's context as failed, so that {@link #closeContext()} keeps its trace and video under the
-     * name of {@code testName}. Call it from a failure hook, before the context is closed.
+     * name of {@code testName}. Call it from a failure hook, before the context is closed. The first name stays: a
+     * failure of a clean-up method after a failed test does not rename the recordings of the test.
      */
     public static void keepArtifacts(String testName) {
-        FAILED_TEST.set(testName == null ? "" : testName);
+        if (FAILED_TEST.get() == null) {
+            FAILED_TEST.set(testName == null ? "" : testName);
+        }
     }
 
     /**

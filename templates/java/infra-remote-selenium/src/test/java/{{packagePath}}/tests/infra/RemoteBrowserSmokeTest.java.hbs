@@ -6,12 +6,14 @@ package {{project.basePackage}}.tests.infra;
 {{#if has.testng}}
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertThrows;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.expectThrows;
 {{else}}
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 {{/if}}
@@ -95,15 +97,17 @@ class RemoteBrowserSmokeTest extends BaseTest {
             new RemoteBrowser.Settings("http://grid:12?" + fake + "@localhost:4444/wd/hub", "none", "", "");
 
 {{#if has.testng}}
-        String message =
-            expectThrows(IllegalStateException.class, () -> broken.start(new MutableCapabilities())).getMessage();
+        IllegalStateException refused =
+            expectThrows(IllegalStateException.class, () -> broken.start(new MutableCapabilities()));
         assertEquals(RemoteBrowser.masked(settings.hubUrl()), "http://***@localhost:4444/wd/hub");
 {{else}}
-        String message =
-            assertThrows(IllegalStateException.class, () -> broken.start(new MutableCapabilities())).getMessage();
+        IllegalStateException refused =
+            assertThrows(IllegalStateException.class, () -> broken.start(new MutableCapabilities()));
         assertEquals("http://***@localhost:4444/wd/hub", RemoteBrowser.masked(settings.hubUrl()));
 {{/if}}
-        assertFalse(message.contains("fake"), message);
+        assertFalse(refused.getMessage().contains("fake"), refused.getMessage());
+        // The stack trace would print a cause, and that one repeats the whole URL.
+        assertNull(refused.getCause());
         assertFalse(settings.toString().contains("fake"), settings.toString());
         assertFalse(RemoteBrowser.masked(inQuery.hubUrl()).contains("fake"), RemoteBrowser.masked(inQuery.hubUrl()));
         assertFalse(inQuery.toString().contains("fake"), inQuery.toString());

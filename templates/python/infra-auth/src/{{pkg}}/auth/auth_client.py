@@ -7,8 +7,8 @@ from `token_url` or from the provider's discovery document (`<issuer>/.well-know
 must be the configured one); both, and the userinfo endpoint of the document, must use https, except on localhost (or
 with allow_http, AUTH_ALLOW_HTTP=1; the endpoints of an https issuer always use https), and have no user info, @ after
 the host (a literal @ is percent-encoded as %40), backslash or control character (a host another URL parser could read
-differently); a redirect is an error, never followed. An example placeholder (`<tenant>`) left in a URL, the client id,
-the scope or the audience stops the client before any request. The client authenticates with HTTP Basic
+differently); a redirect is an error, never followed. An example placeholder (`<tenant>`) left in a setting stops the
+client before any request. The client authenticates with HTTP Basic
 (client_secret_basic), or sends only its id when it has no secret (a public client). A Bearer token is cached until
 shortly before it expires (30 seconds, or half its lifetime when that is shorter), for a day at most; a refresh token is
 not used: the client gets a new token. An error names the endpoint (its query masked: `?***`), the HTTP status and the
@@ -115,9 +115,22 @@ def _has_placeholder(value: str) -> bool:
     return "<" in value or ">" in value or "%3c" in value.lower() or "%3e" in value.lower()
 
 
-def _check_placeholder(value: str, what: str) -> None:
-    if _has_placeholder(value):
-        raise AuthError(f"AuthClient: replace the placeholder in {what} ({value}).")
+def _is_placeholder(secret: str) -> bool:
+    """Whether `secret` is nothing but a placeholder (`<client-secret>`): a real one may contain < and >."""
+    return re.fullmatch(r"\s*<[^<>]+>\s*", secret) is not None
+
+
+def _unfilled_setting(settings: AuthSettings) -> str:
+    """The name of the first setting (URLs aside: see _url_problem) with a placeholder left in it, or ""."""
+    checks = (
+        (_has_placeholder(settings.client_id), "the client id (AUTH_CLIENT_ID)"),
+        (_has_placeholder(settings.scope), "the scope (AUTH_SCOPE)"),
+        (_has_placeholder(settings.audience), "the audience (AUTH_AUDIENCE)"),
+        (_is_placeholder(settings.client_secret), "the client secret (AUTH_CLIENT_SECRET)"),
+        (_has_placeholder(settings.username), "the username (AUTH_USERNAME)"),
+        (_is_placeholder(settings.password), "the password (AUTH_PASSWORD)"),
+    )
+    return next((what for unfilled, what in checks if unfilled), "")
 
 
 # Named tuples: ruff format would drop the parentheses of a bare tuple for Python 3.14 (PEP 758), not valid in 3.13.
@@ -197,7 +210,8 @@ def _url_problem(url: str, what: str, settings: AuthSettings, query: bool, https
         # Not shown either: a password that looks like a port, then a ? (`https://svc:12?pw@idp`), reads as a query.
         return f"AuthClient: {what} must be a URL without {refused}."
     if _has_placeholder(url):
-        return f"AuthClient: replace the placeholder in {what} ({_masked(url)})."
+        # Not shown: a secret may be in the wrong variable.
+        return f"AuthClient: replace the placeholder in {what}."
     scheme = urlsplit(url).scheme
     if host and scheme == "https":
         return ""
@@ -424,15 +438,13 @@ class AuthClient:
         return _checked_discovery(_json_of(response), issuer, url, self._settings)
 
     def _request_token(self) -> tuple[SecretText, float]:
-        settings = self._settings
-        # Before any request: an example value must not reach the provider.
-        for value, what in (
-            (settings.client_id, "the client id (AUTH_CLIENT_ID)"),
-            (settings.scope, "the scope (AUTH_SCOPE)"),
-            (settings.audience, "the audience (AUTH_AUDIENCE)"),
-        ):
-            _check_placeholder(value, what)
+        # Before any request: an example value must not reach the provider. The settings are not a local yet, for pytest
+        # prints the locals of this frame under --showlocals: a value may be a secret in the wrong variable.
+        unfilled = _unfilled_setting(self._settings)
+        if unfilled:
+            raise AuthError(f"AuthClient: replace the placeholder in {unfilled}.")
         endpoint = self.token_endpoint()
+        settings = self._settings
         session = OAuth2Session(
             client_id=settings.client_id,
             client_secret=settings.client_secret or None,

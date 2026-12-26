@@ -301,7 +301,10 @@ describe('fb upgrade that fails half-way (plan z2b)', { timeout: 120_000 }, () =
 
   it('refuses when the original generation cannot be rebuilt as it was, and says how to get out', async () => {
     const dir = copy(pristine);
-    await failOnce(dir, GRADLE, GRADLEW);
+    // Looking for the unknown commit creates .fb-upgrade in the repository for a moment: not in this one (history.ts).
+    const { repo } = fakeRepo('fake-unknown-commit', '9999.01.01');
+    const args = [...GRADLE, ...CATALOG];
+    await failOnce(dir, args, GRADLEW, repo);
     const journal = JSON.parse(read(dir, JOURNAL_PATH));
     const cases = [
       { ...journal, baseTree: '0'.repeat(64) },
@@ -310,7 +313,7 @@ describe('fb upgrade that fails half-way (plan z2b)', { timeout: 120_000 }, () =
     for (const changed of cases) {
       write(dir, JOURNAL_PATH, JSON.stringify(changed));
       const before = snapshot(dir);
-      await expect(upgrade([dir, ...GRADLE])).rejects.toThrow(/Cannot resume.*version control or a backup.*delete \.fb-upgrade\.json.*run the upgrade again/s);
+      await expect(upgrade([dir, ...args], repo)).rejects.toThrow(/Cannot resume.*version control or a backup.*delete \.fb-upgrade\.json.*run the upgrade again/s);
       expect(snapshot(dir)).toEqual(before);
     }
   });

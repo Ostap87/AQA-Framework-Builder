@@ -14,7 +14,7 @@ details:
     MySQL selected as well the project has one copy. The sql tag layer keeps MariaDB Connector/Node.js for mariadb://
     URLs.
   uk: >-
-    Додається автоматично, самостійно не обирається. Той самий mysql2 3.26.6, що й в опції MySQL (MIT, типи в
+    Додається автоматично, самостійно не обирається. Той самий mysql2 3.26.6, що й у варіанті MySQL (MIT, типи в
     комплекті), тож коли обрано й MySQL, у проєкті одна копія. SQL-шар із тегом sql для URL mariadb:// залишає MariaDB
     Connector/Node.js.
 status: hidden

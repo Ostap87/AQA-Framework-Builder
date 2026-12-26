@@ -220,7 +220,7 @@ Each environment has its own file under `src/main/resources/config/`{{#if root.c
 Select one with `-Denv=<name>`; without it, `{{defaultEnv}}` is used. A value is looked up in a fixed order: see
 [Configuration precedence](#configuration-precedence) below.
 
-Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}{{#if has.webUi}}`browser.name`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}{{#if has.mobile}}, `mobile.platform.name`, `appium.url`, `mobile.app`, `mobile.device.name`, `mobile.platform.version`{{#if has.mobileCloud}}, `mobile.cloud`{{/if}}{{/if}}. Read them through
+Main keys: `base.url`, `api.base.url`, {{#if project.includeExamples}}`demo.sut.enabled`, {{/if}}{{#if has.webUi}}`browser.name`, {{/if}}`browser.headless`, `timeout.seconds`{{#if has.httpApi}}, `api.connect.timeout.seconds`, `api.read.timeout.seconds`{{/if}}{{#if has.relationalDb}}, `db.url`, `db.user`, `db.password`{{/if}}{{#if has.mongodb}}, `mongo.uri`{{/if}}{{#if has.redis}}, `redis.uri`{{/if}}{{#if has.mobile}}, `mobile.platform.name`, `appium.url`, `mobile.app`, `mobile.device.name`, `mobile.platform.version`{{#if has.mobileCloud}}, `mobile.cloud`{{/if}}{{/if}}. Read them through
 `Config` / `ConfigLoader`.{{#if has.serenity}} `browser.headless` is not read with Serenity BDD: Serenity starts the browser, headless
 by default, as set in `src/test/resources/serenity.conf`.{{/if}}
 {{#if project.includeExamples}}
@@ -316,6 +316,30 @@ is the only class that names the engine classes; add new shared steps to it rath
 ## API clients
 
 Every client starts from `api.ApiTarget.baseUrl()`{{#if project.includeExamples}}: the local API stubs while `demo.sut.enabled=true`, otherwise `api.base.url`{{else}}, which is `api.base.url` of the selected environment{{/if}}.
+
+**Timeouts.** A client waits 10 seconds for the connection (`api.connect.timeout.seconds`, `API_CONNECT_TIMEOUT_SECONDS`) and
+30 seconds for the server (`api.read.timeout.seconds`, `API_READ_TIMEOUT_SECONDS`), then the call fails, so a server that hangs
+fails the test instead of blocking the run. Both are whole seconds, 1 to 86400; `ApiTarget.connectTimeout()` and
+`ApiTarget.readTimeout()` return them for a client of your own. What the read timeout limits depends on the library:
+{{#if has.rest-assured}}
+- REST Assured: the wait for the next data of the response. A timeout that you set in `RestAssured.config` wins. (REST Assured 7
+  runs on the JDK client and does not limit a response that stops inside its body: mind this before you upgrade.)
+{{/if}}
+{{#if (or has.okhttp has.retrofit)}}
+- {{#if has.okhttp}}OkHttp{{#if has.retrofit}} and Retrofit{{/if}}{{else}}Retrofit (through OkHttp){{/if}}: the wait for the next data of the response, and of the request while it is sent.
+{{/if}}
+{{#if has.java-httpclient}}
+- Java HttpClient: the whole call. `HttpRequest.timeout` alone is not enough: in the JDKs up to 25 it ends with the response
+  headers, so {{#if project.includeExamples}}`HttpClientUserService` waits for the result of `sendAsync` with a limit{{else}}call `sendAsync` and wait for its result with `get(timeout, unit)`{{/if}}.
+{{/if}}
+{{#if has.playwright-api}}
+- Playwright API: the whole call, with the connection; it has no connect timeout of its own.
+{{/if}}
+{{#if has.karate}}
+- Karate: the wait for the next data of the response; `src/test/resources/karate-config.js` sets both for every feature. When a
+  server stops inside the body, Karate 2.1.4 ends the wait but does not fail the step: it logs `error extracting response body`,
+  the status is there and `response` is empty. So check the body too (`match response == ...`), not only the status.
+{{/if}}
 {{#if has.rest-assured}}
 
 ### REST Assured
@@ -329,7 +353,7 @@ by a placeholder{{#if has.allure}}, and the value of every cookie in the report{
 Not masked: the URL, query and form parameters, request and response bodies, and cookies in the REST Assured log
 (`log().all()` and `log().cookies()` print the cookies of `cookie(...)` and of the response as they are). So send
 credentials in a header, and do not log or attach the body of a login response. A request that sets its own
-`config(...)` must start it from `HttpRedaction.config()`. REST Assured 5 and 6 hide the headers in the log of
+`config(...)` must start it from `ApiClient.config()`, which has the timeouts too. REST Assured 5 and 6 hide the headers in the log of
 `log()` only: a logging filter that you add yourself (`RequestLoggingFilter`, `ResponseLoggingFilter`,
 `ErrorLoggingFilter`) prints them unless you give it the header list, and the log of a failed check
 (`enableLoggingOfRequestAndResponseIfValidationFails`) prints the response headers as they are. The message of a
@@ -340,13 +364,13 @@ headers or the cookies of the response in the error{{#if has.allure}}, and the e
 
 ### Retrofit
 
-An endpoint is a method of an interface: {{#if project.includeExamples}}`api.retrofit.UsersApi` declares `@GET("users/{id}")`, and `RetrofitUserService` builds it with `Retrofit.Builder`{{else}}declare an interface with `@GET`, `@POST` and `@Path`, and build it with `Retrofit.Builder`{{/if}} (the base URL must end with a slash). The JSON converter follows the JSON library: {{#if has.gson}}`converter-gson`{{else}}`converter-jackson`{{/if}}.
+An endpoint is a method of an interface: {{#if project.includeExamples}}`api.retrofit.UsersApi` declares `@GET("users/{id}")`, and `RetrofitUserService` builds it with `Retrofit.Builder`{{else}}declare an interface with `@GET`, `@POST` and `@Path`, and build it with `Retrofit.Builder` and an `OkHttpClient` that has the timeouts of `ApiTarget`{{/if}} (the base URL must end with a slash). The JSON converter follows the JSON library: {{#if has.gson}}`converter-gson`{{else}}`converter-jackson`{{/if}}.
 {{/if}}
 {{#if has.okhttp}}
 
 ### OkHttp
 
-{{#if project.includeExamples}}`api.okhttp.OkHttpUserService` holds one `OkHttpClient`, sends the request and reads the body with `Json.fromJson`.{{else}}Create one `OkHttpClient` per service, send the request and read the body with `Json.fromJson`.{{/if}}
+{{#if project.includeExamples}}`api.okhttp.OkHttpUserService` holds one `OkHttpClient`, sends the request and reads the body with `Json.fromJson`.{{else}}Create one `OkHttpClient` per service with `new OkHttpClient.Builder()` and the timeouts of `ApiTarget`, send the request and read the body with `Json.fromJson`.{{/if}}
 {{/if}}
 {{#if has.java-httpclient}}
 
@@ -358,13 +382,24 @@ An endpoint is a method of an interface: {{#if project.includeExamples}}`api.ret
 
 ### Playwright API
 
-{{#if project.includeExamples}}`api.playwright.PlaywrightUserService` owns one `Playwright` instance and one `APIRequestContext` (base URL from `ApiTarget`), reads the body with `Json.fromJson` and implements `AutoCloseable`: close it when the tests are done. It needs no browser.{{else}}Create one `APIRequestContext` per service with `playwright.request().newContext(...)`, read the body with `Json.fromJson` and close it with the `Playwright` instance when the tests are done. It needs no browser.{{/if}}
+{{#if project.includeExamples}}`api.playwright.PlaywrightUserService` owns one `Playwright` instance and one `APIRequestContext` (base URL from `ApiTarget`), reads the body with `Json.fromJson` and implements `AutoCloseable`: close it when the tests are done. It needs no browser.{{else}}Create one `APIRequestContext` per service with `playwright.request().newContext(...)` (`setTimeout` with `ApiTarget.readTimeout()`), read the body with `Json.fromJson` and close it with the `Playwright` instance when the tests are done. It needs no browser.{{/if}}
 {{/if}}
 {{#if has.karate}}
 
 ### Karate
 
-{{#if project.includeExamples}}`tests.api.karate.UsersKarateTest` (tagged `smoke`) starts Karate on `src/test/resources/karate/users.feature` and passes `ApiTarget.baseUrl()` as the system property `baseUrl`; the feature turns it into a variable with `karate.properties['baseUrl']`. Each scenario appears as its own JUnit test, and `featureFileExists` fails the run if the feature file is not found (run the tests from the module directory), because Karate would otherwise report 0 tests and pass.{{else}}Put `.feature` files in `src/test/resources/karate` and run them from a JUnit 6 class with `Karate.run("src/test/resources/karate/<name>.feature")` (a path relative to the module directory: Karate 2.1.4 throws on `classpath:` feature paths on Windows, and `Karate.run` then runs zero tests without an error); pass `ApiTarget.baseUrl()` with `.systemProperty("baseUrl", ...)` and read it in the feature with `karate.properties['baseUrl']`.{{/if}} Karate has its own HTTP client and JSON support, so no JSON library is added. The Karate framework is free (MIT); the Xplorer app, the IDE plugins and Enterprise add-ons are paid and not used here.{{#if has.allure}} Karate has no Allure integration: its reports are not part of the Allure report (Karate writes its own HTML report to `target/karate-reports`).{{/if}}
+{{#if project.includeExamples}}`tests.api.karate.UsersKarateTest` (tagged `smoke`) starts Karate on `src/test/resources/karate/users.feature` and passes `ApiTarget.baseUrl()` as the system property `baseUrl`; the feature turns it into a variable with `karate.properties['baseUrl']`. Each scenario appears as its own JUnit test, and `featureFileExists` fails the run if the feature file is not found (run the tests from the module directory), because Karate would otherwise report 0 tests and pass.{{else}}Put `.feature` files in `src/test/resources/karate` and run them from a JUnit 6 class with `Karate.run("src/test/resources/karate/<name>.feature")` (a path relative to the module directory: Karate 2.1.4 throws on `classpath:` feature paths on Windows, and `Karate.run` then runs zero tests without an error); pass `ApiTarget.baseUrl()` with `.systemProperty("baseUrl", ...)` and read it in the feature with `karate.properties['baseUrl']`; pass `connectTimeout` and `readTimeout` (milliseconds, from `ApiTarget`) the same way.{{/if}} Karate has its own HTTP client and JSON support, so no JSON library is added. The Karate framework is free (MIT); the Xplorer app, the IDE plugins and Enterprise add-ons are paid and not used here.{{#if has.allure}} Karate has no Allure integration: its reports are not part of the Allure report (Karate writes its own HTML report to `target/karate-reports`).{{/if}}
+
+Credentials stay out of the Karate log and its reports: `src/test/resources/karate-config.js`, which Karate runs before every
+scenario, masks the values of `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` and the API key and token headers of
+its list, the text fields of JSON, form and XML bodies whose name ends with `token`, `secret`, `password`, `assertion` or `apiKey`, and
+bearer and basic credentials elsewhere in a body or a header. Add the headers and fields of your API there. Not masked: a
+credential under another name (or under one with more than 40 characters before `token`, `secret`...), a value nested in an
+object or a list under such a name, XML text next to a CDATA section, an XML attribute, a raw token in a header that is not on the list, the URL with its query, a value written literally in a step, `print` and `karate.log`, and the message of a failed step: a failed
+`match` shows the actual value and a failed `status` shows the response body. So keep secrets in variables, not in the `.feature`
+file, and do not `match` a token itself. A `configure logging` of your own in a feature replaces the mask. The Apache HTTP client under Karate has loggers
+of its own (`org.apache.hc`) that print requests with their headers and bodies at DEBUG and TRACE, past the mask: keep the root level at INFO. The logger
+`io.karatelabs.js` prints the value of every expression at TRACE: {{#if has.logging}}the logging configuration keeps it at INFO{{else}}keep it at INFO{{/if}}.
 {{/if}}
 {{#if has.json-schema-validator}}
 
@@ -749,6 +784,31 @@ axe-core reports no false positives by design, but it finds only part of the WCA
 ```
 
 The `tests` service takes the variables named in `docker-compose.yml` from your shell or from the `.env` file next to it; the shell wins. Compose replaces `$b` in a value of `.env` unless the value is in single quotes (`NAME='a$b'`){{#if has.dotenv}}. `ConfigLoader` keeps these quotes when the tests run on this machine, so set such a value in the shell instead{{/if}}.
+
+The tests run as an unprivileged user ({{#if (or has.selenium has.selenide has.serenity)}}`seluser`{{else if has.playwright}}`pwuser`{{else}}`tests`{{/if}}), not as root. To keep the reports, name the container and copy them out of it after the run{{#if root.children.length}} (the reports are in `target/` of each tests module{{#if has.allure}}, the Allure results in `target/` of the project root{{/if}}){{/if}}:
+
+```bash
+{{#if has.podman}}podman{{else}}docker{{/if}} compose run --name aqa-run tests
+{{#if has.podman}}podman{{else}}docker{{/if}} cp aqa-run:{{#if (or has.selenium has.selenide has.serenity)}}/home/seluser/tests{{else}}/tests{{/if}}/{{#if root.children.length}}tests ./container-tests{{else}}target ./container-target{{/if}}
+{{#if (and root.children.length has.allure)}}
+{{#if has.podman}}podman{{else}}docker{{/if}} cp aqa-run:{{#if (or has.selenium has.selenide has.serenity)}}/home/seluser/tests{{else}}/tests{{/if}}/target ./container-target
+{{/if}}
+{{#if has.podman}}podman{{else}}docker{{/if}} rm aqa-run
+```
+{{#unless (or has.selenium has.selenide has.serenity)}}
+
+Or mount a report folder{{#if root.children.length}}, one for each tests module{{#if has.allure}} and one for the Allure results{{/if}}{{/if}}. On a Linux host the folder belongs to you, so run the container as your user{{#if has.podman}}: `podman run` maps it with `--userns=keep-id`, which `compose run` does not have. It reads neither `.env` nor your shell: pass each variable with `-e NAME`, and add `--network` to reach the services below by name. With SELinux (Fedora, RHEL) add `:Z` to the end of each `-v` value. Create the folder first:{{else}} (with Docker Desktop leave `--user` out); create the folder first, or Docker creates it as root:{{/if}}
+
+```bash
+mkdir -p container-target{{#if (and root.children.length has.allure)}} container-allure{{/if}}
+{{#if has.podman}}
+podman build -t {{project.artifactId}} .
+podman run --rm --userns=keep-id --user "$(id -u):$(id -g)" --shm-size=2g -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" {{#if (and root.children.length has.allure)}}-v "$PWD/container-allure:/tests/target" {{/if}}{{project.artifactId}}
+{{else}}
+docker compose run --rm --user "$(id -u):$(id -g)" -v "$PWD/container-target:/tests/{{#if root.children.length}}tests/<module>/{{/if}}target" {{#if (and root.children.length has.allure)}}-v "$PWD/container-allure:/tests/target" {{/if}}tests
+{{/if}}
+```
+{{/unless}}
 {{#if has.webUi}}
 
 `BROWSER_NAME` is not passed on, because the image does not have every browser: {{#if (or has.selenium has.selenide has.serenity)}}it has only {{defaultBrowser}}. Set it for one run together with a remote browser (`BROWSER_REMOTE_URL`) that has the other one{{else}}it has Playwright's own browsers, but not Edge. Set it for one run{{/if}}:
@@ -817,7 +877,9 @@ The UI tests use the local browser unless `browser.remote.url` (environment vari
 {{#if has.authClient}}
 ### Authentication
 
-`core.auth.AuthClient` gets OAuth 2.0 access tokens from {{#if has.keycloak}}Keycloak{{/if}}{{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}an OpenID Connect provider{{/if}} and caches each token until 30 seconds before it expires: `AuthClient.shared().authorizationHeader()` returns `Bearer <token>` for an API call. It reads the token endpoint from the OIDC discovery document of `auth.issuer` (or takes `auth.token.url` directly) and uses the client-credentials grant, or the password grant when `auth.username` is set. The settings are `auth.issuer`, `auth.token.url`, `auth.client.id`, `auth.scope`, `auth.audience` and `auth.username` in the configuration; the secrets `AUTH_CLIENT_SECRET` and `AUTH_PASSWORD` belong in environment variables{{#if has.dotenv}} (or `.env`){{/if}} only: the configuration loader would also read `auth.client.secret` and `auth.password` from a `config/<env>` file, so never put them there.
+`core.auth.AuthClient` gets OAuth 2.0 access tokens from {{#if has.keycloak}}Keycloak{{/if}}{{#if has.entraId}}Microsoft Entra ID{{/if}}{{#if has.okta}}Okta{{/if}}{{#if has.auth0}}Auth0{{/if}}{{#if has.genericOidc}}an OpenID Connect provider{{/if}} and caches each token until 30 seconds before it expires (half its lifetime when that is shorter), also for parallel tests: `AuthClient.shared().authorizationHeader()` returns `Bearer <token>` for an API call. It reads the token endpoint from the OIDC discovery document of `auth.issuer` (or takes `auth.token.url` directly) and uses the client-credentials grant, or the password grant when `auth.username` is set. The settings are `auth.issuer`, `auth.token.url`, `auth.client.id`, `auth.scope`, `auth.audience` and `auth.username` in the configuration; the secrets `AUTH_CLIENT_SECRET` and `AUTH_PASSWORD` belong in environment variables{{#if has.dotenv}} (or `.env`){{/if}} only: the configuration loader would also read `auth.client.secret` and `auth.password` from a `config/<env>` file, so never put them there. When the API answers 401, call `AuthClient.shared().invalidate(<the rejected token>)` and ask again: a newer token that another test already got stays.
+
+A placeholder left in a setting (`<tenant-id>`, `YOUR_CLIENT_ID`, or the name of a CI variable that is not defined, such as `${AUTH_CLIENT_SECRET}`, `$(AUTH_CLIENT_SECRET)` or `%AUTH_CLIENT_SECRET%`) stops the client before any request, with an error that names the setting and not its value. The token response must have the `token_type` `Bearer`.
 
 The client talks https only: http is allowed to `localhost`, `127.0.0.1` and `::1`, or to any host with `AUTH_ALLOW_HTTP=true` (`auth.allow.http`; for a test provider in a container, never for a real one; the `token_endpoint` discovered from an https issuer stays https, even to a loopback host). The issuer is a URL without a query (`?`) or fragment (`#`) (the token URL may have a query, no URL a fragment), and the `issuer` of the discovery document must equal `auth.issuer` (one trailing `/` aside); redirects are not followed, a URL with user info (`user:password@`) or an `@` after its host (`https://svc:12?<password>@idp` reads as the host `svc`) is refused without being echoed (percent-encode a literal `@` as `%40`), and a token is cached for one day at most whatever its `expires_in`. Errors and the printed settings (`Settings.toString()`) show a URL up to its path, with the query masked: a key goes in the query of `auth.token.url` (`AUTH_TOKEN_URL`) or in `AUTH_CLIENT_SECRET`, never in a path segment (`https://idp/<key>/token`), which is shown as is.
 {{#if has.keycloak}}
@@ -1189,7 +1251,7 @@ set `reportVersion` to `3.33.0`.
 ### Failure evidence
 {{/if}}
 
-When a UI test fails, the browser is still open and the framework saves, in `target/`:
+When a UI {{#if has.cucumber}}scenario{{else}}test{{/if}} fails, the browser is still open and the framework saves, in `target/`:
 
 - `screenshots/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.png`: a screenshot of the page;
 - `page-sources/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.html`: the HTML of the page{{#if has.allure}};
@@ -1199,6 +1261,11 @@ A retried or repeated {{#if has.cucumber}}scenario{{else}}test{{/if}} keeps the 
 (`ArtifactPaths` reserves the names). {{#if has.cucumber}}Both are attached to the scenario as well. If collecting the evidence itself fails, the error is written to
 the scenario log and the scenario result does not change.{{else}}If collecting the evidence itself fails, that error is added to
 the test failure as a suppressed exception; it never hides the failure.{{/if}}
+
+{{#if has.cucumber}}A failed step or `@Before` hook counts as a failed scenario.{{else}}{{#if has.testng}}A test that is skipped because `@BeforeMethod` failed while the browser is open leaves the same evidence; a failed `@AfterMethod`
+leaves it named after that method: `<Class>.<configuration method>`. TestNG then skips the other tests of
+the class with the same error, so each of them leaves its evidence as well, often of an empty page.{{else}}A `@BeforeEach` or `@AfterEach` method that fails while the browser is open leaves the same evidence, named after the test it
+belongs to.{{/if}}{{/if}} When the browser itself does not start, there is no page to capture.
 {{/if}}
 {{#if has.playwright}}
 
@@ -1944,27 +2011,28 @@ the workflow keeps Qase off.
 The Xray JUnit extensions write an enriched JUnit XML report, `target/xray-reports/TEST-xray.xml` (settings in
 `src/test/resources/xray-junit-extensions.properties`). Link a test to Jira with `@XrayTest(key = "PROJ-1")` and
 `@Requirement("PROJ-2")` (`app.getxray.xray.junit.customjunitxml.annotations`){{#if project.includeExamples}}, as in
-`tests.reporting.XrayLinkedTest`{{/if}}. {{#if has.gradle}}Import the report into Xray Cloud through its REST API (nothing is added to the build):
+`tests.reporting.XrayLinkedTest`{{/if}}. Import the report into Xray Cloud through its REST API
+(nothing is added to the build):
 
 ```bash
-token=$(curl -fsS -X POST -H 'Content-Type: application/json' https://xray.cloud.getxray.app/api/v2/authenticate \
-  --data '{"client_id": "<client id>", "client_secret": "<client secret>"}' | tr -d '"')
-curl -fsS -X POST -H 'Content-Type: text/xml' -H "Authorization: Bearer $token" --data-binary @<path to TEST-xray.xml> \
-  "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+(
+  set -euo pipefail
+  # XRAY_CLIENT_ID and XRAY_CLIENT_SECRET: the Xray API key, from your secret store
+  token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
+    | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
+    | jq -r 'strings')
+  [ -n "$token" ] || { echo 'Xray returned no token' >&2; exit 1; }
+  printf 'Authorization: Bearer %s\n' "$token" \
+    | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @<path to TEST-xray.xml> \
+      "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=<PROJ>"
+)
 ```
-{{else}}Import the report into Xray Cloud with the Xray Maven plugin, run by its
-coordinates (it is not part of the build):
 
-```bash
-./mvnw -N app.getxray:xray-maven-plugin:0.11.3:import-results -Dxray.cloud=true \
-  -Dxray.clientId=<client id> -Dxray.clientSecret=<client secret> -Dxray.projectKey=<PROJ> \
-  -Dxray.reportFormat=junit -Dxray.reportFile=<path to TEST-xray.xml>
-```
-{{/if}}
+jq reads the variables and curl reads the request and the token header on stdin, so no secret is on a command line.
 {{#if has.github-actions}}
 
 In GitHub Actions add the `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET` secrets and the `XRAY_PROJECT_KEY` variable; the
-workflow imports the reports of every module after the tests.
+workflow imports the reports of every module after the nightly and manual runs (never for a pull request).
 {{/if}}
 {{/if}}
 {{#if has.zephyrScale}}
@@ -1977,13 +2045,15 @@ result is linked to a test case by the case key at the start of the test method 
 
 ```bash
 zip -j zephyr-results.zip target/surefire-reports/TEST-*.xml
-curl --fail-with-body -H "Authorization: Bearer <token>" -F "file=@zephyr-results.zip;type=application/zip" \
-  "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=<PROJ>&autoCreateTestCases=true"
+# ZEPHYR_TOKEN: the API access token, from your secret store
+printf 'Authorization: Bearer %s\n' "$ZEPHYR_TOKEN" \
+  | curl --fail-with-body -sS -H @- -F "file=@zephyr-results.zip;type=application/zip" \
+    "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=<PROJ>&autoCreateTestCases=true"
 ```
 {{#if has.github-actions}}
 
 In GitHub Actions add the `ZEPHYR_TOKEN` secret and the `ZEPHYR_PROJECT_KEY` variable; the workflow sends the
-reports of every module after the tests.
+reports of every module after the nightly and manual runs (never for a pull request).
 {{/if}}
 {{/if}}
 {{#if has.testrail}}
@@ -2004,7 +2074,7 @@ trcli reads the server, user, project and API key from the `TR_CLI_*` variables,
 {{#if has.github-actions}}
 
 In GitHub Actions add the `TESTRAIL_API_KEY` secret and the `TESTRAIL_URL`, `TESTRAIL_USER` and `TESTRAIL_PROJECT`
-variables; the workflow sends the results after the tests.
+variables; the workflow sends the results after the nightly and manual runs (never for a pull request).
 {{/if}}
 {{/if}}
 {{#if has.allureTestops}}
@@ -2203,6 +2273,7 @@ GitHub Actions runs the tests from `.github/workflows/tests.yml` with Temurin JD
 
 Each run uploads {{#if has.allure}}the Allure results (`allure-results`) and {{/if}}the logs and Surefire reports{{#if has.serenity}} and the
 Serenity results{{/if}}{{#if has.extentreports}}{{#if has.chaintest}}, the ExtentReports and ChainTest reports{{else}}, the ExtentReports report{{/if}}{{else if has.chaintest}}, the ChainTest report{{/if}}{{#unless has.serenity}}{{#if (or has.playwright has.selenium has.selenide)}} and the failure screenshots and page sources{{/if}}{{/unless}} (`test-logs`) as artifacts.
+The summary page of each run shows the passed, failed and skipped counts of the Surefire reports and the names of the failed tests.
 {{#if has.qualityChecks}}
 The `quality` job runs the code checks on pull requests and manual runs.
 {{/if}}
@@ -2222,7 +2293,8 @@ Jenkins runs the declarative pipeline in `Jenkinsfile` on a Linux agent with JDK
 Pipeline (or a Pipeline from SCM) for the repository:
 
 - every build: the chosen suite (`SUITE`, smoke by default) against the chosen environment (`ENV`, `{{defaultEnv}}` by default);
-- nightly around 02:00 (cron `H 2 * * *`): the regression suite.
+- nightly around 02:00 on the main branch (cron `H 2 * * *`; the other branches get no timer): the regression suite. A Multibranch
+  Pipeline registers the timer of `main` after the first build of `main`; a Pipeline from SCM builds its one branch nightly.
 
 {{#if has.qualityChecks}}
 The `Quality` stage runs the code checks, except on the nightly build. {{/if}}{{#if has.sonar}}The `Sonar` stage runs the analysis when
@@ -2248,7 +2320,7 @@ when the `SONAR_TOKEN` CI/CD variable exists (mark it masked).{{/if}}
 {{/if}}
 {{#if has.azurePipelines}}
 
-Azure Pipelines runs `azure-pipelines.yml` on Microsoft-hosted `ubuntu-latest` agents with JDK {{javaVersion}} and a Maven cache.
+Azure Pipelines runs `azure-pipelines.yml` on Microsoft-hosted `ubuntu-24.04` agents with JDK {{javaVersion}} and a Maven cache.
 Create the pipeline from the existing YAML file (Pipelines > New pipeline):
 
 - every pull request into any branch: the smoke suite against `{{defaultEnv}}` (for Azure Repos add a build validation
@@ -2342,7 +2414,8 @@ Branches): require a pull request{{#if has.githubActions}} and the `tests`{{#if 
 {{#if has.gitlab}}
 The repository is meant for GitLab. `.gitlab/merge_request_templates/Default.md` is offered for every new merge request
 (set it as the default in Settings > Merge requests), and `.gitlab/CODEOWNERS` lists reviewers by path once you replace
-its placeholders (required approval needs GitLab Premium). Protect the main branch: Settings > Repository > Protected branches.
+its placeholders (Code Owners is a GitLab Premium/Ultimate feature; on GitLab Free the file has no effect). Protect the
+main branch: Settings > Repository > Protected branches.
 {{/if}}
 {{#if has.bitbucket}}
 The repository is meant for Bitbucket Cloud. `.bitbucket/CODEOWNERS` adds reviewers by path once you replace its
@@ -2352,7 +2425,8 @@ default description in Repository settings > Default description. Protect the ma
 {{#if has.azureRepos}}
 The repository is meant for Azure Repos. `.azuredevops/pull_request_template.md` fills every new pull request with a
 checklist. Reviewers by path are set as branch policies (Project settings > Repositories > Policies > Automatically
-included reviewers), not in a file; require a minimum number of reviewers on the main branch there as well.
+included reviewers), not in a file{{#if has.anyCi}}: add one for the CI configuration ({{listOf has.githubActions "`/.github/*`" has.gitlabCi "`/.gitlab-ci.yml`" has.bitbucketPipelines "`/bitbucket-pipelines.yml`" has.azurePipelines "`/azure-pipelines.yml`" has.jenkins "`/Jenkinsfile`" has.teamcity "`/.teamcity/*`" has.circleci "`/.circleci/*`"}}) too{{/if}};
+require a minimum number of reviewers on the main branch there as well.
 {{/if}}
 
 `init-git.sh` (Windows: `init-git.ps1`) creates the local repository with a first commit{{#if has.gitleaks}} and enables the secret-scanning

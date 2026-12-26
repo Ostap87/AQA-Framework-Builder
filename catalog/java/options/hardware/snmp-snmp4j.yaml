@@ -24,8 +24,8 @@ details:
     тайм-аутом), SnmpSimulator (command responder SNMP4J на loopback UDP-порту, що відповідає на GET і GETNEXT з таблиці
     OID, v2c, community public) та smoke-процедура, що читає sysDescr і симульоване значення датчика з межами. Коли не
     підходить: SNMPv3 з користувачами й шифруванням (SNMP4J його підтримує, згенерований код використовує v2c), trap і
-    inform як основний предмет тестування, компіляція MIB (snmp4j-agent і SMI не входять до цієї опції) або пристрій без
-    SNMP.
+    inform як основний предмет тестування, компіляція MIB (snmp4j-agent і SMI не входять до цього варіанта) або пристрій
+    без SNMP.
 status: active
 pricing:
   model: free

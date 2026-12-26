@@ -62,8 +62,8 @@ describe('the web-infrastructure starters of TypeScript and Python (plan Y3)', (
     const config = text(ts.tree, 'playwright.config.ts');
     expect([...config.matchAll(/^ +(?:\{ )?name: '([^']+)'/gm)].map((m) => m[1])).toEqual(['no-browser', 'chromium', 'firefox']);
     expect(config).toContain("use: { ...devices['Desktop Firefox'] },");
-    // PW_CHANNEL switches the chromium project only.
-    expect(count(config, 'channel: env.browserChannel')).toBe(1);
+    // PW_CHANNEL switches the chromium project only, and not on a Playwright server.
+    expect(count(config, 'channel: localChannel')).toBe(1);
   });
 
   it('Python: a chromium and a firefox entry of the browser table', () => {

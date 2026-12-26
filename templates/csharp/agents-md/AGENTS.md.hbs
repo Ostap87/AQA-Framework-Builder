@@ -49,7 +49,7 @@ Instructions for AI coding agents working on **{{project.name}}**, a test automa
 {{#if has.web}}
 - `{{cs.frameworkDir}}/Pages/`: page objects (locators and {{#if cs.selenium}}actions{{else}}async actions{{/if}}){{#if project.includeExamples}}, `Pages/Components/` page components; `Steps/` business steps{{/if}}.
 {{/if}}
-{{#if has.api}}
+{{#if (or has.restsharp has.httpclient has.refit has.newtonsoftJson has.njsonschema (and project.includeExamples (or has.pact has.playwrightApi)))}}
 - `{{cs.frameworkDir}}/Api/`: API clients (service objects).
 {{/if}}
 {{#if project.includeExamples}}

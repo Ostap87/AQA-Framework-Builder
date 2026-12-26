@@ -12,6 +12,140 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.37 - 2026-12-25
+
+Generated CI: a pull request run no longer uploads results to TestRail, Xray or Zephyr Scale, the Xray and Zephyr Scale secrets are no longer process arguments, and GitLab keeps artifacts 7 days. _(plan h2: test management uploads and GitLab artifacts)_
+
+- Test management uploads (GitHub Actions): the results go to TestRail, Xray and Zephyr Scale only from the nightly and the manual runs, never from a pull request, whose results are not the branch's. Without a report the step is skipped.
+- The secrets of Xray and Zephyr Scale and the Xray token reach jq and curl through environment variables and stdin, not as process arguments, which the process list of the machine shows; the README commands do the same. A failed login or an empty token stops the step.
+- With Maven the Xray reports are imported through the Xray Cloud REST API, as with Gradle, instead of `xray-maven-plugin`, which took the client secret as a `-D` argument. Each report is its own test execution, as before. The option text no longer describes the plugin route for Xray Server/Data Center.
+- GitLab CI/CD keeps the artifacts (reports, logs) 7 days instead of 14; change `expire_in` to keep them longer.
+- No versions change.
+
+### Changed
+
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **TestRail** (`testrail`): generated output changed (see the notes).
+- **Xray** (`xray`): generated output changed (see the notes).
+- **Zephyr Scale** (`zephyr-scale`): generated output changed (see the notes).
+
+## 2026.12.36 - 2026-12-25
+
+Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. Sonar is marked restrictive: its analyzers are under the Sonar Source-Available License v1.0, which is not OSI-approved. This release also records earlier changes that had no entry: hardened `AuthClient` and CI secrets, Testcontainers ports on 127.0.0.1 only, masked credentials of REST Assured, migrations of external databases only with `db.migrate=true`, and the variables of `.env.example` in the tests container. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04, licences (C-4, C-5, C-6, C-9, R-6); packages Y and Z)_
+
+- Timeouts: `secrets` 10 minutes (GitHub Actions `timeout-minutes`, GitLab `timeout`, Bitbucket `max-time`, Azure Pipelines `timeoutInMinutes`, CircleCI `timeout 600` around gitleaks, Jenkins `timeout`, TeamCity `executionTimeoutMin`); in GitHub Actions the non-functional job gets 60 minutes and all other jobs 30.
+- Jenkins: `cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')`. A Multibranch Pipeline no longer runs the nightly suite on every branch and pull request; it registers the timer of `main` after the first build of `main`, and a Pipeline from SCM (no BRANCH_NAME) still builds nightly.
+- The summary step is a Python script of the runner (no third-party action), runs unless the run is cancelled and never fails the job: a report that cannot be read gives a warning and a line in the summary, a directory matching the glob is skipped, and without a report file it says "No JUnit report found". Test names are escaped for Markdown and HTML.
+- CODEOWNERS lists `/.gitlab-ci.yml`, `/bitbucket-pipelines.yml`, `/azure-pipelines.yml`, `/Jenkinsfile`, `/.teamcity/` and `/.circleci/` only for the chosen CI. The GitHub header says that code owners need GitHub Pro, Team or Enterprise for a private repository; the GitLab header and option text say that Code Owners is a GitLab Premium/Ultimate feature and has no effect on GitLab Free. Azure Repos has no CODEOWNERS: the README suggests a branch policy with automatically included reviewers for the CI files. The GitLab option text no longer says that the wizard does not generate `.gitlab-ci.yml`.
+- Microsoft Edge: as before, the GitHub Actions and Azure Pipelines jobs install it with Playwright only when the hosted image does not have it.
+- Sonar: the licence note says that the SonarScanner is LGPL-3.0 but the language analyzers it downloads are SSAL v1, the engine of a SonarQube Community Build is LGPL-3.0, and SonarQube Cloud is a freemium hosted service. The option is marked restrictive, like the Oracle driver.
+- Oracle JDBC (ojdbc17 23.26.4.0.0): the licence is the Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 of META-INF/license.txt in the jar, not the Free Use Terms named in the Maven metadata. The note covers the nontransferable licence, the export control and sanctions clause and that a separate Oracle agreement applies instead.
+- TestRail and Xray (from plan z1a): the GitHub Actions TestRail step passes the server, user, project and API key to trcli through the `TR_CLI_*` variables, so the key is no longer on the trcli command line, and the README shows the same call; the Xray step of a Gradle project masks its token in the log. The project name reaches CI script lines only as the `PROJECT_NAME` variable or in a comment, where a backslash becomes a slash. TestNG (plan z1d): the comment in `testng-smoke.xml` and `testng-regression.xml` suggests `parallel="classes"` instead of `parallel="methods"`, because the test classes keep the page or the driver in fields.
+- Security (plan Y1): the GitHub Actions workflow checks the downloaded allurectl against its pinned SHA-256 and gives each secret (Sonar, test-management and reporting tokens) only to the step that uses it, and the Jenkinsfile skips the Sonar stage on pull request builds, so code from a fork never gets the token. AuthClient refuses an @ in the query of a token URL (percent-encode it as %40) and shows a URL in errors only up to its path.
+- Behaviour change (plan Y1): a token endpoint discovered from an https issuer must be https, even on localhost and with AUTH_ALLOW_HTTP=true. If a local TLS terminator stands in front of a provider that announces http addresses, set AUTH_TOKEN_URL or make the provider announce https.
+- Behaviour change (plan z1c): with Flyway or Liquibase only an embedded H2 database is migrated automatically. Any other database at `DB_URL` stays unchanged, with a warning, until `db.migrate=true` (`DB_MIGRATE=true`) is set.
+- REST Assured (plan z1b): the new class `api.HttpRedaction` masks credential headers and cookies in the log and in the Allure report. Add the credential headers of your API to `HttpRedaction.HEADERS`; URLs, parameters and bodies are not masked.
+- Docker: with a local Docker engine the Testcontainers ports are published on 127.0.0.1 only; a remote engine and Testcontainers Cloud work as before. The tests container gets every variable of `.env.example` for the chosen options, plus `RP_*` for ReportPortal and `LOG_LEVEL`, and the `.env.*` files no longer get into the image.
+- Industry presets (plan Y2): government, media, edtech and medical name the accessibility laws that apply, with their dates, and say what Playwright can and cannot check of DRM; the text reaches README.md of a project made from the preset.
+- Only generated files change; no versions change. In projects with ADRs the version control record has the new GitLab text, the code quality record a new date when Sonar is chosen, and the database record that lists Oracle the new Oracle text.
+
+### Changed
+
+- **Architecture decision records (ADRs)** (`adr`): generated output changed (see the notes).
+- **Allure TestOps** (`allure-testops`): generated output changed (see the notes).
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **Azure Pipelines** (`azure-pipelines`): generated output changed (see the notes).
+- **Azure DevOps Repos** (`azure-repos`): generated output changed (see the notes).
+- **Bitbucket Cloud** (`bitbucket`): generated output changed (see the notes).
+- **Bitbucket Pipelines** (`bitbucket-pipelines`): generated output changed (see the notes).
+- **CircleCI** (`circleci`): generated output changed (see the notes).
+- **OWASP Dependency-Check** (`dependency-check`): generated output changed (see the notes).
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Flyway** (`flyway`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **GitHub** (`github`): generated output changed (see the notes).
+- **GitHub Actions** (`github-actions`): generated output changed (see the notes).
+- **GitLab** (`gitlab`): generated output changed (see the notes).
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **Gitleaks** (`gitleaks`): generated output changed (see the notes).
+- **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **Apache Kafka (kafka-clients)** (`kafka-clients`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Liquibase** (`liquibase`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
+- **Oracle Database** (`oracle`): generated output changed (see the notes).
+- **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **Podman** (`podman`): generated output changed (see the notes).
+- **Qase** (`qase`): generated output changed (see the notes).
+- **RabbitMQ (Java client)** (`rabbitmq`): generated output changed (see the notes).
+- **REST Assured** (`rest-assured`): generated output changed (see the notes).
+- **Selenium Grid 4** (`selenium-grid`): generated output changed (see the notes).
+- **SonarQube Server / SonarQube Cloud** (`sonar`): generated output changed (see the notes).
+- **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
+- **Testcontainers** (`testcontainers`): generated output changed (see the notes).
+- **TestNG** (`testng`): generated output changed (see the notes).
+- **TestRail** (`testrail`): generated output changed (see the notes).
+- **Toxiproxy (Testcontainers)** (`toxiproxy`): generated output changed (see the notes).
+- **Xray** (`xray`): generated output changed (see the notes).
+- **ZAP (dynamic security scan)** (`zap`): generated output changed (see the notes).
+- **Zephyr Scale** (`zephyr-scale`): generated output changed (see the notes).
+
+## 2026.12.35 - 2026-12-25
+
+A failed `@BeforeEach`, `@AfterEach` or `@AfterMethod` now leaves the same evidence as a failed UI test: screenshot, page source and, with Playwright, trace and video. The tests in the container run as an unprivileged user, and Docker Compose passes on the settings it used to drop, such as `MOBILE_PLATFORM_NAME`. _(UI failure evidence and the test container (plan w3))_
+
+- Evidence (Playwright, Selenide, Selenium): the original error stays the error of the test. A test skipped by an assumption in `@BeforeEach` leaves none. In TestNG a failed `@BeforeMethod` was covered before.
+- Container: the user is `pwuser` in the Playwright image and `tests` in the Temurin image; the Selenium image already had `seluser`. If you mount a report folder on a Linux host, run the container as your user: the README has the commands, also for Podman and for the Allure results of a multi-module project.
+- Docker Compose now also passes, where the project reads them, `MOBILE_DEVICE_NAME`, `MOBILE_PLATFORM_VERSION`, `QASE_*`, `RP_LAUNCH`, `UI_ENGINE`, `QAT_*`, `DB_MIGRATE`, `TIMEOUT_SECONDS`, `API_*_TIMEOUT_SECONDS`, `PLAYWRIGHT_TRACE`, `PLAYWRIGHT_VIDEO`, `VAULT_MOUNT`, `VAULT_NAMESPACE` and `AWS_SECRETS_ENDPOINT`.
+- A project with PMD and `AuthClient`, Vault, AWS Secrets Manager or a remote Selenium browser passes its own `verify` again. The README of a Karate project names more limits of the credential mask. Only generated files change; no versions change.
+
+### Changed
+
+- **Appium — Android (UiAutomator2)** (`appium-android`): generated output changed (see the notes).
+- **Appium — iOS (XCUITest)** (`appium-ios`): generated output changed (see the notes).
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **AWS Secrets Manager** (`aws-secrets-manager`): generated output changed (see the notes).
+- **BrowserStack Automate** (`browserstack-web`): generated output changed (see the notes).
+- **Docker (Dockerfile + Compose)** (`docker`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **Karate** (`karate`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
+- **Playwright for Java** (`playwright`): generated output changed (see the notes).
+- **Podman** (`podman`): generated output changed (see the notes).
+- **Sauce Labs** (`sauce-labs-web`): generated output changed (see the notes).
+- **Selenide** (`selenide`): generated output changed (see the notes).
+- **Selenium WebDriver 4** (`selenium`): generated output changed (see the notes).
+- **Selenium Grid 4** (`selenium-grid`): generated output changed (see the notes).
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`): generated output changed (see the notes).
+
+## 2026.12.34 - 2026-12-25
+
+API clients have timeouts: 10 seconds for the connection and 30 seconds for the server by default (`api.connect.timeout.seconds`, `api.read.timeout.seconds`). `AuthClient` refuses placeholders left in its settings and tokens that are not Bearer. Karate masks credentials in its log and reports. _(API client timeouts, AuthClient checks and Karate masking (plan w3))_
+
+- Before, the clients set no timeouts of their own: REST Assured and the Java HttpClient could wait for a hanging server for ever, and Retrofit and OkHttp used the 10-second defaults of OkHttp. The timeouts are whole seconds from 1 to 86400. A REST Assured request with its own `config(...)` must start it from `ApiClient.config()`. The README names what each library limits, and the limits of REST Assured 7 and Karate 2.1.4 with a response that stops inside its body.
+- `AuthClient` (Keycloak, Entra ID, Okta, Auth0, generic OIDC): an unfilled placeholder such as `<tenant-id>` or `${AUTH_CLIENT_SECRET}` stops it before any request, with an error that names the setting and not its value. Short-lived tokens are cached until half their lifetime, parallel tests share one request and its failure, and `invalidate(token)` drops only the rejected token.
+- Karate: the new `karate-config.js` masks the credential headers of `HttpRedaction` and the token, secret, password and API key fields of JSON, form and XML bodies. The README lists what is not masked.
+- Only generated files change; no versions change.
+
+### Changed
+
+- **Auth0** (`auth0`): generated output changed (see the notes).
+- **Microsoft Entra ID** (`entra-id`): generated output changed (see the notes).
+- **Generic OIDC provider** (`generic-oidc`): generated output changed (see the notes).
+- **Java HttpClient** (`java-httpclient`): generated output changed (see the notes).
+- **Karate** (`karate`): generated output changed (see the notes).
+- **Keycloak** (`keycloak`): generated output changed (see the notes).
+- **OkHttp** (`okhttp`): generated output changed (see the notes).
+- **Okta** (`okta`): generated output changed (see the notes).
+- **Playwright API (APIRequestContext)** (`playwright-api`): generated output changed (see the notes).
+- **REST Assured** (`rest-assured`): generated output changed (see the notes).
+- **Retrofit** (`retrofit`): generated output changed (see the notes).
+
 ## 2026.12.33 - 2026-12-22
 
 README (ReportPortal): the ReportPortal server is not part of the project; run it separately, as the ReportPortal documentation describes (Docker or Kubernetes). The old text promised it in a later release of the generator. _(Audit quick fixes (P1-3, P1-4, P1-6))_

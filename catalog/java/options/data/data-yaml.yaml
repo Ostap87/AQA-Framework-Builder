@@ -32,7 +32,7 @@ license:
   spdx: NOASSERTION
   note:
     en: No library of its own; the YAML module is Apache-2.0 (see the hidden Jackson YAML options).
-    uk: Власної бібліотеки немає; YAML-модуль має ліцензію Apache-2.0 (див. приховані опції Jackson YAML).
+    uk: Власної бібліотеки немає; YAML-модуль має ліцензію Apache-2.0 (див. приховані варіанти Jackson YAML).
 constraints:
   - type: conflictsWith
     options: [gson]

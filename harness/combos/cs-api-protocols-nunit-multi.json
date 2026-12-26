@@ -1,0 +1,71 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Api Protocols Nunit Multi",
+    "artifactId": "cs-api-protocols-nunit-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csapiprotocolsnunitmulti",
+    "version": "0.1.0",
+    "description": "HttpClient, Pact and WireMock with gRPC, Protobuf and Kafka on NUnit in a framework library and an API test project, AwesomeAssertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "httpclient",
+      "pact",
+      "wiremock"
+    ],
+    "protocols": [
+      "grpc",
+      "protobuf",
+      "kafka"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [
+      "allure"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "utilities": [
+      "polly"
+    ],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 26,
+    "fullTestsMax": 26,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -1,0 +1,31 @@
+using Avro;
+using Avro.Generic;
+using Avro.IO;
+
+namespace {{cs.name}}.Protocols;
+
+/// <summary>
+/// Encodes and decodes Avro records in the binary form (the payload of a Kafka message without the schema registry
+/// header) with generic records, so a test needs only the schema (<c>.avsc</c> files in Schemas/).
+/// </summary>
+public static class AvroCodec
+{
+    /// <summary>Reads a record schema from Schemas/ in the build output.</summary>
+    public static RecordSchema LoadSchema(string fileName) =>
+        (RecordSchema)Schema.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Schemas", fileName)));
+
+    public static byte[] Encode(GenericRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        using var stream = new MemoryStream();
+        new GenericDatumWriter<GenericRecord>(record.Schema).Write(record, new BinaryEncoder(stream));
+        return stream.ToArray();
+    }
+
+    /// <summary>Decodes data written with <paramref name="writerSchema"/>, resolved to <paramref name="readerSchema"/> when given.</summary>
+    public static GenericRecord Decode(byte[] data, RecordSchema writerSchema, RecordSchema? readerSchema = null)
+    {
+        using var stream = new MemoryStream(data);
+        return new GenericDatumReader<GenericRecord>(writerSchema, readerSchema ?? writerSchema).Read(null!, new BinaryDecoder(stream));
+    }
+}

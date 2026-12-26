@@ -74,7 +74,8 @@ tests:
     - ./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"
   artifacts:
     when: always
-    expire_in: 14 days
+    # The reports, logs and traces can hold the values the tests typed (passwords) and tokens: keep them a week.
+    expire_in: 7 days
     reports:
       junit:
         - "**/target/surefire-reports/TEST-*.xml"
@@ -129,6 +130,8 @@ sonar:
 # Git is told to trust it first.
 secrets:
   stage: test
+  # A hung scan stops here instead of after the project's job timeout.
+  timeout: 10 minutes
   rules:
     - if: $CI_PIPELINE_SOURCE != "schedule"
   variables:
@@ -174,7 +177,8 @@ nonfunctional:
       exit $status
   artifacts:
     when: always
-    expire_in: 14 days
+    # The reports, logs and traces can hold the values the tests typed (passwords) and tokens: keep them a week.
+    expire_in: 7 days
     paths:
       - "**/target/a11y/"
       - "**/target/visual/"

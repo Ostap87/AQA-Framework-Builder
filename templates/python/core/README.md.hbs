@@ -224,7 +224,8 @@ workers (see "Debugging with the plugins" below).
 pytest-rerunfailures reruns a failed test up to 2 times, 1 second apart (`--reruns=2 --reruns-delay=1`); a test that
 passes on a rerun is reported as passed with its reruns counted. `{{py.pm.run}}pytest --reruns 0` turns the reruns off, for
 instance to see a flaky test fail.{{#if has.ci}} In `test-results/junit.xml` every rerun is one more `<testcase>` without a failure,
-so the test tab of a CI counts it as a passed test.{{/if}}
+so the test tab of a CI counts it as a passed test.{{/if}}{{#if has.githubActions}} The summary page of a GitHub Actions run counts such a
+test once, by its last run, and shows the reruns in a column of their own.{{/if}}
 {{/if}}
 {{#if has.pytestTimeout}}
 
@@ -1251,8 +1252,8 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   `https://svc:12?<password>@idp` reads as the host `svc`), a backslash, whitespace or a control character is refused
   without being echoed (percent-encode a literal `@` as `%40`), as URL parsers could read another host in it (an
   internationalised host goes in punycode, `xn--...`), and so is a URL with a fragment (`#`) or an issuer with a query
-  (`?`): OpenID Connect issuers have neither, a token URL may have a query (RFC 6749); a `<placeholder>` left in the
-  issuer, the client id, the scope or the audience fails before any request. `discovery()` checks both endpoints when
+  (`?`): OpenID Connect issuers have neither, a token URL may have a query (RFC 6749); a `<placeholder>` left in a
+  setting fails before any request. `discovery()` checks both endpoints when
   it reads the document and returns a copy of it: a test that changes the copy does not change the endpoints of the
   client.
   The issuer is the provider's own: Auth0 `https://<tenant>.<region>.auth0.com/` (`us`, `eu`, `au`, `ca`, `jp`, `uk`;
@@ -1291,7 +1292,11 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   localStorage (`AUTH_STORAGE_KEY`), for apps that keep their token there: the browser starts signed in.{{else if has.web}}
   The browser tests get no signed-in state: `auth_storage_state` is a Playwright storage state and comes only with
   Playwright web tests, so the token serves the API calls of the tests.{{/if}}{{#if has.playwrightRequest}}
-  `authorized_request(playwright, base_url, client)` is a Playwright request context with the token.{{/if}}
+  `authorized_request(playwright, base_url, client)` is a Playwright request context with the token. {{#if has.playwrightWeb}}The trace of a
+  failed test that uses it (`--tracing=retain-on-failure` in `pyproject.toml`) holds the header with the token: keep
+  `test-results/` private, or run these tests with `--tracing=off`.{{else}}A
+  trace of a test that uses it (pytest `--tracing`, off by default) holds the header with the token.{{/if}} `DEBUG=pw:api` prints
+  the token too, even without a trace: do not set it for these tests in CI.{{/if}}
 {{#if has.keycloak}}
 - **Keycloak** (`infra/keycloak/aqa-realm.json`, `src/{{py.package}}/auth/keycloak_server.py`): a local test realm with the
   client `aqa-tests` and the user `tester`; their secret and password are local fixtures, never import the realm into a
@@ -1386,7 +1391,7 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   warnings summary, the test ids (a parametrize value in a test name), output pytest does not capture (`-s`, `log_cli`){{#if has.allurePytest}},
   binary attachments (screenshots, traces, videos){{/if}}{{#if has.reportportal}}, the log records the ReportPortal agent sends while a test runs (the
   failure text it sends is masked){{/if}}{{#if has.playwrightWeb}}, Playwright traces{{/if}} and values obtained during the run (issued tokens, the values read from a
-  secret store) are not masked by it: the checks above keep those out of the reports.
+  secret store) are not masked by it: the checks above keep those out of the reports{{#if (and has.authClient has.playwrightRequest)}}, not out of a Playwright trace{{/if}}.
 
 {{/if}}
 {{#if (or has.ruff has.mypy has.quality)}}
@@ -1511,7 +1516,8 @@ On every change the CI configuration:
 
 Every night it runs the full suite (`{{py.pm.ciRun}}pytest`) instead. The JUnit results (`test-results/junit.xml`) go to the
 CI's test view; the folders `test-results/`{{#if has.pytestHtml}}, `reports/`{{/if}}{{#if has.allurePytest}}, `allure-results/`{{/if}} are kept as artifacts. The first lines of
-each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.
+each CI file explain its triggers and parameters. Chosen CI: {{stepOptions.ci}}.{{#if has.githubActions}} On GitHub Actions the summary
+page of a run also shows the passed, failed and skipped counts of the JUnit results and the names of the failed tests.{{/if}}
 {{#if py.ciPythonPinText}}
 Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there too when you change `.python-version`.
 {{/if}}
@@ -1556,6 +1562,12 @@ The nightly full run starts the Stagehand tests in Google Chrome{{#if (or has.gi
 {{#if (or has.stagehand has.browserUse)}}
 The CI never runs the `ai` tests: they call an LLM and cost tokens (see "AI browser tests").
 {{/if}}
+{{#if has.azureRepos}}
+
+Azure Repos keeps reviewers by path in branch policies (Project settings > Repositories > Policies > Automatically
+included reviewers), not in a CODEOWNERS file: add one for the CI configuration ({{listOf has.githubActions "`/.github/*`" has.gitlabCi "`/.gitlab-ci.yml`" has.bitbucketPipelines "`/bitbucket-pipelines.yml`" has.azurePipelines "`/azure-pipelines.yml`" has.jenkins "`/Jenkinsfile`" has.teamcity "`/.teamcity/*`" has.circleci "`/.circleci/*`"}}) and
+require a minimum number of reviewers on the main branch there as well.
+{{/if}}
 
 {{/if}}
 {{#if (or has.docker has.podman)}}
@@ -1592,8 +1604,19 @@ in single quotes (`APP_PASSWORD='pa$word'`): Compose replaces `$word` with a var
 `.dockerignore` keeps `.venv/`, the caches, `compose.env` and the `.env` files out of the image. Keep the image tag in step
 with `playwright` in `pyproject.toml`: the browsers of the image belong to that version. The image has only Playwright's
 own browsers{{#if py.browsers.edge}} and Microsoft Edge{{/if}}, so `compose.yaml` clears `PW_CHANNEL` (a `PW_CHANNEL=chrome` of `.env.<ENV>` would fail
-there). The tests run as the unprivileged `pwuser` of the image, with 2 GB of shared memory for the browsers.
+there). The tests run as the unprivileged `pwuser` of the image (uid 1001), with 2 GB of shared memory for the browsers.
+
+To get the reports on your machine, mount their folder. On a Linux host create it first and run the container as
+yourself, so that it can write there and the files belong to you; {{#if has.podman}}`--userns=keep-id` is for rootless Podman, whose container users
+are otherwise not the users of the host (leave it out with rootful Podman):{{else}}Docker Desktop needs no `--user`:{{/if}}
+
+```bash
+mkdir -p test-results
+{{#if has.podman}}podman{{else}}docker{{/if}} run --rm --shm-size=2g {{#if has.podman}}--userns=keep-id {{/if}}--user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD/test-results:/tests/test-results" {{py.imageName}}
+```
 {{#if has.stagehand}}
+
 The image has no Google Chrome: the Stagehand smoke test needs no browser, but the Stagehand tests of the full run
 (`{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests {{py.pm.docker.run}}pytest`) fail in the container; run them on this machine.
 {{/if}}

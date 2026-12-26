@@ -6,16 +6,16 @@ summary:
   en: >-
     Resilience checks with Toxiproxy 2.13.0 through @testcontainers/toxiproxy 12.2.2 and toxiproxy-node-client 4.1.0: a
     proxy in front of a service adds latency and cuts the connection, and the tests check that timeouts and failures
-    show up as expected. Tagged @docker: runs in test:docker, skipped without Docker.
+    show up as expected. Tagged @docker: runs in test:docker, which fails without Docker.
   uk: >-
     Перевірки стійкості з Toxiproxy 2.13.0 через @testcontainers/toxiproxy 12.2.2 і toxiproxy-node-client 4.1.0: проксі
     перед сервісом додає затримку й розриває з'єднання, а тести перевіряють, що тайм-аути й збої проявляються як
-    очікується. Тег @docker: запускається в test:docker, без Docker пропускається.
+    очікується. Тег @docker: запускається в test:docker, що без Docker падає з поясненням.
 details:
   en: >-
     Why chosen: Toxiproxy (Shopify) is the standard TCP fault-injection proxy for tests, and the Testcontainers module
     starts it in one line and drives it through toxiproxy-node-client. What is generated:
-    tests/nonfunctional/toxiproxy.spec.ts (@docker; skipped when Docker is not available): the
+    tests/nonfunctional/toxiproxy.spec.ts (@docker; test:docker fails when Docker is not available): the
     ghcr.io/shopify/toxiproxy:2.13.0 container, a proxy to the HTTP API of Toxiproxy itself as the service (no service
     on this machine, so nothing but Docker is needed), a request through the proxy, a latency toxic that a request with
     a short timeout must hit, and a disabled proxy that a request must fail on; the same pattern fits a database, a
@@ -25,7 +25,7 @@ details:
   uk: >-
     Чому обирають: Toxiproxy (Shopify) — стандартний проксі для впровадження збоїв TCP у тестах, а модуль
     Testcontainers запускає його одним рядком і керує ним через toxiproxy-node-client. Що генерується:
-    tests/nonfunctional/toxiproxy.spec.ts (@docker; пропускається, коли Docker недоступний): контейнер
+    tests/nonfunctional/toxiproxy.spec.ts (@docker; test:docker падає, коли Docker недоступний): контейнер
     ghcr.io/shopify/toxiproxy:2.13.0, проксі до HTTP API самого Toxiproxy як сервісу (сервіс на цій машині не потрібен,
     тож вистачає Docker), запит через проксі, токсин затримки, на який має натрапити запит із коротким тайм-аутом, і
     вимкнений проксі, на якому запит має впасти; той самий підхід підходить для бази даних, брокера чи сервісу, який

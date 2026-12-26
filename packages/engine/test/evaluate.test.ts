@@ -189,8 +189,8 @@ describe('validateSelection', () => {
 
   it('flags UNKNOWN_OPTION for ids not in the catalog and for wrong-step options', () => {
     const issues = validateSelection(catalog, sel({ build: ['nope'], web: ['java-17'] }));
-    expect(issues).toContainEqual({ code: 'UNKNOWN_OPTION', stepId: 'build', optionId: 'nope' });
-    expect(issues).toContainEqual({ code: 'UNKNOWN_OPTION', stepId: 'web', optionId: 'java-17' });
+    expect(issues).toContainEqual(expect.objectContaining({ code: 'UNKNOWN_OPTION', stepId: 'build', optionId: 'nope' }));
+    expect(issues).toContainEqual(expect.objectContaining({ code: 'UNKNOWN_OPTION', stepId: 'web', optionId: 'java-17' }));
     expect(issues.every((i) => i.code === 'UNKNOWN_OPTION')).toBe(true);
   });
 

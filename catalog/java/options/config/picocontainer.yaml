@@ -31,7 +31,7 @@ details:
     який документує Serenity BDD. Serenity реєструє і власну фабрику об'єктів, а Cucumber не обирає між двома, тому згенерований
     проєкт вибирає власну фабрику SerenityPicoObjectFactory: PicoContainer створює класи кроків, а Serenity готує кожен
     екземпляр так, як це робить його фабрика (поля @Steps і @Managed, методи @BeforeScenario). З Serenity не підтримуються
-    класи кроків із конструктором, що приймає об'єкт Pages від Serenity. Опція додає cucumber-picocontainer (прихована опція, версію задає cucumber-bom підходу: 8.1.0
+    класи кроків із конструктором, що приймає об'єкт Pages від Serenity. Варіант додає cucumber-picocontainer (прихований варіант, версію задає cucumber-bom підходу: 8.1.0
     з JUnit 6 і TestNG, 7.34.9 з JUnit 5, 8.0.4 під Serenity 5.4.2), який приносить picocontainer 2.16 (2.15.2 із Cucumber
     7.34.9). Згенерований ScenarioContext — звичайний клас у пакеті steps; приклади кроків пишуть у нього й читають із нього, а
     другий сценарій перевіряє, що він починається порожнім. BSD-3-Clause. Обирається автоматично з Cucumber або Serenity BDD;

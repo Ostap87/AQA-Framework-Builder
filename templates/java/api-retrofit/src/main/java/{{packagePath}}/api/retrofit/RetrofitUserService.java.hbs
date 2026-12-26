@@ -5,6 +5,7 @@ import {{project.basePackage}}.api.ApiTarget;
 import {{project.basePackage}}.api.models.User;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import okhttp3.OkHttpClient;
 import retrofit2.Response;
 import retrofit2.Retrofit;
 {{#if has.gson}}
@@ -25,8 +26,14 @@ public final class RetrofitUserService {
     /** A service for the configured target (see {@link ApiTarget#baseUrl()}); Retrofit needs a base URL that ends with a slash. */
     public static RetrofitUserService create() {
         String baseUrl = ApiTarget.baseUrl();
+        OkHttpClient client = new OkHttpClient.Builder()
+                .connectTimeout(ApiTarget.connectTimeout())
+                .readTimeout(ApiTarget.readTimeout())
+                .writeTimeout(ApiTarget.readTimeout())
+                .build();
         Retrofit retrofit = new Retrofit.Builder()
                 .baseUrl(baseUrl.endsWith("/") ? baseUrl : baseUrl + "/")
+                .client(client)
 {{#if has.gson}}
                 .addConverterFactory(GsonConverterFactory.create())
 {{else}}

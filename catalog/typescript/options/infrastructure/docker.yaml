@@ -18,7 +18,7 @@ details:
     Why chosen: the same image runs the tests on a laptop and in any CI, and Compose starts the services the tests need
     with one command. What is generated: Dockerfile (FROM mcr.microsoft.com/playwright:v<the @playwright/test
     version>-noble, the Node.js of the build step copied in from the official node image, the package manager through
-    Corepack, the dependencies installed while the image is built, the smoke run by default), .dockerignore (no
+    Corepack, the dependencies installed while the image is built, the smoke run by default, as the unprivileged pwuser), .dockerignore (no
     node_modules, reports or .env files in the image), compose.yaml (docker compose run --rm tests; docker compose
     --profile db up -d and so on; the database and broker images are the ones of the @docker tests) and a README
     section. The @docker tests (Testcontainers) run on the host: the tests container has no container runtime of its
@@ -29,7 +29,7 @@ details:
     Чому обирають: той самий образ запускає тести на ноутбуці й у будь-якому CI, а Compose однією командою піднімає
     сервіси, потрібні тестам. Що генерується: Dockerfile (FROM mcr.microsoft.com/playwright:v<версія
     @playwright/test>-noble, Node.js кроку збирання, скопійований з офіційного образу node, менеджер пакетів через
-    Corepack, залежності встановлюються під час збирання образу, за замовчуванням — smoke-запуск), .dockerignore (без
+    Corepack, залежності встановлюються під час збирання образу, за замовчуванням — smoke-запуск від непривілейованого користувача pwuser), .dockerignore (без
     node_modules, звітів і файлів .env в образі), compose.yaml (docker compose run --rm tests; docker compose --profile
     db up -d тощо; образи баз даних і брокерів ті самі, що в тестах @docker) і розділ README. Тести @docker
     (Testcontainers) запускаються на хості: контейнер тестів не має власного середовища контейнерів. Образ Playwright

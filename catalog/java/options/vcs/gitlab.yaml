@@ -11,39 +11,22 @@ summary:
 details:
   en: >-
     Why chosen: your company runs GitLab, often self-managed. The merge request template named Default is applied to
-    every new merge request; CODEOWNERS shows the owners of each path, and requiring their approval needs GitLab Premium.
-    Pipelines are configured with .gitlab-ci.yml, which this version of the wizard does not generate yet: pick Jenkins,
-    or write the pipeline with the Maven commands from the README. When not: the code lives on GitHub, Bitbucket or
-    Azure DevOps. GitHub Actions and Dependabot are GitHub-only; use Jenkins and Renovate instead.
+    every new merge request; CODEOWNERS shows the owners of each path and can require their approval, but Code Owners is
+    a GitLab Premium/Ultimate feature: on GitLab Free the file has no effect. Pair it with GitLab CI/CD, Jenkins,
+    CircleCI or TeamCity. When not: the code lives on GitHub, Bitbucket or Azure DevOps; GitHub Actions works with
+    GitHub only.
   uk: >-
     Чому обирають: компанія використовує GitLab, часто на власному сервері. Шаблон merge request з назвою Default
-    застосовується до кожного нового merge request; CODEOWNERS показує власників кожного шляху, а обов'язкове схвалення
-    ними потребує GitLab Premium. Конвеєри налаштовуються файлом .gitlab-ci.yml, якого ця версія майстра ще не генерує:
-    оберіть Jenkins або напишіть конвеєр з командами Maven із README. Коли не підходить: код живе на GitHub, Bitbucket чи
-    Azure DevOps. GitHub Actions і Dependabot працюють лише з GitHub; натомість використовуйте Jenkins і Renovate.
-textsWith:
-  gradle:
-    details:
-      en: >-
-        Why chosen: your company runs GitLab, often self-managed. The merge request template named Default is applied
-        to every new merge request; CODEOWNERS shows the owners of each path, and requiring their approval needs
-        GitLab Premium. Pipelines are configured with .gitlab-ci.yml, which this version of the wizard does not
-        generate yet: pick Jenkins, or write the pipeline with the Gradle commands from the README. When not: the code
-        lives on GitHub, Bitbucket or Azure DevOps. GitHub Actions and Dependabot are GitHub-only; use Jenkins and
-        Renovate instead.
-      uk: >-
-        Чому обирають: компанія використовує GitLab, часто на власному сервері. Шаблон merge request з назвою Default
-        застосовується до кожного нового merge request; CODEOWNERS показує власників кожного шляху, а обов'язкове
-        схвалення ними потребує GitLab Premium. Конвеєри налаштовуються файлом .gitlab-ci.yml, якого ця версія майстра
-        ще не генерує: оберіть Jenkins або напишіть конвеєр з командами Gradle із README. Коли не підходить: код живе
-        на GitHub, Bitbucket чи Azure DevOps. GitHub Actions і Dependabot працюють лише з GitHub; натомість
-        використовуйте Jenkins і Renovate.
+    застосовується до кожного нового merge request; CODEOWNERS показує власників кожного шляху й може вимагати їхнього
+    схвалення, але Code Owners — функція GitLab Premium/Ultimate: на GitLab Free файл не діє. Поєднуйте з GitLab CI/CD,
+    Jenkins, CircleCI чи TeamCity. Коли не підходить: код живе на GitHub, Bitbucket чи Azure DevOps; GitHub Actions
+    працює лише з GitHub.
 status: active
 pricing:
   model: freemium
   note:
-    en: Free tier on gitlab.com and a free self-managed edition; code-owner approval rules need Premium.
-    uk: Безкоштовний рівень на gitlab.com і безкоштовна редакція для власного сервера; правила схвалення власниками коду потребують Premium.
+    en: Free tier on gitlab.com and a free self-managed edition; Code Owners (CODEOWNERS) needs Premium or Ultimate.
+    uk: Безкоштовний рівень на gitlab.com і безкоштовна редакція для власного сервера; Code Owners (CODEOWNERS) потребує Premium чи Ultimate.
 license:
   spdx: LicenseRef-Proprietary-Service
   note:

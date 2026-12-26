@@ -22,9 +22,9 @@ notes:
       and use fixed clocks for delivery-time windows (freezegun or time-machine in Python code, Playwright's page.clock
       in the browser).
     uk: >-
-      Статус посилок і транспорту узгоджується між сервісами з затримкою: перевіряйте через wait_until з опції tenacity
-      і використовуйте фіксований годинник для вікон доставки (freezegun або time-machine у Python-коді, page.clock з
-      Playwright у браузері).
+      Статус посилок і транспорту узгоджується між сервісами з затримкою: перевіряйте через wait_until з варіанта
+      tenacity і використовуйте фіксований годинник для вікон доставки (freezegun або time-machine у Python-коді,
+      page.clock з Playwright у браузері).
   - en: >-
       Couriers and warehouse staff use Android handhelds: their apps need Appium, which is not part of the Python
       catalog, so test them in a separate mobile suite.

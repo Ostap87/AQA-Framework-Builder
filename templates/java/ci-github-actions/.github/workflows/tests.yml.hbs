@@ -35,7 +35,9 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
 {{#if has.browserMatrix}}
     # One job per browser; the BROWSER_NAME variable overrides the browser.name key of the configuration.
     strategy:
@@ -135,77 +137,87 @@ jobs:
 {{else}}
         run: ./mvnw -B test -P$\{{ env.SUITE }} -Denv=$\{{ inputs.env || '{{defaultEnv}}' }}
 {{/if}}
+
+      # The counts of the JUnit reports and the names of up to 30 failed tests go to the summary page of the run (a
+      # Python script of the runner, no third-party action); a problem of the summary is a warning, never a failed job.
+      - name: Summarise the test results
+        if: $\{{ !cancelled() }}
+        continue-on-error: true
+        shell: python3 {0}
+        env:
+          JUNIT_REPORTS: '**/target/surefire-reports/TEST-*.xml'
+          TITLE: Test results of the $\{{ env.SUITE }} suite{{#if has.browserMatrix}} ($\{{ matrix.browser }}){{/if}}
+        run: |
+{{junitSummaryScript 10}}
 {{#if has.xray}}
 
       # Every test module writes target/xray-reports/TEST-xray.xml; they are copied into one folder under unique names
-{{#if has.gradle}}
-      # and imported one by one through the Xray Cloud REST API (one test execution per report).
-{{else}}
-      # and imported with the Xray Maven plugin (run by its coordinates, so it is not part of the project's build).
-{{/if}}
-      # The Xray import runs only when the XRAY_CLIENT_ID secret exists (Xray Cloud API key: client id and secret);
-      # the Jira project key is the repository variable XRAY_PROJECT_KEY.
+      # and imported one by one through the Xray Cloud REST API (one test execution per report). The client secret and the
+      # token go to curl on stdin, never on its command line.
+      # The import runs only when the XRAY_CLIENT_ID secret exists (Xray Cloud API key: client id and secret), and never for a
+      # pull request: its results are not the branch's. The Jira project key is the repository variable XRAY_PROJECT_KEY.
       - name: Import the results into Xray
-        if: always() && env.HAS_XRAY_CLIENT_ID == 'true'
+        if: always() && github.event_name != 'pull_request' && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('**/target/xray-reports/*.xml') != ''
+        shell: bash
         env:
           XRAY_PROJECT_KEY: $\{{ vars.XRAY_PROJECT_KEY }}
           XRAY_CLIENT_ID: $\{{ secrets.XRAY_CLIENT_ID }}
           XRAY_CLIENT_SECRET: $\{{ secrets.XRAY_CLIENT_SECRET }}
         run: |
+          set -euo pipefail
           mkdir -p target/xray-upload
           find . -path '*/target/xray-reports/*.xml' -not -path './target/xray-upload/*' | while read -r report; do
             cp "$report" "target/xray-upload/$(echo "${report#./}" | tr '/' '_')"
           done
-{{#if has.gradle}}
-          token=$(jq -n --arg id "$XRAY_CLIENT_ID" --arg secret "$XRAY_CLIENT_SECRET" '{client_id: $id, client_secret: $secret}' \
-            | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate | tr -d '"')
+          token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
+            | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
+            | jq -r 'strings')
+          if [ -z "$token" ]; then echo '::error::Xray returned no token.'; exit 1; fi
           echo "::add-mask::$token"
           for report in target/xray-upload/*.xml; do
-            curl -fsS -X POST -H 'Content-Type: text/xml' -H "Authorization: Bearer $token" --data-binary "@$report" \
-              "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"
+            printf 'Authorization: Bearer %s\n' "$token" \
+              | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary "@$report" \
+                "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"
             echo
           done
-{{else}}
-          ./mvnw -B -N app.getxray:xray-maven-plugin:0.11.3:import-results -Dxray.cloud=true \
-            -Dxray.clientId="$XRAY_CLIENT_ID" -Dxray.clientSecret="$XRAY_CLIENT_SECRET" \
-            -Dxray.projectKey="$XRAY_PROJECT_KEY" -Dxray.reportFormat=junit -Dxray.reportFile=target/xray-upload
-{{/if}}
 {{/if}}
 {{#if has.zephyrScale}}
 
       # The Surefire reports of every module go into one zip under unique names; Zephyr Scale links a result to a test
       # case by the case key at the start of the method name (PROJ_T12_...) and creates the missing cases.
-      # The upload runs only when the ZEPHYR_TOKEN secret (a Zephyr Scale API access token) exists; the Jira project key is
-      # the repository variable ZEPHYR_PROJECT_KEY.
+      # The upload runs only when the ZEPHYR_TOKEN secret (a Zephyr Scale API access token) exists, and never for a pull
+      # request; the token goes to curl on stdin. The Jira project key is the repository variable ZEPHYR_PROJECT_KEY.
       - name: Send the results to Zephyr Scale
-        if: always() && env.HAS_ZEPHYR_TOKEN == 'true'
+        if: always() && github.event_name != 'pull_request' && env.HAS_ZEPHYR_TOKEN == 'true' && hashFiles('**/target/surefire-reports/TEST-*.xml') != ''
+        shell: bash
         env:
           ZEPHYR_PROJECT_KEY: $\{{ vars.ZEPHYR_PROJECT_KEY }}
           ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN }}
         run: |
+          set -euo pipefail
           mkdir -p target/zephyr-upload
           find . -path '*/target/surefire-reports/TEST-*.xml' -not -path './target/zephyr-upload/*' | while read -r report; do
             cp "$report" "target/zephyr-upload/$(echo "${report#./}" | tr '/' '_')"
           done
           (cd target/zephyr-upload && zip -q ../zephyr-results.zip ./*.xml)
-          curl --fail-with-body -sS -H "Authorization: Bearer $ZEPHYR_TOKEN" \
-            -F "file=@target/zephyr-results.zip;type=application/zip" \
-            "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true"
+          printf 'Authorization: Bearer %s\n' "$ZEPHYR_TOKEN" \
+            | curl --fail-with-body -sS -H @- -F "file=@target/zephyr-results.zip;type=application/zip" \
+              "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=$ZEPHYR_PROJECT_KEY&autoCreateTestCases=true"
 {{/if}}
 {{#if has.testrail}}
 
       - uses: actions/setup-python@v7
-        if: always() && env.HAS_TESTRAIL_API_KEY == 'true'
+        if: always() && github.event_name != 'pull_request' && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('**/target/surefire-reports/TEST-*.xml') != ''
         with:
           python-version: '3.13'
 
       # trcli adds a test run with the Surefire results of every module; a result is matched to a case by a C<id>_ prefix
-      # of the test method name (C123_userCanLogIn). The upload runs only when the TESTRAIL_API_KEY secret exists; the server,
-      # user and project are the repository variables TESTRAIL_URL, TESTRAIL_USER and TESTRAIL_PROJECT. trcli reads all
-      # four from the TR_CLI_* variables, so the key is never on its command line; the project name reaches the script
-      # only as the PROJECT_NAME variable.
+      # of the test method name (C123_userCanLogIn). The upload runs only when the TESTRAIL_API_KEY secret exists, and never
+      # for a pull request; the server, user and project are the repository variables TESTRAIL_URL, TESTRAIL_USER and
+      # TESTRAIL_PROJECT. trcli reads all four from the TR_CLI_* variables, so the key is never on its command line; the
+      # project name reaches the script only as the PROJECT_NAME variable.
       - name: Send the results to TestRail
-        if: always() && env.HAS_TESTRAIL_API_KEY == 'true'
+        if: always() && github.event_name != 'pull_request' && env.HAS_TESTRAIL_API_KEY == 'true' && hashFiles('**/target/surefire-reports/TEST-*.xml') != ''
         env:
           TR_CLI_HOST: $\{{ vars.TESTRAIL_URL }}
           TR_CLI_USERNAME: $\{{ vars.TESTRAIL_USER }}
@@ -268,7 +280,9 @@ jobs:
   # The code checks (mvnw verify without the tests) run on pull requests and manual runs, not on the nightly run.
   quality:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -292,7 +306,9 @@ jobs:
   # SonarQube Server (none: SonarQube Cloud, which also needs the SONAR_ORGANIZATION variable); SONAR_PROJECT_KEY is optional.
   sonar:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours.
+    timeout-minutes: 30
     # HAS_SONAR_TOKEN tells the steps whether the secret exists; the token itself reaches only the analysis step.
     env:
       HAS_SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN != '' }}
@@ -334,7 +350,9 @@ jobs:
   # holds the rules). It runs on pull requests and manual runs, not on the nightly run.
   secrets:
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung scan stops here instead of after GitHub's six hours.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -356,7 +374,10 @@ jobs:
   # The non-functional checks (Maven profiles {{#each nonfunctionalRuns}}{{#unless @first}}, {{/unless}}{{profile}}{{/each}}) run nightly and on manual runs, not on pull requests.
   nonfunctional:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    # A hung run stops here instead of after GitHub's six hours; the non-functional checks get an hour, like the
+    # whole Jenkins pipeline.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -417,7 +438,7 @@ jobs:
 {{/if}}
   docker:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read

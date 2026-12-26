@@ -104,6 +104,8 @@ definitions:
     # .gitleaks.toml holds the rules). Git is told to trust the clone first, whoever owns it.
     - step: &secrets
         name: Secret scan
+        # A hung scan stops here instead of after Bitbucket's 120 minutes.
+        max-time: 10
         clone:
           depth: full
         script:

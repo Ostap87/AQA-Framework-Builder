@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deriveArtifactId } from '@fb/engine';
-import { bundledCatalog } from '../../src/data/catalog-bundle.ts';
+import { bundledCatalog } from '../bundled-catalogs.ts';
 import { choosePreset, createReducer, DEFAULT_PROJECT, initialState, visitedSteps } from '../../src/model/state.ts';
 import { presetCatalog, smallCatalog } from './fixtures.ts';
 

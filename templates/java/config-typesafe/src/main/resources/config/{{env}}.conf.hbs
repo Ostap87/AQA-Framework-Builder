@@ -2,6 +2,13 @@
 # Configuration of the "{{env}}" environment, selected with -Denv={{env}} (Typesafe Config, HOCON).
 # Any key can be overridden with -D<key>=<value> or an environment variable
 # (base.url -> BASE_URL). Keep secrets out of this file: use environment variables.
+{{#if has.httpApi}}
+
+# API clients: seconds to wait for the connection and for the answer of the server (1 to 86400).
+api.connect.timeout.seconds = 10
+api.read.timeout.seconds = 30
+
+{{/if}}
 env.name = "{{env}}"
 base.url = "https://{{env}}.example.com"
 api.base.url = "https://api.{{env}}.example.com"

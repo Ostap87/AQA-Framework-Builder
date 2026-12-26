@@ -7,6 +7,8 @@
 //   LICENCE_FILES; a changed text in a new version fails the audit instead of passing silently;
 // - a package with neither (only a licence URL) fails unless its id, version and URL are in LICENCE_URLS, and, when the
 //   package ships the text, that text has the hash LICENCE_URLS names;
+// - a package of NATIVE_FILES (native binaries that bundle other libraries) fails unless it is the reviewed version
+//   with exactly the reviewed runtimes/<rid>/native/ files.
 // The graph is the TFM's resolved target, so a dependency group of another framework (the UAP10 group of
 // MSTest.TestAdapter that lists Microsoft.Testing.Extensions.Retry) never counts: the packages section of the assets file
 // lists the packages of every target and is not read.
@@ -15,7 +17,7 @@
 //   The packages folder defaults to the assets file's packageFolders (NUGET_PACKAGES or ~/.nuget/packages).
 // Exit code 1 when a package is not allowed.
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { deniedNuGetPackage } from '../packages/engine/src/nuget.ts';
 
@@ -41,6 +43,8 @@ export const ALLOWED_SPDX = new Set([
 export const LICENCE_FILES = {
   'allure.net.commons': { f416ebb65e0ad27f515504530e43132b327b795e4fa8c320c3655a85801458c1: 'Apache-2.0' }, // 2.15.0
   'allure.nunit': { f416ebb65e0ad27f515504530e43132b327b795e4fa8c320c3655a85801458c1: 'Apache-2.0' }, // 2.15.0
+  // Apache-2.0 followed by the notices of the permissive binaries it once bundled (Json.NET MIT, Castle Core Apache-2.0).
+  'apache.avro': { '267ce075e4563aa07b918edbcdf5ec09bb9b199886cf778097b0b9241c48fc8a': 'Apache-2.0' }, // 1.12.2
   bogus: { '1fab9d14e83e0f391a1eb6e2de18e0c765eec61cf79e9c84fc45d71211f89e48': 'MIT' }, // 35.6.5
   dotnetenv: { '9ab3a3fef75e67f4181deacce686585dbc552cb80ed5c692ce86ce2344df5bf6': 'MIT' }, // 3.2.0
   // The native SQLite of EF Core Sqlite 11 on net11.0 (SQLitePCLRaw 3.x): public domain, the one exception (D-17).
@@ -53,11 +57,40 @@ export const LICENCE_FILES = {
  * text fails. An entry holds for the one version whose licence was read: these URLs point at the master branch of their
  * repositories, so the text behind them may change without a new package and the offline audit cannot hash it; another
  * version fails until its licence is read again.
+ * - Fare 2.2.1 (MIT, Nikos Baxevanis), JmesPath.Net.Parser 1.1.0 (Apache-2.0) and SimMetrics.Net 1.0.5 (MIT, Stef
+ *   Heyenrath; a port of SimMetricsCore, MIT) come with WireMock.Net.Minimal and ship no text. Fare 2.2.2 declares MIT as
+ *   an SPDX expression, but WireMock's dependencies (Handlebars.Net.Helpers.Xeger, RandomDataGenerator.Net) resolve
+ *   2.2.1, and lifting it would take a direct reference in every WireMock project only for the metadata.
+ * - librdkafka.redist 2.16.0, the native client of Confluent.Kafka, is BSD-2-Clause (LICENSES.txt: the sources it
+ *   bundles are MIT, BSD, zlib, ISC, Apache-2.0 or public domain). Its native binaries also bundle libraries whose
+ *   licences LICENSES.txt does not carry: OpenSSL 3 (Apache-2.0), curl (curl licence), zlib (Zlib), zstd (BSD-3-Clause
+ *   OR GPL-2.0) and, on Windows, the Microsoft Visual C++ runtime (msvcp140, vcruntime140: proprietary, redistributable
+ *   free of charge); the Linux builds may link further libraries statically. An accepted exception, as for the Python
+ *   option kafka (confluent-kafka bundles the same librdkafka); the C# option kafka says so in its licence note, and
+ *   NATIVE_FILES pins the binaries that were reviewed.
  * - system.security.cryptography.protecteddata 4.5.0 (plan 10h): Azure.Identity reaches it through
  *   Microsoft.Identity.Client.Extensions.Msal; the URL is the MIT licence of the archived dotnet/corefx repository, and
  *   the package ships that text as LICENSE.TXT.
  */
 export const LICENCE_URLS = {
+  fare: { version: '2.2.1', url: 'https://github.com/moodmosaic/Fare/blob/master/LICENSE', spdx: 'MIT' },
+  'jmespath.net.parser': {
+    version: '1.1.0',
+    url: 'https://github.com/jdevillard/JmesPath.Net/blob/master/LICENSE',
+    spdx: 'Apache-2.0',
+  },
+  'librdkafka.redist': {
+    version: '2.16.0',
+    url: 'https://github.com/confluentinc/librdkafka/blob/master/LICENSES.txt',
+    spdx: 'BSD-2-Clause',
+    file: 'LICENSES.txt',
+    sha256: 'a9f8eb48f2a1a9d59f205abace0038707b9fafff3f58399be3c4958f9737cbdd',
+  },
+  'simmetrics.net': {
+    version: '1.0.5',
+    url: 'https://raw.githubusercontent.com/StefH/SimMetrics.Net/master/LICENSE',
+    spdx: 'MIT',
+  },
   'system.security.cryptography.protecteddata': {
     version: '4.5.0',
     url: 'https://github.com/dotnet/corefx/blob/master/LICENSE.TXT',
@@ -67,6 +100,71 @@ export const LICENCE_URLS = {
   },
 };
 
+/**
+ * Packages that ship native binaries the licence review covered: exact id (lower case) -> { version, files }, the files
+ * under runtimes/<rid>/native/ of that version (forward slashes, sorted). Any other version, or a file added or
+ * missing, fails: a new binary may bring a library (and a licence) nobody read.
+ * - librdkafka.redist: librdkafka with OpenSSL, curl, zlib, zstd and the Visual C++ runtime (see LICENCE_URLS).
+ * - PactNet: pact_ffi, the Rust core of Pact (MIT); the Rust crates it links statically are not visible to this audit.
+ */
+export const NATIVE_FILES = {
+  'librdkafka.redist': {
+    version: '2.16.0',
+    files: [
+      'runtimes/linux-arm64/native/alpine-librdkafka.so',
+      'runtimes/linux-arm64/native/librdkafka.so',
+      'runtimes/linux-s390x/native/librdkafka.so',
+      'runtimes/linux-x64/native/alpine-librdkafka.so',
+      'runtimes/linux-x64/native/centos8-librdkafka.so',
+      'runtimes/linux-x64/native/librdkafka.so',
+      'runtimes/osx-arm64/native/librdkafka.dylib',
+      'runtimes/osx-x64/native/librdkafka.dylib',
+      'runtimes/win-x64/native/libcrypto-3-x64.dll',
+      'runtimes/win-x64/native/libcurl.dll',
+      'runtimes/win-x64/native/librdkafka.dll',
+      'runtimes/win-x64/native/librdkafkacpp.dll',
+      'runtimes/win-x64/native/libssl-3-x64.dll',
+      'runtimes/win-x64/native/msvcp140.dll',
+      'runtimes/win-x64/native/vcruntime140.dll',
+      'runtimes/win-x64/native/z.dll',
+      'runtimes/win-x64/native/zstd.dll',
+      'runtimes/win-x86/native/libcrypto-3.dll',
+      'runtimes/win-x86/native/libcurl.dll',
+      'runtimes/win-x86/native/librdkafka.dll',
+      'runtimes/win-x86/native/librdkafkacpp.dll',
+      'runtimes/win-x86/native/libssl-3.dll',
+      'runtimes/win-x86/native/msvcp140.dll',
+      'runtimes/win-x86/native/vcruntime140.dll',
+      'runtimes/win-x86/native/z.dll',
+      'runtimes/win-x86/native/zstd.dll',
+    ],
+  },
+  pactnet: {
+    version: '5.1.0',
+    files: [
+      'runtimes/linux-arm64/native/libpact_ffi.so',
+      'runtimes/linux-x64/native/libpact_ffi.so',
+      'runtimes/osx-arm64/native/libpact_ffi.dylib',
+      'runtimes/osx-x64/native/libpact_ffi.dylib',
+      'runtimes/win-x64/native/pact_ffi.dll',
+    ],
+  },
+};
+
+/** Why the native files of a package differ from the reviewed ones (NATIVE_FILES), or undefined. */
+export function nativeFilesProblem({ id, version }, files) {
+  const reviewed = NATIVE_FILES[id.toLowerCase()];
+  if (reviewed === undefined) return undefined;
+  if (reviewed.version !== version) {
+    return `${id} ${version}: native files not reviewed (NATIVE_FILES covers ${reviewed.version} only)`;
+  }
+  const actual = new Set(files);
+  const added = files.filter((file) => !reviewed.files.includes(file));
+  const missing = reviewed.files.filter((file) => !actual.has(file));
+  if (added.length === 0 && missing.length === 0) return undefined;
+  const parts = [...(added.length ? [`new ${added.join(', ')}`] : []), ...(missing.length ? [`missing ${missing.join(', ')}`] : [])];
+  return `${id} ${version}: native files differ from the reviewed ones (${parts.join('; ')})`;
+}
 /** The text of a licence file as hashed: LF line ends, no trailing spaces, no leading or trailing blank lines. */
 export function normaliseLicenceText(text) {
   return String(text)
@@ -173,9 +271,16 @@ export function licenceFilePathProblem(path) {
 
 /**
  * The licence verdict of one package: { id, version, licence, problem? }. `readFile(relativePath)` reads a file of the
- * package folder (undefined when missing).
+ * package folder (undefined when missing); `listNative()` lists its runtimes/<rid>/native/ files (see NATIVE_FILES).
  */
-export function auditPackage({ id, version }, readFile) {
+export function auditPackage(pkg, readFile, listNative = () => []) {
+  const verdict = licenceVerdict(pkg, readFile);
+  if (verdict.problem) return verdict;
+  const problem = nativeFilesProblem(pkg, NATIVE_FILES[pkg.id.toLowerCase()] ? listNative() : []);
+  return problem ? { ...verdict, problem } : verdict;
+}
+
+function licenceVerdict({ id, version }, readFile) {
   const denied = deniedNuGetPackage(id);
   if (denied) return { id, version, licence: 'denied', problem: `${id} is denied: ${denied}` };
   const nuspec = readFile(`${id.toLowerCase()}.nuspec`);
@@ -215,16 +320,34 @@ export function auditPackage({ id, version }, readFile) {
 
 /** Audits every package of the resolved graph; returns { packages, problems }. */
 export function auditAssets(assets, packagesFolder, tfm) {
-  const packages = resolvedPackages(assets, tfm).map((pkg) =>
-    auditPackage(pkg, (file) => {
-      const folder = resolve(packagesFolder, pkg.id.toLowerCase(), pkg.version.toLowerCase());
+  const packages = resolvedPackages(assets, tfm).map((pkg) => {
+    const folder = resolve(packagesFolder, pkg.id.toLowerCase(), pkg.version.toLowerCase());
+    const readFile = (file) => {
       const path = resolve(folder, file);
       const inside = relative(folder, path);
       if (inside === '' || inside.split(/[\\/]/)[0] === '..' || isAbsolute(inside)) return undefined;
       return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
-    }),
-  );
+    };
+    return auditPackage(pkg, readFile, () => nativeFiles(folder));
+  });
   return { packages, problems: packages.filter((p) => p.problem).map((p) => p.problem) };
+}
+
+/** The files under runtimes/<rid>/native/ of a package folder: relative paths with forward slashes, sorted. */
+export function nativeFiles(folder) {
+  const runtimes = join(folder, 'runtimes');
+  if (!existsSync(runtimes)) return [];
+  const files = [];
+  for (const rid of readdirSync(runtimes, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
+    const native = join(runtimes, rid.name, 'native');
+    if (!existsSync(native)) continue;
+    for (const file of readdirSync(native, { recursive: true, withFileTypes: true })) {
+      if (!file.isFile()) continue;
+      const path = relative(folder, join(file.parentPath ?? file.path, file.name));
+      files.push(path.split(/[\\/]/).join('/'));
+    }
+  }
+  return files.sort();
 }
 
 /** The packages folder of an assets file: its first packageFolders entry. */

@@ -21,7 +21,7 @@ details:
     When not: the repository is not on GitHub, or the team wants the finer rules and the dashboard of
     Renovate. Free, no paid plan.
   uk: >-
-    Чому обирають: Dependabot вбудований у GitHub, тож оновленням не потрібні ні застосунок, ні токен; це опція
+    Чому обирають: Dependabot вбудований у GitHub, тож оновленням не потрібні ні застосунок, ні токен; це варіант
     Dependabot з каталогу TypeScript. Що генерується: .github/dependabot.yml з екосистемою uv для uv (pyproject.toml і
     uv.lock) або екосистемою pip для Poetry і pip (pyproject.toml і poetry.lock), один згрупований pull request на
     тиждень з мінорними й патч-оновленнями, мажорні окремо, версія — лише через 3 дні після випуску (cooldown), з

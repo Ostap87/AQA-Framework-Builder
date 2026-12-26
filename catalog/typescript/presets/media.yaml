@@ -49,8 +49,8 @@ notes:
       media files themselves (codecs, loudness to EBU R 128, keyframe interval) with ffprobe in a separate pipeline
       step.
     uk: >-
-      Опція маніфестів стримінгу розбирає HLS через m3u8-parser, а DASH — через mpd-parser в одну форму маніфесту. Самі
-      медіафайли (кодеки, гучність за EBU R 128, інтервал ключових кадрів) перевіряйте ffprobe в окремому кроці
+      Варіант маніфестів стримінгу розбирає HLS через m3u8-parser, а DASH — через mpd-parser в одну форму маніфесту.
+      Самі медіафайли (кодеки, гучність за EBU R 128, інтервал ключових кадрів) перевіряйте ffprobe в окремому кроці
       конвеєра.
   - en: >-
       The European Accessibility Act (Directive 2019/882) covers services giving access to audiovisual media from June

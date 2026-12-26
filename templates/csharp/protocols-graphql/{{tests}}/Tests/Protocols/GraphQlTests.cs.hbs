@@ -1,0 +1,106 @@
+{{#if project.includeExamples}}
+using System.Net;
+using System.Text.Json.Nodes;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using Microsoft.AspNetCore.Http;
+using {{cs.name}}.Protocols;
+
+namespace {{cs.name}}.Tests.Protocols;
+
+/// <summary>GraphQL queries with <see cref="GraphQlClient"/> against a stub endpoint (point it at your API instead).</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class GraphQlTests
+{
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    private const string UserQuery = "query User($id: ID!) { user(id: $id) { id username } }";
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public async Task AQueryReturnsData()
+    {
+        await using var server = await StubHttpServer.StartAsync(AnswerAsync{{{cs.ctArg}}});
+        using var http = new HttpClient();
+        var client = new GraphQlClient(http, new Uri(server.Url, "graphql"));
+
+        var response = await client.PostAsync(UserQuery, new { id = "1" }{{{cs.ctArg}}});
+
+        var username = response.Data?["user"]?["username"]?.GetValue<string>();
+{{#if has.awesomeAssertions}}
+        response.Errors.Should().BeEmpty();
+        username.Should().Be("demo-user");
+{{else if cs.xunit}}
+        Assert.Empty(response.Errors);
+        Assert.Equal("demo-user", username);
+{{else if cs.mstest}}
+        Assert.IsEmpty(response.Errors);
+        Assert.AreEqual("demo-user", username);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.Errors, Is.Empty);
+            Assert.That(username, Is.EqualTo("demo-user"));
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task AnUnknownUserIsReportedAsAnError()
+    {
+        await using var server = await StubHttpServer.StartAsync(AnswerAsync{{{cs.ctArg}}});
+        using var http = new HttpClient();
+        var client = new GraphQlClient(http, new Uri(server.Url, "graphql"));
+
+        var response = await client.PostAsync(UserQuery, new { id = "404" }{{{cs.ctArg}}});
+
+        var user = response.Data?["user"];
+{{#if has.awesomeAssertions}}
+        user.Should().BeNull();
+        response.Errors.Should().ContainSingle().Which.Should().Contain("not found");
+{{else if cs.xunit}}
+        Assert.Null(user);
+        Assert.Contains("not found", Assert.Single(response.Errors), StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.IsNull(user);
+        Assert.Contains("not found", Assert.ContainsSingle(response.Errors));
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(user, Is.Null);
+            Assert.That(response.Errors, Has.Count.EqualTo(1));
+            Assert.That(response.Errors[0], Does.Contain("not found"));
+        }
+{{/if}}
+    }
+
+    /// <summary>The stub GraphQL endpoint: knows user 1 only.</summary>
+    private static async Task AnswerAsync(HttpContext context, CancellationToken cancellationToken)
+    {
+        var request = JsonNode.Parse(await StubHttpServer.ReadBodyAsync(context, cancellationToken));
+        var id = request?["variables"]?["id"]?.GetValue<string>();
+        var answer = id == "1"
+            ? """{"data": {"user": {"id": "1", "username": "demo-user"}}}"""
+            : """{"data": {"user": null}, "errors": [{"message": "user not found", "path": ["user"]}]}""";
+        await StubHttpServer.RespondAsync(context, HttpStatusCode.OK, "application/json", answer, cancellationToken);
+    }
+}
+{{/if}}

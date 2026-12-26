@@ -37,6 +37,12 @@ const webTests = new RegExp(`^${webDir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`,
 {{/if}}
 {{/if}}
 
+{{#if (and has.playwrightServer browsers.channelEnv)}}
+// PW_CHANNEL names a browser installed on this machine. A Playwright server (PW_TEST_CONNECT_WS_ENDPOINT) has Playwright's
+// own browsers only and fails on it, so the setting counts for local browsers alone.
+const localChannel = env.browserWsEndpoint === '' ? env.browserChannel : undefined;
+
+{{/if}}
 /** Playwright Test configuration; every setting comes from {{pathOf "src/config/env.ts"}} (ENV selects the environment). */
 export default defineConfig({
 {{#if layout.multi}}
@@ -118,14 +124,14 @@ export default defineConfig({
 {{#if (eq name "chromium")}}
       // PW_CHANNEL=msedge or chrome runs the installed Edge or Chrome; unset, Playwright's own Chromium.
 {{/if}}
-      use: { ...devices['{{device}}']{{#if channel}}, channel: {{channel}}{{/if}} },
+      use: { ...devices['{{device}}']{{#if channel}}, channel: {{#if (and @root.has.playwrightServer (eq name "chromium"))}}localChannel{{else}}{{channel}}{{/if}}{{/if}} },
     },
 {{/each}}
 {{else}}
     {
       name: 'chromium',
       // PW_CHANNEL=msedge or chrome runs the installed Edge or Chrome; unset, Playwright's own Chromium.
-      use: { ...devices['Desktop Chrome'], channel: env.browserChannel },
+      use: { ...devices['Desktop Chrome'], channel: {{#if has.playwrightServer}}localChannel{{else}}env.browserChannel{{/if}} },
     },
 {{/if}}
   ],

@@ -1090,7 +1090,7 @@ describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
     const workflow = text(files, '.github/workflows/tests.yml');
     expect(workflow).toContain("HAS_XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID != '' }}");
     const upload = step(workflow, 'Import the results into Xray');
-    expect(upload).toContain("if: always() && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''");
+    expect(upload).toContain("if: always() && github.event_name != 'pull_request' && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''");
     expect(upload).toContain('https://xray.cloud.getxray.app/api/v2/authenticate');
     expect(upload).toContain('"https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"');
     expect(upload).toContain('XRAY_PROJECT_KEY: ${{ vars.XRAY_PROJECT_KEY }}');
@@ -2373,10 +2373,15 @@ describe('browsers (plan 7b)', () => {
     expect(playwright).toContain("use: { ...devices['Desktop Edge'], channel: 'msedge' },");
     expect(playwright).toContain("use: { ...devices['Desktop Firefox'] },");
     expect(playwright).toContain("use: { ...devices['Desktop Safari'] },");
-    // msedge last: an installed Edge without CI set ends `playwright install` before the browsers after it.
-    expect(text(tree, '.github/workflows/tests.yml')).toContain('npx playwright install --with-deps chromium firefox webkit msedge\n');
+    // GitHub Actions (fix round 1, decision a): the hosted runner has Edge, so msedge is installed only where it is missing.
+    expect(text(tree, '.github/workflows/tests.yml')).toContain(
+      'run: |\n          npx playwright install --with-deps chromium firefox webkit\n' +
+        '          command -v microsoft-edge-stable >/dev/null || npx playwright install --with-deps msedge\n',
+    );
     const azure = text(config(['edge', 'firefox'], { ci: ['azure-pipelines'] }), 'azure-pipelines.yml');
-    expect(azure).toContain('playwright install --with-deps firefox msedge');
+    // Azure Pipelines (R-6): the hosted image has Edge, so msedge is installed only where it is missing.
+    expect(azure).toContain('bash: npx playwright install --with-deps firefox\n');
+    expect(azure).toContain('bash: command -v microsoft-edge-stable >/dev/null || npx playwright install --with-deps msedge\n');
     const readme = text(tree, 'README.md');
     expect(readme).toContain('Chromium, Microsoft Edge, Firefox and WebKit');
     expect(readme).toContain('npx playwright install chromium firefox webkit\n');

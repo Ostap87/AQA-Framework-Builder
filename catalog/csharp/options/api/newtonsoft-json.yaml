@@ -1,0 +1,49 @@
+id: newtonsoft-json
+step: api
+name: Newtonsoft.Json (Json.NET)
+summary:
+  en: >-
+    Newtonsoft.Json 13.0.4 next to System.Text.Json: Api/JsonNet.cs with camelCase settings, order-independent JSON
+    comparison (JToken.DeepEquals) and JSONPath queries (SelectToken), with tests on JSON documents and an API response.
+  uk: >-
+    Newtonsoft.Json 13.0.4 поруч із System.Text.Json: Api/JsonNet.cs з налаштуваннями camelCase, порівнянням JSON без
+    урахування порядку полів (JToken.DeepEquals) і запитами JSONPath (SelectToken), з тестами на JSON-документах і
+    відповіді API.
+details:
+  en: >-
+    Why chosen: Json.NET is still the most used JSON library of .NET; what it adds to the built-in System.Text.Json is
+    useful in tests: JSONPath queries over a whole response, a structural comparison of two documents and lenient
+    settings for odd payloads. Many existing .NET projects and libraries already use it. What is generated: Api/JsonNet.cs
+    (shared serializer settings, Serialize, Deserialize, SelectToken and SameJson helpers) and, with the examples, the tests under Tests/Api.
+    MIT. When not: System.Text.Json is enough (it is part of .NET and already reads the API bodies); a second JSON
+    library means two sets of attributes and settings.
+  uk: >-
+    Чому обирають: Json.NET досі найуживаніша JSON-бібліотека .NET; те, що вона додає до вбудованого System.Text.Json,
+    корисне в тестах: запити JSONPath по всій відповіді, структурне порівняння двох документів і поблажливі налаштування
+    для незвичних даних. Багато наявних .NET-проєктів і бібліотек уже її використовують. Що генерується: Api/JsonNet.cs
+    (спільні налаштування серіалізатора, помічники Serialize, Deserialize, SelectToken і SameJson), а з прикладами — тести в Tests/Api.
+    MIT. Коли не підходить: достатньо System.Text.Json (він входить до .NET і вже читає тіла API); друга JSON-бібліотека
+    означає два набори атрибутів і налаштувань.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: api
+versions:
+  - label: current
+    version: 13.0.4
+    artifacts: []
+    nuget:
+      - id: Newtonsoft.Json
+        version: 13.0.4
+templates:
+  - api-newtonsoft-json
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Newtonsoft.Json/13.0.4
+  - https://www.newtonsoft.com/json/help/html/Introduction.htm
+docsUrl: https://www.newtonsoft.com/json/help/html/Introduction.htm
+githubRepo: JamesNK/Newtonsoft.Json

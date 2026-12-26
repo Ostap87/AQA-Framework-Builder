@@ -1,7 +1,7 @@
-import { Fragment, useId } from 'react';
+import { Fragment, useContext, useId } from 'react';
 import { assertNever, variantDependencies } from '@fb/engine';
-import type { I18n, Language, MavenArtifact, OptionId, ResolvedOption, VariantDependency } from '@fb/engine';
-import { useT } from '../i18n/useT.ts';
+import type { I18n, Language, MavenArtifact, OptionId, ResolvedOption, Step, VariantDependency } from '@fb/engine';
+import { LangContext, useT } from '../i18n/useT.ts';
 import { CaveatBadges } from './Badges.tsx';
 
 /** The catalog's version placeholder for an option that adds no library; shown as a dash only when there are no dependencies. */
@@ -69,21 +69,40 @@ function Breakable({ text }: { text: string }) {
 }
 
 /**
- * One row per resolved option, in the generated project's order. On narrow screens the table scrolls
+ * The rows of the table: the options, and before the first option of a later step the tool of every step that uses one
+ * without a choice (`implicitDefault`) and got no option (plan w1, R-U209).
+ */
+export function summaryRows(options: readonly ResolvedOption[], steps: readonly Step[]): (ResolvedOption | Step)[] {
+  const rows: (ResolvedOption | Step)[] = [...options];
+  const order = (id: string) => steps.findIndex((s) => s.id === id);
+  for (const step of steps) {
+    if (step.implicitDefault === undefined || options.some(({ option }) => option.step === step.id)) continue;
+    const at = rows.findIndex((row) => order('option' in row ? row.option.step : row.id) > order(step.id));
+    rows.splice(at === -1 ? rows.length : at, 0, step);
+  }
+  return rows;
+}
+
+/**
+ * One row per resolved option, in the generated project's order, and per tool used by default. On narrow screens the table scrolls
  * sideways inside a focusable, labelled region, so keyboard users can scroll it too.
  */
 export function Summary({
   options,
+  steps = [],
   warnings = {},
   language,
 }: {
   options: ResolvedOption[];
+  /** The catalog's steps, for the tools the project gets without a choice. */
+  steps?: readonly Step[];
   /** The catalog language: which ecosystem the artifacts or packages belong to and how they are written. */
   language: Language;
   /** `warnWith` reasons of each option that apply to the current selection. */
   warnings?: Record<OptionId, I18n[] | undefined>;
 }) {
   const t = useT();
+  const lang = useContext(LangContext);
   const captionId = useId();
   const notes: CoordinateNotes = { bom: t('summary.bomManaged'), plugin: t('summary.plugin'), dev: t('summary.devDependency') };
   return (
@@ -99,7 +118,18 @@ export function Summary({
           </tr>
         </thead>
         <tbody>
-          {options.map(({ option, variant, auto }) => {
+          {summaryRows(options, steps).map((row) => {
+            if (!('option' in row)) {
+              return (
+                <tr key={`step:${row.id}`}>
+                  <th scope="row">{row.implicitDefault?.title[lang]}</th>
+                  <td>{DASH}</td>
+                  <td>{t('summary.default')}</td>
+                  <td>{DASH}</td>
+                </tr>
+              );
+            }
+            const { option, variant, auto } = row;
             const dependencies = variantDependencies(variant, language);
             return (
               <tr key={option.id}>

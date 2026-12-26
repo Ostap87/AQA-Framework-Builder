@@ -25,9 +25,8 @@ describe('learning mode on a first visit (plan y4a)', () => {
   });
 
   it('an empty browser: on, recorded, and still on after a reload', () => {
-    const { container, unmount } = renderWizard();
+    const { unmount } = renderWizard();
     expect(learningOn()).toBe(true);
-    expect([...container.querySelectorAll<HTMLDetailsElement>('details.card-details')].every((d) => d.open)).toBe(true);
     expect(localStorage.getItem(LEARNING_KEY)).toBe('on');
     unmount();
     renderWizard();

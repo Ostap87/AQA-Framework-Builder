@@ -18,7 +18,8 @@ details:
     Why chosen: Keycloak is the most used open-source identity provider and runs locally in one container, so token
     handling is tested without a cloud tenant; it is the recommended provider of this group and the default of
     AUTH_PROVIDER. What is generated: src/auth/authClient.ts (AuthClient on fetch: OIDC discovery or AUTH_TOKEN_URL,
-    HTTP Basic client authentication, scope and audience, a token cache renewed 30 seconds before expiry),
+    HTTP Basic client authentication, scope and audience, a token cache renewed 30 seconds (at most half of its lifetime)
+    before expiry),
     src/auth/authProviders.ts (issuer http://localhost:8180/realms/aqa), src/auth/authRequest.ts (a Playwright request
     context with the bearer token for API tests), infra/keycloak/aqa-realm.json (realm aqa, a confidential client and a
     test user with local-only fixture secrets) mounted by the auth profile of compose.yaml,
@@ -31,7 +32,8 @@ details:
     контейнері, тож роботу з токенами перевіряють без хмарного тенанта; це рекомендований постачальник цієї групи і
     значення AUTH_PROVIDER за замовчуванням. Що генерується: src/auth/authClient.ts (AuthClient на fetch: OIDC discovery
     або AUTH_TOKEN_URL, автентифікація клієнта через HTTP Basic, scope і audience, кеш токена, що оновлюється за 30
-    секунд до закінчення строку), src/auth/authProviders.ts (issuer http://localhost:8180/realms/aqa),
+    секунд (щонайбільше за половину строку дії)
+    до закінчення строку), src/auth/authProviders.ts (issuer http://localhost:8180/realms/aqa),
     src/auth/authRequest.ts (контекст запитів Playwright із bearer-токеном для API-тестів),
     infra/keycloak/aqa-realm.json (realm aqa, конфіденційний клієнт і тестовий користувач із секретами-фікстурами лише
     для локального запуску), який монтує профіль auth у compose.yaml, tests/infra/authClient.spec.ts (smoke: заглушка

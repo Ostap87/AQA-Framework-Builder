@@ -22,7 +22,7 @@ details:
     Jest. Приклади спеків ті самі, що й із Playwright Test: вони імпортують test і expect із src/fixtures.ts, який
     перетворює test(title, { tag }, fn) у стилі Playwright на теги Vitest. Тести, які фільтр тегів не вибрав, у звіті
     позначено як пропущені; вони не виконуються. MIT. Коли не підходить: проєкту потрібні браузерні фікстури Playwright
-    (page, request), маршрутизація WebSocket чи його репортери (Allure Playwright, Monocart); ці опції потребують
+    (page, request), маршрутизація WebSocket чи його репортери (Allure Playwright, Monocart); ці варіанти потребують
     Playwright Test.
 status: active
 pricing:

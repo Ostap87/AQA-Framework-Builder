@@ -337,7 +337,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     expect(text(tree, 'tests/infra/keycloak.spec.ts')).toContain('allowHttp: true,');
     expect(text(tree, 'README.md')).toContain('set\n`AUTH_ALLOW_HTTP=true` for them');
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(17);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(22);
     for (const name of [
       'the errors of the request context leave out the bearer token',
       'a Playwright whose requests cannot be masked is refused, without the token',
@@ -346,8 +346,25 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
       'the discovery document must name the configured issuer',
       'a redirect of the discovery or the token endpoint is not followed',
       'expires_in: a number only, cached for a day at most, not when not positive',
+      'a short-lived token is cached for half its lifetime',
+      'parallel callers share one token request, also at a renewal',
+      'a token that is not a Bearer token is refused',
+      'a placeholder left in the settings is named before any request',
+      'a secret with < or > in it is not a placeholder',
     ])
       expect(spec).toContain(`'${name}'`);
+  });
+
+  it('the AuthClient refuses placeholders and other token types, and the providers share one client (R-T800..R-T803)', () => {
+    const tree = gen(withChoices('ts-infra-no-examples-single', {}, { includeExamples: false }));
+    const client = text(tree, 'src/auth/authClient.ts');
+    for (const name of ['TOKEN_URL', 'ISSUER', 'CLIENT_ID', 'SCOPE', 'AUDIENCE', 'CLIENT_SECRET', 'USERNAME', 'PASSWORD'])
+      expect(client, name).toMatch(new RegExp(`refusePlaceholder\\(\\w+, 'AUTH_${name}'`));
+    // The message names the variable only, never the value.
+    expect(client).toContain('`AuthClient: replace the placeholder in ${variable} with the value of your provider.`');
+    expect(client).toContain("type.toLowerCase() !== 'bearer'");
+    expect(client).toContain('Math.min(REFRESH_MARGIN_MS, lifetimeMs / 2)');
+    expect(text(tree, 'src/auth/authProviders.ts')).toContain('const clients = new Map<string, AuthClient>();');
   });
 
   it('the AuthClient refuses an @ in the query of a URL as in its path, without showing the URL (FU-6)', () => {
@@ -379,7 +396,7 @@ describe('TypeScript infrastructure step (plan 7h)', () => {
     );
     const spec = text(tree, 'tests/infra/authClient.spec.ts');
     expect(spec).toContain("const userinfos = ['https://aqa:' + FAKE + '@idp.example.test/userinfo', 'http://idp.example.test/userinfo'];");
-    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(17);
+    expect(spec.match(/\{ tag: '@smoke' \}/g)).toHaveLength(22);
     const keycloak = text(tree, 'tests/infra/keycloak.spec.ts');
     expect(keycloak).toContain("await fetch(userinfo!, { headers: { authorization }, redirect: 'manual' });");
     expect(keycloak).toContain("await fetch(userinfo!, { redirect: 'manual' });");

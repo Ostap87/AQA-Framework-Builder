@@ -1,0 +1,66 @@
+id: grpc
+step: protocols
+group: rpc
+name: gRPC (Grpc.Net.Client)
+summary:
+  en: >-
+    gRPC for .NET 2.85.0: Protos/users.proto is compiled by Grpc.Tools at build time, and tests call a UserService
+    through Grpc.Net.Client against an in-process stub server (Kestrel, HTTP/2 on a free port).
+  uk: >-
+    gRPC для .NET 2.85.0: Protos/users.proto компілюється Grpc.Tools під час збірки, а тести викликають UserService
+    через Grpc.Net.Client проти заглушки-сервера в процесі тестів (Kestrel, HTTP/2 на вільному порту).
+details:
+  en: >-
+    Why chosen: Grpc.Net.Client is the supported gRPC client of .NET (the older Grpc.Core is retired); Grpc.Tools turns
+    the .proto files into the message classes and the client stub on every build, so the tests always match the
+    contract. A real call goes through HTTP/2, deadlines and status codes like in production. What is generated:
+    Protos/users.proto (a csproj Protobuf item with the client stub and, only in the project that hosts the example stub
+    server, the server base class) and, with the examples,
+    Protocols/StubUserService.cs and Protocols/GrpcStubServer.cs (ASP.NET Core with Grpc.AspNetCore.Server 2.85.0 on
+    loopback port 0; only this project references the server package) and Tests/Protocols/GrpcUsersTests.cs (a found
+    user, NotFound as RpcException, a deadline).
+    Google.Protobuf 3.37.1 (BSD-3-Clause) and Grpc.Tools 2.86.0 come with it. Apache-2.0. When not: the product has no
+    gRPC services; for messages without services choose Protocol Buffers. The http:// channel of the examples is only
+    for the local test server; call a real service through https:// with its certificate validated.
+  uk: >-
+    Чому обирають: Grpc.Net.Client — підтримуваний gRPC-клієнт .NET (старіший Grpc.Core виведено з ужитку); Grpc.Tools
+    перетворює .proto-файли на класи повідомлень і клієнтську заглушку під час кожної збірки, тож тести завжди
+    відповідають контракту. Справжній виклик іде через HTTP/2, з дедлайнами й кодами статусу, як у продакшені. Що
+    генерується: Protos/users.proto (елемент Protobuf у csproj із клієнтською заглушкою й, лише в проєкті, де працює
+    приклад сервера-заглушки, серверним базовим класом), з прикладами —
+    Protocols/StubUserService.cs і Protocols/GrpcStubServer.cs (ASP.NET Core з Grpc.AspNetCore.Server 2.85.0 на
+    loopback-порту 0; на серверний пакет посилається лише цей проєкт) і Tests/Protocols/GrpcUsersTests.cs (знайдений
+    користувач, NotFound як RpcException, дедлайн). Разом
+    із ним додаються Google.Protobuf 3.37.1 (BSD-3-Clause) і Grpc.Tools 2.86.0. Apache-2.0. Коли не підходить: у
+    продукту немає gRPC-сервісів; для повідомлень без сервісів оберіть Protocol Buffers. Канал http:// у прикладах —
+    лише для локального тестового сервера; справжній сервіс викликайте через https:// з перевіркою сертифіката.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: false
+depth: full
+module: protocols
+versions:
+  - label: current
+    version: 2.85.0
+    artifacts: []
+    nuget:
+      - id: Google.Protobuf
+        version: 3.37.1
+      - id: Grpc.AspNetCore.Server
+        version: 2.85.0
+      - id: Grpc.Net.Client
+        version: 2.85.0
+      - id: Grpc.Tools
+        version: 2.86.0
+templates:
+  - protocols-grpc
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Grpc.Net.Client/2.85.0
+  - https://www.nuget.org/packages/Grpc.Tools/2.86.0
+  - https://learn.microsoft.com/en-us/aspnet/core/grpc/client
+docsUrl: https://learn.microsoft.com/en-us/aspnet/core/grpc/client
+githubRepo: grpc/grpc-dotnet
