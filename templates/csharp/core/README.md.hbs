@@ -74,6 +74,12 @@ definitions under `{{cs.testsDir}}/StepDefinitions/` (an empty run passes).
 The project has no example tests yet: add test classes under `{{cs.testsDir}}/Tests/` (an empty run passes).
 {{/if}}
 {{/if}}
+{{#if cs.xunit}}
+
+On Windows, keep the project in a short folder: xUnit v3 starts the `.exe` of the test project, and Windows does not
+start a program whose full path has 260 characters or more. The run then stops with `Win32Exception (206)`; move the
+project to a shorter folder or give it a shorter name.
+{{/if}}
 
 ## Commands
 
