@@ -12,6 +12,26 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.21 - 2026-12-26
+
+Python: the values of the secret environment variables are masked in everything the Qase and ReportPortal clients send, in the reasons of xfail and in collection errors. _(plan v5: secrets in the reports)_
+
+- Existing projects: qase-pytest read the exception itself, not the masked pytest report, so a secret in the text of a failed test could reach Qase. Take over infra/redact.py, infra/client_redaction.py and the two lines of conftest.py (pytest_plugins, final_redaction). If earlier results in Qase or ReportPortal show a secret, delete them and replace the secret.
+
+### Changed
+
+- **OIDC token client** (`auth-client`): generated output changed (see the notes).
+- **AWS Secrets Manager** (`aws-secrets-manager`): generated output changed (see the notes).
+- **Azure Playwright Workspaces** (`azure-playwright`): generated output changed (see the notes).
+- **BrowserStack Automate** (`browserstack-web`): generated output changed (see the notes).
+- **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **Qase** (`qase`): generated output changed (see the notes).
+- **ReportPortal** (`reportportal`): generated output changed (see the notes).
+- **Sauce Labs** (`sauce-labs-web`): generated output changed (see the notes).
+- **Selenium Grid 4** (`selenium-grid`): generated output changed (see the notes).
+- **TestMu AI (formerly LambdaTest)** (`testmu-ai-web`): generated output changed (see the notes).
+
 ## 2026.12.20 - 2026-12-26
 
 New option pytest-check in the Assertions step: soft assertions for pytest, with the secrets of environment variables masked in failed checks. _(plan v5: pytest-check)_

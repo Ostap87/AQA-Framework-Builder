@@ -157,6 +157,29 @@ describe('Python catalog, plan 9e (stream J)', () => {
         expect(text(without, 'pyproject.toml')).not.toContain('no:check');
       },
     );
+
+    it.each(Object.keys(MASKING).flatMap((id) => (['single', 'multi'] as const).map((structure) => [id, structure] as const)))(
+      'the clients of Qase and ReportPortal send masked results (%s, %s)',
+      (id, structure) => {
+        const treeWith = (choices: Record<string, string[]>): FileTree =>
+          generatePy(applyRequiredDefaults(catalog, select({ ...MASKING[id], ...choices }, structure)));
+        const conftestOf = (tree: FileTree): string => text(tree, structure === 'multi' ? 'conftest.py' : 'tests/conftest.py');
+        for (const [choices, own, other] of [
+          [{ tms: ['qase'] }, 'QaseCoreReporter', 'RPClient'],
+          [{ reports: ['reportportal'] }, 'RPClient', 'QaseCoreReporter'],
+        ] as const) {
+          const tree = treeWith(choices as unknown as Record<string, string[]>);
+          expect(conftestOf(tree)).toMatch(/pytest_plugins = \[\n(?: {4}".*",\n)* {4}"[\w.]+\.infra\.client_redaction",\n\]/);
+          const plugin = text(tree, pathOf(tree, 'infra/client_redaction.py'));
+          expect(plugin).toContain(own);
+          expect(plugin).not.toContain(other);
+          pathOf(tree, 'tests/infra/test_client_redaction.py');
+        }
+        const plain = treeWith({});
+        expect(conftestOf(plain)).toContain('pytest_runtest_logreport, pytest_collectreport = final_redaction(SECRET_VARIABLES)\n');
+        expect([...plain.keys()].filter((path) => path.includes('client_redaction'))).toEqual([]);
+      },
+    );
   });
 
   describe('test data', () => {

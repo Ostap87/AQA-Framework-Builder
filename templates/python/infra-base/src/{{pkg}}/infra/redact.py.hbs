@@ -2,8 +2,9 @@
 
 The pytest hooks of `redaction_hooks` take the names of the environment variables that hold secrets: their values, also
 escaped (JSON, repr) and URL-encoded, become *** in the failure text and the captured output of every test report, and
-an assertion on a hidden type (ConnectOptions) prints its repr instead of a dict diff with the values. Values shorter
-than MIN_SECRET_LENGTH, the warnings summary and output pytest does not capture (-s, log_cli) are not masked.
+an assertion on a hidden type (ConnectOptions) prints its repr instead of a dict diff with the values. The hooks of
+`final_redaction` mask what pytest adds later: the reasons of xfail, user properties and collection errors. Values
+shorter than MIN_SECRET_LENGTH, the warnings summary and output pytest does not capture (-s, log_cli) are not masked.
 {{#if has.allurePytest}}
 
 The `pytest_sessionstart` hook of `allure_redaction` masks the same values in allure-results: the results, steps,
@@ -38,6 +39,8 @@ MIN_SECRET_LENGTH: Final = 6
 """Shorter values are not masked: they would mask ordinary words of the report."""
 
 MakeReport = Callable[[pytest.Item, pytest.CallInfo[None]], Generator[None, pytest.TestReport, pytest.TestReport]]
+ReportHook = Callable[[pytest.TestReport], None]
+CollectHook = Callable[[pytest.CollectReport], None]
 AssertReprCompare = Callable[[pytest.Config, str, object, object], list[str] | None]
 
 
@@ -83,6 +86,19 @@ def redact(text: str, secrets: Iterable[str]) -> str:
     return text
 
 
+def _mask_report(report: pytest.TestReport | pytest.CollectReport, secrets: list[str]) -> None:
+    """Masks the failure text and the captured output of the report in place."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+    if isinstance(report.longrepr, tuple):
+        path, line, reason = report.longrepr
+        report.longrepr = (path, line, redact(reason, secrets))
+    elif report.longrepr is not None:
+        text = str(report.longrepr)
+        if redact(text, secrets) != text:
+            report.longrepr = redact(text, secrets)
+    report.sections = [(title, redact(content, secrets)) for title, content in report.sections]
+
+
 def redaction_hooks(names: Iterable[str], hidden: tuple[type, ...] = ()) -> tuple[MakeReport, AssertReprCompare]:
     """The pytest hooks `pytest_runtest_makereport` and `pytest_assertrepr_compare` that hide the secrets of the names.
 
@@ -98,16 +114,8 @@ def redaction_hooks(names: Iterable[str], hidden: tuple[type, ...] = ()) -> tupl
         del item, call  # the hook signature: the report is all it needs
         report = yield
         secrets = environ_secrets(variables)
-        if not secrets:
-            return report
-        if isinstance(report.longrepr, tuple):
-            path, line, reason = report.longrepr
-            report.longrepr = (path, line, redact(reason, secrets))
-        elif report.longrepr is not None:
-            text = str(report.longrepr)
-            if redact(text, secrets) != text:
-                report.longrepr = redact(text, secrets)
-        report.sections = [(title, redact(content, secrets)) for title, content in report.sections]
+        if secrets:
+            _mask_report(report, secrets)
         return report
 
     def pytest_assertrepr_compare(config: pytest.Config, op: str, left: object, right: object) -> list[str] | None:
@@ -117,6 +125,37 @@ def redaction_hooks(names: Iterable[str], hidden: tuple[type, ...] = ()) -> tupl
         return None
 
     return pytest_runtest_makereport, pytest_assertrepr_compare
+
+
+def final_redaction(names: Iterable[str]) -> tuple[ReportHook, CollectHook]:
+    """The pytest hooks `pytest_runtest_logreport` and `pytest_collectreport` that mask a finished report before the
+    terminal, junit.xml and the HTML report read it: also the reason of an xfail and the user properties, which are
+    not in the report yet when `redaction_hooks` runs. Assign them in a conftest.py.
+    """
+    variables = tuple(names)
+
+    @pytest.hookimpl(tryfirst=True)
+    def pytest_runtest_logreport(report: pytest.TestReport) -> None:
+        __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+        secrets = environ_secrets(variables)
+        if not secrets:
+            return
+        _mask_report(report, secrets)
+        if isinstance(getattr(report, "wasxfail", None), str):
+            report.wasxfail = redact(report.wasxfail, secrets)
+        report.user_properties = [
+            (name, redact(value, secrets) if isinstance(value, str) else value)
+            for name, value in report.user_properties
+        ]
+
+    @pytest.hookimpl(tryfirst=True)
+    def pytest_collectreport(report: pytest.CollectReport) -> None:
+        __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+        secrets = environ_secrets(variables)
+        if secrets:
+            _mask_report(report, secrets)
+
+    return pytest_runtest_logreport, pytest_collectreport
 {{#if has.allurePytest}}
 
 

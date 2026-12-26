@@ -56,13 +56,16 @@
       "aws-secrets-manager",
       "keycloak"
     ],
-    "learning": []
+    "learning": [],
+    "tms": [
+      "qase"
+    ]
   },
   "expect": {
-    "smokeTestsMin": 105,
-    "smokeTestsMax": 105,
-    "fullTestsMin": 110,
-    "fullTestsMax": 110,
+    "smokeTestsMin": 114,
+    "smokeTestsMax": 114,
+    "fullTestsMin": 119,
+    "fullTestsMax": 119,
     "fullRunExceedsSmoke": true,
     "docker": true
   }

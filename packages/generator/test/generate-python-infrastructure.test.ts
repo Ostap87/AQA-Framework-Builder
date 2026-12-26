@@ -194,7 +194,7 @@ describe('the Playwright server (R-P284)', () => {
 
   it('conftest.py connects the browsers when PW_TEST_CONNECT_WS_ENDPOINT is set, without the channel', () => {
     const conftest = text(tree, 'tests/conftest.py');
-    expect(conftest).toContain(`from ${PKG}.infra import SECRET_VARIABLES, ConnectOptions, connect\nfrom ${PKG}.infra.redact import redaction_hooks\nfrom ${PKG}.infra.remote_browser import remote_connect_options\n`);
+    expect(conftest).toContain(`from ${PKG}.infra import SECRET_VARIABLES, ConnectOptions, connect\nfrom ${PKG}.infra.redact import final_redaction, redaction_hooks\nfrom ${PKG}.infra.remote_browser import remote_connect_options\n`);
     // No browser_name without a cloud: Vulture finds an unused parameter (QA 9h QH-9).
     expect(conftest).toContain('def connect_options(browser_type_launch_args: dict[str, Any]) -> ConnectOptions | None:');
     expect(conftest).not.toContain('browser_name');
@@ -254,7 +254,7 @@ describe('the cloud browsers (R-P285..R-P290)', () => {
     expect(only).toContain('"testmu-ai"');
     expect(only).not.toContain('browserstack');
     const conftest = text(tree, 'tests/conftest.py');
-    expect(conftest).toContain(`from ${PKG}.infra import SECRET_VARIABLES, ConnectOptions, connect\nfrom ${PKG}.infra.cloud_browser import cloud_connect_options\nfrom ${PKG}.infra.redact import redaction_hooks\n`);
+    expect(conftest).toContain(`from ${PKG}.infra import SECRET_VARIABLES, ConnectOptions, connect\nfrom ${PKG}.infra.cloud_browser import cloud_connect_options\nfrom ${PKG}.infra.redact import final_redaction, redaction_hooks\n`);
     expect(conftest).toContain('cloud_connect_options(os.environ, ');
     expect(conftest).toContain('raise pytest.fail.Exception(str(error), pytrace=False) from None');
   });
@@ -315,11 +315,11 @@ describe('the cloud browsers (R-P285..R-P290)', () => {
 
   it('conftest.py masks the cloud keys in every report and prints no dict diff of ConnectOptions (QM1-R-1, QM1-R-2)', () => {
     const conftest = text(tree, 'tests/conftest.py');
-    expect(conftest).toContain('\npytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VARIABLES, hidden=(ConnectOptions,))\n');
+    expect(conftest).toContain('\npytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VARIABLES, hidden=(ConnectOptions,))\npytest_runtest_logreport, pytest_collectreport = final_redaction(SECRET_VARIABLES)\n');
     const redact = text(tree, `src/${PKG}/infra/redact.py`);
     expect(redact).toContain('def redaction_hooks(names: Iterable[str], hidden: tuple[type, ...] = ()) -> tuple[MakeReport, AssertReprCompare]:');
     expect(redact).toContain('    @pytest.hookimpl(wrapper=True, trylast=True)\n');
-    expect(redact).toContain('        report.sections = [(title, redact(content, secrets)) for title, content in report.sections]\n');
+    expect(redact).toContain('    report.sections = [(title, redact(content, secrets)) for title, content in report.sections]\n');
     expect(redact).toContain('            return [f"{left!r} {op} {right!r}"]\n');
     const init = text(tree, `src/${PKG}/infra/__init__.py`);
     for (const key of ['PLAYWRIGHT_SERVICE_ACCESS_TOKEN', 'BROWSERSTACK_USERNAME', 'BROWSERSTACK_ACCESS_KEY', 'SAUCE_USERNAME', 'SAUCE_ACCESS_KEY', 'LT_USERNAME', 'LT_ACCESS_KEY']) expect(init).toContain(`    "${key}",\n`);

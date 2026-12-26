@@ -4,6 +4,51 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.21
+    date: 2026-12-26
+    source: "plan v5: secrets in the reports"
+    summary:
+      en: "Python: the values of the secret environment variables are masked in everything the Qase and ReportPortal clients send, in the reasons of xfail and in collection errors."
+      uk: "Python: значення секретних змінних середовища приховуються в усьому, що надсилають клієнти Qase і ReportPortal, у поясненнях xfail і в помилках збирання тестів."
+    notes:
+      - en: "Existing projects: qase-pytest read the exception itself, not the masked pytest report, so a secret in the text of a failed test could reach Qase. Take over infra/redact.py, infra/client_redaction.py and the two lines of conftest.py (pytest_plugins, final_redaction). If earlier results in Qase or ReportPortal show a secret, delete them and replace the secret."
+        uk: "Наявні проєкти: qase-pytest читав сам виняток, а не звіт pytest із прихованими значеннями, тож секрет із тексту невдалого тесту міг потрапити до Qase. Перенесіть infra/redact.py, infra/client_redaction.py і два рядки conftest.py (pytest_plugins, final_redaction). Якщо попередні результати в Qase або ReportPortal показують секрет, видаліть їх і замініть секрет."
+    changes:
+      options:
+        changed:
+          - id: auth-client
+            name: OIDC token client
+            output: true
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            output: true
+          - id: azure-playwright
+            name: Azure Playwright Workspaces
+            output: true
+          - id: browserstack-web
+            name: BrowserStack Automate
+            output: true
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            output: true
+          - id: playwright-server
+            name: Playwright server (Docker)
+            output: true
+          - id: qase
+            name: Qase
+            output: true
+          - id: reportportal
+            name: ReportPortal
+            output: true
+          - id: sauce-labs-web
+            name: Sauce Labs
+            output: true
+          - id: selenium-grid
+            name: Selenium Grid 4
+            output: true
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
+            output: true
   - catalogVersion: 2026.12.20
     date: 2026-12-26
     source: "plan v5: pytest-check"

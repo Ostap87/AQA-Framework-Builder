@@ -66,9 +66,9 @@ from demo_sut.server import running_demo_sut
 {{/if}}
 {{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid))}}
 {{#if has.allurePytest}}
-{{pyImport py.packages.core ".infra.redact" "allure_redaction, redaction_hooks"}}
+{{pyImport py.packages.core ".infra.redact" "allure_redaction, final_redaction, redaction_hooks"}}
 {{else}}
-{{pyImport py.packages.core ".infra.redact" "redaction_hooks"}}
+{{pyImport py.packages.core ".infra.redact" "final_redaction, redaction_hooks"}}
 {{/if}}
 {{/if}}
 {{#if has.playwrightWeb}}
@@ -90,7 +90,7 @@ from demo_sut.server import running_demo_sut
 # pact, so that no test sends data; remove this line to allow it.
 os.environ.setdefault("PACT_DO_NOT_TRACK", "true")
 {{/if}}
-{{#if (or has.reportportal has.xray has.testrail has.zephyrScale has.authClient has.hashicorpVault (and has.pytestCheck (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid))))}}
+{{#if (or has.reportportal has.xray has.testrail has.zephyrScale has.authClient has.hashicorpVault (and (or has.pytestCheck has.qase) (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid))))}}
 
 pytest_plugins = [
 {{#if has.reportportal}}
@@ -108,6 +108,9 @@ pytest_plugins = [
 {{#if has.hashicorpVault}}
     "{{py.packages.core}}.secrets.assertions",
 {{/if}}
+{{/if}}
+{{#if (and (or has.qase has.reportportal) (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)))}}
+    "{{py.packages.core}}.infra.client_redaction",
 {{/if}}
 {{#if (and has.pytestCheck (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)))}}
     "{{py.packages.core}}.infra.soft_checks",
@@ -288,6 +291,7 @@ def launch_browser(
 # junit.xml, the HTML report{{#if has.allurePytest}}, allure-results{{/if}}), and an assertion on ConnectOptions prints no dict
 # diff. Another secret: pass the names of its variables too.
 pytest_runtest_makereport, pytest_assertrepr_compare = redaction_hooks(SECRET_VARIABLES, hidden=(ConnectOptions,))
+pytest_runtest_logreport, pytest_collectreport = final_redaction(SECRET_VARIABLES)
 {{#if has.allurePytest}}
 pytest_sessionstart = allure_redaction(SECRET_VARIABLES)
 {{/if}}
@@ -300,6 +304,7 @@ pytest_sessionstart = allure_redaction(SECRET_VARIABLES)
 # Secret redaction (infra.redact): the values of SECRET_VARIABLES become *** in the test reports (the terminal,
 # junit.xml, the HTML report{{#if has.allurePytest}}, allure-results{{/if}}). Another secret: pass the names of its variables too.
 pytest_runtest_makereport = redaction_hooks(SECRET_VARIABLES)[0]
+pytest_runtest_logreport, pytest_collectreport = final_redaction(SECRET_VARIABLES)
 {{#if has.allurePytest}}
 pytest_sessionstart = allure_redaction(SECRET_VARIABLES)
 {{/if}}

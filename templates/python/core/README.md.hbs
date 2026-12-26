@@ -1425,13 +1425,13 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
 - **Report masking** (`{{py.packages.core}}.infra.redact`, a hook of `{{py.conftest}}`): the values of {{#if has.authClient}}`AUTH_CLIENT_SECRET`,
   `AUTH_PASSWORD`{{#if (or has.hashicorpVault has.awsSecretsManager)}}, {{/if}}{{/if}}{{#if has.hashicorpVault}}`VAULT_TOKEN`{{#if has.awsSecretsManager}}, {{/if}}{{/if}}{{#if has.awsSecretsManager}}`AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`{{/if}}{{#if has.seleniumGrid}}, `BROWSER_REMOTE_URL`{{/if}} (`SECRET_VARIABLES` of
   `{{py.packages.core}}.infra`), also escaped and URL-encoded, become `***` in the failure text and the captured output of the
-  test reports (terminal, junit.xml, HTML){{#if has.allurePytest}} and in `allure-results` (the results, steps, parameters and containers before
+  test reports (terminal, junit.xml, HTML){{#if (or has.qase has.reportportal)}} and in what goes to {{#if has.qase}}Qase{{#if has.reportportal}} and {{/if}}{{/if}}{{#if has.reportportal}}ReportPortal{{/if}} (messages, parameters,
+  steps, logs and text attachments){{/if}}{{#if has.allurePytest}} and in `allure-results` (the results, steps, parameters and containers before
   allure-pytest writes them, a text attachment right after it is written; masking never fails a run: a text attachment
   it cannot mask is deleted with a warning that names only the file){{/if}}. Only whole values are masked: values shorter than 6 characters, a part of a
   value (pytest shortens a long value in an assertion message; the password of a URL taken apart with `urlsplit`), the
   warnings summary, the test ids (a parametrize value in a test name), output pytest does not capture (`-s`, `log_cli`){{#if has.allurePytest}},
-  binary attachments (screenshots, traces, videos){{/if}}{{#if has.reportportal}}, the log records the ReportPortal agent sends while a test runs (the
-  failure text it sends is masked){{/if}}{{#if has.playwrightWeb}}, Playwright traces{{/if}} and values obtained during the run (issued tokens, the values read from a
+  binary attachments (screenshots, traces, videos){{/if}}{{#if has.playwrightWeb}}, Playwright traces{{/if}} and values obtained during the run (issued tokens, the values read from a
   secret store) are not masked by it: the checks above keep those out of the reports{{#if has.pytestCheck}}, except from the helpers of pytest-check (`check.equal`)
   that print their operands{{/if}}{{#if (and has.authClient has.playwrightRequest)}}, not out of a Playwright trace{{/if}}.
 
@@ -1727,10 +1727,11 @@ keys come from the environment (`.env.<env>` or the CI secrets; see `.env.exampl
 The connect options and every failure to connect name the endpoint without its query, never a key, and the conftest.py
 hooks mask the values of `SECRET_VARIABLES` (`{{py.packages.core}}.infra`: {{#if (or has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb)}}the cloud keys and user names{{#if has.playwrightServer}}, {{/if}}{{/if}}{{#if has.playwrightServer}}the whole
 `PW_TEST_CONNECT_WS_ENDPOINT`, which can hold a token{{/if}}), also escaped and URL-encoded, with `***` in the failure text and captured output of
-the test reports (terminal, junit.xml, HTML{{#if has.allurePytest}}, `allure-results` with its text attachments{{/if}}).
+the test reports (terminal, junit.xml, HTML{{#if has.allurePytest}}, `allure-results` with its text attachments{{/if}}){{#if (or has.qase has.reportportal)}} and in what goes to {{#if has.qase}}Qase{{#if has.reportportal}} and {{/if}}{{/if}}{{#if has.reportportal}}ReportPortal{{/if}} (messages, parameters,
+steps, logs and text attachments){{/if}}.
 Only whole values are masked: values shorter than 6 characters, a part of a value (pytest shortens a long value in an
 assertion message; the password of a URL taken apart with `urlsplit`), the warnings summary, the test ids, output pytest
-does not capture (`-s`, `log_cli`){{#if has.allurePytest}}, binary attachments{{/if}}{{#if has.reportportal}}, the log records the ReportPortal agent sends while a test runs{{/if}} and the Playwright traces (a
+does not capture (`-s`, `log_cli`){{#if has.allurePytest}}, binary attachments{{/if}} and the Playwright traces (a
 trace records the headers of the connection) are not masked. `pytest --full-trace` turns off the hiding of the frames
 that hold the keys: do not use it with real keys.
 {{#if (or has.selenium has.stagehand has.browserUse)}}

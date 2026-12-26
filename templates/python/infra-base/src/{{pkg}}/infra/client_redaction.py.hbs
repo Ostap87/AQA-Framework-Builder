@@ -1,0 +1,167 @@
+{{#if (or has.qase has.reportportal)}}
+"""Masks the secrets of SECRET_VARIABLES in what the {{#if has.qase}}Qase{{#if has.reportportal}} and {{/if}}{{/if}}{{#if has.reportportal}}ReportPortal{{/if}} client{{#if has.qase}}{{#if has.reportportal}}s{{/if}}{{/if}} get{{#if has.qase}}{{#unless has.reportportal}}s{{/unless}}{{else}}s{{/if}}, before anything leaves this
+machine. The root conftest.py loads this plugin (`pytest_plugins`).
+
+{{#if has.qase}}
+qase-pytest takes the message of a failure from the exception, not from the test report that conftest.py masks. So the
+whole result is masked when it is handed over: the message, the stack trace, the parameters, the steps, the fields and
+the text attachments. A result that cannot be masked is sent without its texts.
+{{/if}}
+{{#if has.reportportal}}
+pytest-reportportal sends log records while a test runs and the parameters of a test as they are. So every call of its
+client is masked: names, descriptions, parameters, attributes, log messages and text attachments.
+{{/if}}
+Binary attachments (screenshots, Playwright traces, videos) are not masked.
+"""
+
+{{#if has.qase}}
+import contextlib
+{{/if}}
+import functools
+{{#if has.qase}}
+import warnings
+{{/if}}
+from collections.abc import Callable
+{{#if has.qase}}
+from enum import Enum
+from pathlib import Path
+{{/if}}
+from typing import Any, Final
+
+import pytest
+{{#if has.qase}}
+from qase.commons.reporters.core import QaseCoreReporter
+{{/if}}
+{{#if has.reportportal}}
+from reportportal_client import BatchedRPClient, RPClient, ThreadedRPClient
+{{/if}}
+
+{{pyImport py.packages.core ".infra" "SECRET_VARIABLES"}}
+{{pyImport py.packages.core ".infra.redact" "environ_secrets, redact"}}
+
+{{#if has.qase}}
+NOT_SHOWN: Final = "Not shown: the texts of this result could not be masked."
+{{/if}}
+{{#if has.reportportal}}
+RP_CLIENTS: Final = (RPClient, ThreadedRPClient, BatchedRPClient)
+RP_CALLS: Final = ("start_launch", "start_test_item", "update_test_item", "finish_test_item", "finish_launch", "log")
+{{/if}}
+
+
+def masked(value: Any, secrets: list[str]) -> Any:
+    """The value with every secret replaced in its texts: str, UTF-8 bytes, and the items of lists, tuples and dicts."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+{{#if has.qase}}
+    if isinstance(value, Enum):
+        return value
+{{/if}}
+    if isinstance(value, str):
+        return redact(value, secrets)
+    if isinstance(value, bytes):
+        try:
+            return redact(value.decode("utf-8"), secrets).encode("utf-8")
+        except UnicodeDecodeError:
+            return value
+    if isinstance(value, dict):
+        return {masked(key, secrets): masked(item, secrets) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(masked(item, secrets) for item in value)
+    return value
+{{#if has.qase}}
+
+
+def _mask_model(model: Any, secrets: list[str]) -> None:
+    """Masks a Qase model in place, with the models in its fields and lists."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+    if isinstance(model, dict):
+        for item in model.values():
+            _mask_model(item, secrets)
+    elif isinstance(model, (list, tuple)):
+        for item in model:
+            _mask_model(item, secrets)
+    elif hasattr(model, "__dict__") and not isinstance(model, (Enum, type)):
+        if getattr(model, "file_path", None):
+            _load_text_file(model, secrets)
+        for name, value in vars(model).items():
+            _mask_model(value, secrets)
+            setattr(model, name, masked(value, secrets))
+
+
+def _load_text_file(attachment: Any, secrets: list[str]) -> None:
+    """Sends the masked text of an attached file that holds a secret instead of the file, which stays as it is."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+    path = Path(attachment.file_path)
+    if not path.is_file():
+        return
+    content = path.read_bytes()
+    if masked(content, secrets) != content:
+        attachment.content, attachment.file_path = content, None
+
+
+def _mask_signature(result: Any, secrets: list[str]) -> None:
+    """The signature holds the test id in lower case, with "_" for a space and "::" for a "/"."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+    changed = {secret.lower().replace(" ", "_") for secret in secrets}
+    changed |= {secret.replace("/", "::") for secret in changed}
+    result.signature = redact(result.signature, sorted(changed, key=len, reverse=True))
+
+
+def mask_result(result: Any) -> None:
+    """Masks a Qase result in place; when that fails, removes its texts, steps, parameters and attachments."""
+    __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+    secrets = environ_secrets(SECRET_VARIABLES)
+    if not secrets:
+        return
+    try:
+        _mask_signature(result, secrets)
+        _mask_model(result, secrets)
+    except Exception as error:  # fail closed: a result without its texts instead of a result with a secret
+        result.message = NOT_SHOWN
+        result.execution.stacktrace = None
+        result.signature = result.title = NOT_SHOWN
+        result.params, result.fields = {}, {}
+        result.steps, result.attachments, result.param_groups, result.tags = [], [], [], []
+        result.relations = None
+        with contextlib.suppress(Warning):
+            warnings.warn(f"Qase: a result could not be masked ({type(error).__name__})", RuntimeWarning, stacklevel=2)
+
+
+def _masking_result(add_result: Callable[..., Any]) -> Callable[..., Any]:
+    """QaseCoreReporter.add_result that masks the result first."""
+
+    @functools.wraps(add_result)
+    def wrapper(self: Any, result: Any) -> Any:
+        mask_result(result)
+        return add_result(self, result)
+
+    return wrapper
+{{/if}}
+{{#if has.reportportal}}
+
+
+def _masking_call(call: Callable[..., Any]) -> Callable[..., Any]:
+    """A call of the ReportPortal client that masks its arguments first."""
+
+    @functools.wraps(call)
+    def wrapper(self: Any, *args: Any, **kwargs: Any) -> Any:
+        __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
+        secrets = environ_secrets(SECRET_VARIABLES)
+        return call(self, *masked(args, secrets), **masked(kwargs, secrets))
+
+    return wrapper
+{{/if}}
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config: pytest.Config) -> None:
+    patches = pytest.MonkeyPatch()
+    config.add_cleanup(patches.undo)
+{{#if has.qase}}
+    patches.setattr(QaseCoreReporter, "add_result", _masking_result(QaseCoreReporter.add_result))
+{{/if}}
+{{#if has.reportportal}}
+    for client in RP_CLIENTS:
+        for name in RP_CALLS:
+            patches.setattr(client, name, _masking_call(getattr(client, name)))
+{{/if}}
+{{/if}}
