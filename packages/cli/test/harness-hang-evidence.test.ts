@@ -93,6 +93,19 @@ describe('secrets in what the harness writes about processes (W5)', () => {
     expect(shown).toContain('***');
   });
 
+  it.each([
+    ['GF_SECURITY_ADMIN_PASSWORD=12345678', 'GF_SECURITY_ADMIN_PASSWORD=***'],
+    ['MINIO_ROOT_PASSWORD=12345678', 'MINIO_ROOT_PASSWORD=***'],
+    ['--admin-password=12345678 x', '--admin-password=*** x'],
+    ['accountPassword: 12345678', 'accountPassword: ***'],
+    ['password=none!abc x', 'password=*** x'],
+    ['password=null,abc x', 'password=*** x'],
+    ['password=[a]abc x', 'password=*** x'],
+    ['{"auth":true,"password":null,"user":"a"}', '{"auth":true,"password":null,"user":"a"}'],
+  ])('are told from plain settings: %s', (text, shown) => {
+    expect(redact(text, {})).toBe(shown);
+  });
+
   it('are masked in arguments with white space, which are shown in quotes', () => {
     expect(commandLine('tool', ['--password', `open ${SECRET} now`, 'x'], {})).toBe('tool --password *** x');
     expect(commandLine('tool', [`--password=a ${SECRET}`, 'x'], {})).toBe('tool "--password=***" x');
@@ -189,7 +202,7 @@ describe('the stacks of hung Python and Node.js processes (W5)', () => {
   };
 
   it('Node.js: what keeps the process alive, without its environment', async () => {
-    const { dir, env } = armed('node', 1_500);
+    const { dir, env } = armed('node', 5_000);
     const child = spawn(process.execPath, ['-e', 'const s=require("node:net").createServer().listen(0,"127.0.0.1");s'], {
       env: { ...env, MY_VARIABLE: 'must-not-appear' }, stdio: 'ignore',
     });
@@ -224,7 +237,7 @@ describe('the stacks of hung Python and Node.js processes (W5)', () => {
   // A real Python; only a workstation without one may skip it.
   const python = ['python3', 'python'].find((name) => spawnSync(name, ['--version'], { encoding: 'utf8' }).stdout?.startsWith('Python 3'));
   it.skipIf(python === undefined && !process.env['CI'])('Python: every thread, also while the main thread is blocked in a call', async () => {
-    const { dir, env } = armed('python', 2_000);
+    const { dir, env } = armed('python', 5_000);
     const script = join(tmp, 'hang.py');
     writeFileSync(script, 'import threading\ndef wait_in_teardown():\n    threading.Event().wait()\nthreading.Thread(target=wait_in_teardown).start()\nlock = threading.Lock()\nlock.acquire()\ndef blocked_main():\n    lock.acquire()\nblocked_main()\n');
     const child = spawn(python!, [script], { env, stdio: 'ignore' });
@@ -253,9 +266,9 @@ describe('the stacks of hung Python and Node.js processes (W5)', () => {
 
   // The timer of faulthandler crashed more than half of the busy Python 3.12 and 3.13 processes on Windows.
   it.skipIf(python === undefined && !process.env['CI'])('Python: a busy program survives the dump', async () => {
-    const { dir, env } = armed('python-busy', 1_500);
+    const { dir, env } = armed('python-busy', 5_000);
     const script = join(tmp, 'busy.py');
-    writeFileSync(script, 'import json, time\ndef fib(n):\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\nend = time.time() + 3\nwhile time.time() < end:\n    fib(12)\n    exec(compile("def f(x):\\n  return [y for y in range(x)]\\nf(9)", "g", "exec"))\n    json.loads(json.dumps({"a": [1] * 20}))\n');
+    writeFileSync(script, 'import json, os, time\ndef fib(n):\n    return n if n < 2 else fib(n - 1) + fib(n - 2)\nend = float(os.environ["HARNESS_STACKS_AT"]) / 1000 + 2\nwhile time.time() < end:\n    fib(12)\n    exec(compile("def f(x):\\n  return [y for y in range(x)]\\nf(9)", "g", "exec"))\n    json.loads(json.dumps({"a": [1] * 20}))\n');
     const codes = await Promise.all(Array.from({ length: 8 }, () => new Promise((resolve) => spawn(python!, [script], { env, stdio: 'ignore' }).on('close', resolve))));
     expect(codes).toEqual(Array(8).fill(0));
     expect(collectStacks(dir, [], {}).match(/--- stacks of process/g)).toHaveLength(8);

@@ -27,19 +27,27 @@ const SECRET_PART =
   /password|passwd|passphrase|pwd|secret|token|credential|authorization|cookie|signature|jsessionid|phpsessid|(?:api|access|account|private|signing|encryption|ssh|master|shared)[-_.]?key|connection[-_.]?string/i;
 const SECRET_WORDS = new Set(['pass', 'auth', 'sig', 'pat', 'otp']);
 
+const SIZE_WORDS = new Set(['length', 'count', 'size', 'limit', 'max', 'min']);
+/** The end of a plain value or a list; a comma or semicolon may also be a part of a secret. */
+const VALUE_ENDS = /^(?:$|[\s"')}\]]|[,;](?:$|[\s"']))/;
+
+/** The words of `name`: ADMIN_TOKEN, admin-token and adminToken have two. */
+const wordsOf = (name) => name.split(/[-_.]|(?<=[a-z])(?=[A-Z])/).map((word) => word.toLowerCase());
+
 /** Whether a parameter, variable or header of this name usually holds a secret. */
 function isSecretName(name) {
   if (/password[-_]store/i.test(name)) return false;
   if (SECRET_PART.test(name) || /(?:store|key|user|db)pass$/i.test(name)) return true;
-  return name.split(/[-_.]|(?<=[a-z])(?=[A-Z])/).some((word) => SECRET_WORDS.has(word.toLowerCase()));
+  return wordsOf(name).some((word) => SECRET_WORDS.has(word));
 }
 
 /** Whether `value` (the start of it) under a secret name is a plain setting: auth: true, max_tokens=512, pass: 12. */
 function isPlainValue(name, value) {
-  if (/^(?:true|false|null|none|undefined)(?![\w-])/i.test(value)) return true;
-  const number = /^\d+(?![^\s,;)}\]])/.exec(value)?.[0];
-  if (number === undefined) return false;
-  return /length|count|size|limit|max|min|tokens$/i.test(name) || (number.length <= 3 && !SECRET_PART.test(name));
+  const [plain, number] = /^(?:true|false|null|none|undefined|(\d+))/i.exec(value) ?? [];
+  if (plain === undefined || !VALUE_ENDS.test(value.slice(plain.length))) return false;
+  if (number === undefined) return true;
+  const words = wordsOf(name);
+  return words.some((word) => SIZE_WORDS.has(word)) || words.at(-1) === 'tokens' || (number.length <= 3 && !SECRET_PART.test(name));
 }
 
 /** Rules for shapes that need no parameter name. All of them are bounded, so a long text costs linear time. */
@@ -94,7 +102,7 @@ function valueEnd(text, from, outer) {
   if (/^\\["']/.test(text.slice(from, from + 2))) return quotedEnd(text, from, text.slice(from, from + 2));
   // A list: every item of it.
   const list = /^\[[^\]\r\n]{0,2000}\]/.exec(text.slice(from, from + 2002))?.[0];
-  if (list) return from + list.length;
+  if (list && VALUE_ENDS.test(text.slice(from + list.length, from + list.length + 2))) return from + list.length;
   let at = from;
   while (at < text.length && !/[\r\n]/.test(text[at])) {
     const char = text[at];
