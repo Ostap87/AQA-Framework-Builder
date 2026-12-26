@@ -174,7 +174,7 @@ public sealed class MobileSetupSmokeTests
             notAUrl.ToString(),
             appWithToken.ToString(),
 {{#if cs.mobileCloud}}
-            withSymbols.Masked("user first%2Blast%40example.com, key demo%2Fsecret-key, user first\\u002Blast@example.com at https:\\/\\/demo-user@hub"),
+            withSymbols.Masked("user first%2Blast%40example.com, key demo%2fsecret-key or demo\\/secret-key, user first\\u002Blast@example.com at https:\\/\\/demo-user@hub"),
 {{/if}}
 {{#if cs.mobileCloud}}
             new MobileConfig(DefaultPlatform, "", "", "", "", "none", "demo-user", secret).ToString(),
@@ -187,6 +187,7 @@ public sealed class MobileSetupSmokeTests
 {{#if cs.mobileCloud}}
         AssertNoneContains(texts, "last");
         AssertNoneContains(texts, "secret-key");
+        AssertAllContain([new MobileConfig(DefaultPlatform, "", "", "", "", "none", "app", secret).Masked("The Appium session failed")], "Appium");
 {{/if}}
         AssertNoneContains([international.Masked("No such host is known. (xn--bcher-kva.invalid:4723)")], "invalid");
     }

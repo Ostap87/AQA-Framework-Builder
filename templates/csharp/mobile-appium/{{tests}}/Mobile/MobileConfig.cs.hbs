@@ -87,11 +87,13 @@ public sealed partial record MobileConfig(
         // As set, percent-encoded or JSON-escaped; the longest first, so that no form leaves a part of another.
         var forms = new[] { CloudAccessKey, CloudUser }
             .Where(secret => secret.Length > 0)
-            .SelectMany(secret => new[] { secret, Uri.EscapeDataString(secret), JsonEncodedText.Encode(secret).ToString() })
-            .OrderByDescending(form => form.Length);
+            .SelectMany(secret => new[] { secret, Uri.EscapeDataString(secret), JsonEncodedText.Encode(secret).ToString(), secret.Replace("/", "\\/", StringComparison.Ordinal) }
+                .Select(form => (Text: form, Encoded: form != secret)))
+            .OrderByDescending(form => form.Text.Length);
         foreach (var form in forms)
         {
-            masked = masked.Replace(form, "***", StringComparison.OrdinalIgnoreCase);
+            // Only the hexadecimal digits of an encoded form may differ in case.
+            masked = masked.Replace(form.Text, "***", form.Encoded ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
         }
 {{/if}}
         return masked;
