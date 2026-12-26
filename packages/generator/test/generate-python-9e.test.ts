@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
-import { resolve, validateSelection } from '@fb/engine';
+import { applyRequiredDefaults, resolve, validateSelection } from '@fb/engine';
 import type { Catalog, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
@@ -54,6 +54,7 @@ describe('Python catalog, plan 9e (stream J)', () => {
   it('pins the packages of every new option in the dev group', () => {
     const cases: [Record<string, string[]>, string[]][] = [
       [{ assertions: ['assertpy', 'pyhamcrest', 'dirty-equals'] }, ['assertpy==2.36.1', 'pyhamcrest==2.1.0', 'dirty-equals==0.11.0']],
+      [{ assertions: ['pytest-check'] }, ['pytest-check==3.2.0']],
       [{ data: ['factory-boy', 'hypothesis'] }, ['factory-boy==3.3.3', 'hypothesis==6.173.3']],
       [{ data: ['polyfactory'] }, ['polyfactory==3.5.0']],
       [{ data: ['data-excel', 'data-yaml'] }, ['openpyxl==3.1.5', 'defusedxml==0.7.1', 'pyyaml==6.0.4']],
@@ -111,6 +112,74 @@ describe('Python catalog, plan 9e (stream J)', () => {
       expect([...tree.keys()].filter((path) => path.startsWith('tests/test_'))).toEqual([]);
       expect(text(tree, 'pyproject.toml')).toContain('"assertpy==2.36.1"');
     });
+
+    it('pytest-check: an example test, and pytest loads the plugin itself when the project masks no secrets', () => {
+      const tree = generatePy(select({ assertions: ['pytest-check'] }));
+      expect(text(tree, 'tests/test_soft_checks.py')).toContain('from pytest_check import check');
+      expect(text(tree, 'README.md')).toContain('- **pytest-check** (`tests/test_soft_checks.py`)');
+      expect(text(tree, 'pyproject.toml')).not.toContain('no:check');
+      expect([...tree.keys()].filter((path) => /soft_checks/.test(path))).toEqual(['tests/test_soft_checks.py']);
+    });
+
+    // The choices that make each option with secret redaction (the infra-base templates) selectable.
+    const MASKING: Record<string, Record<string, string[]>> = {
+      'auth-client': { infrastructure: ['keycloak'] },
+      'aws-secrets-manager': { infrastructure: ['aws-secrets-manager'] },
+      'azure-playwright': { infrastructure: ['azure-playwright'] },
+      'browserstack-web': { infrastructure: ['browserstack-web'] },
+      'hashicorp-vault': { infrastructure: ['hashicorp-vault'] },
+      'playwright-server': { infrastructure: ['playwright-server'] },
+      'sauce-labs-web': { infrastructure: ['sauce-labs-web'] },
+      'selenium-grid': { web: ['selenium'], api: ['requests'], infrastructure: ['selenium-grid'] },
+      'testmu-ai-web': { infrastructure: ['testmu-ai-web'] },
+    };
+
+    it('every option that masks secrets in the reports is covered below', () => {
+      const masking = catalog.options.filter((option) => option.templates?.includes('infra-base')).map((option) => option.id);
+      expect(masking.sort()).toEqual(Object.keys(MASKING));
+    });
+
+    it.each(Object.keys(MASKING).flatMap((id) => (['single', 'multi'] as const).map((structure) => [id, structure] as const)))(
+      'pytest-check is registered after the secret redaction of conftest.py (%s, %s)',
+      (id, structure) => {
+        const selection = applyRequiredDefaults(catalog, select({ ...MASKING[id], assertions: ['pytest-check'] }, structure));
+        expect(resolve(catalog, selection).options.map(({ option }) => option.id)).toContain(id);
+        const tree = generatePy(selection);
+        expect(text(tree, 'pyproject.toml')).toContain('    "-p",\n    "no:check",\n');
+        const conftest = text(tree, structure === 'multi' ? 'conftest.py' : 'tests/conftest.py');
+        expect(conftest).toMatch(/pytest_plugins = \[\n(?: {4}".*",\n)* {4}"[\w.]+\.infra\.soft_checks",\n\]/);
+        expect(conftest).toContain('redaction_hooks(SECRET_VARIABLES');
+        expect(text(tree, 'README.md')).toContain('The helpers print their operands as they are');
+        pathOf(tree, 'infra/soft_checks.py');
+        pathOf(tree, 'tests/infra/test_soft_checks_redaction.py');
+        const without = generatePy({ ...selection, choices: { ...selection.choices, assertions: [] } });
+        expect([...without.keys()].filter((path) => /soft_checks/.test(path))).toEqual([]);
+        expect(text(without, 'pyproject.toml')).not.toContain('no:check');
+      },
+    );
+
+    it.each(Object.keys(MASKING).flatMap((id) => (['single', 'multi'] as const).map((structure) => [id, structure] as const)))(
+      'the clients of Qase and ReportPortal send masked results (%s, %s)',
+      (id, structure) => {
+        const treeWith = (choices: Record<string, string[]>): FileTree =>
+          generatePy(applyRequiredDefaults(catalog, select({ ...MASKING[id], ...choices }, structure)));
+        const conftestOf = (tree: FileTree): string => text(tree, structure === 'multi' ? 'conftest.py' : 'tests/conftest.py');
+        for (const [choices, own, other] of [
+          [{ tms: ['qase'] }, 'QaseCoreReporter', 'RPClient'],
+          [{ reports: ['reportportal'] }, 'RPClient', 'QaseCoreReporter'],
+        ] as const) {
+          const tree = treeWith(choices as unknown as Record<string, string[]>);
+          expect(conftestOf(tree)).toMatch(/pytest_plugins = \[\n(?: {4}".*",\n)* {4}"[\w.]+\.infra\.client_redaction",\n\]/);
+          const plugin = text(tree, pathOf(tree, 'infra/client_redaction.py'));
+          expect(plugin).toContain(own);
+          expect(plugin).not.toContain(other);
+          pathOf(tree, 'tests/infra/test_client_redaction.py');
+        }
+        const plain = treeWith({});
+        expect(conftestOf(plain)).toContain('pytest_runtest_logreport, pytest_collectreport = final_redaction(SECRET_VARIABLES)\n');
+        expect([...plain.keys()].filter((path) => path.includes('client_redaction'))).toEqual([]);
+      },
+    );
   });
 
   describe('test data', () => {

@@ -4,6 +4,38 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.42
+    date: 2026-12-26
+    source: "plan v5: secrets in the reports"
+    summary:
+      en: "TypeScript: ReportPortal, Qase and Allure TestOps no longer get Playwright traces (they hold request headers and typed passwords), PW_TEST_CONNECT_WS_ENDPOINT with a password is refused without showing it, and AuthClient masks the secret in the provider's error text."
+      uk: "TypeScript: ReportPortal, Qase й Allure TestOps більше не отримують трасувань Playwright (у них є заголовки запитів і введені паролі); PW_TEST_CONNECT_WS_ENDPOINT з паролем відхиляється без показу значення; AuthClient приховує секрет у тексті помилки провайдера."
+    notes:
+      - en: "Existing projects: set uploadTrace to false in reportPortal.ts. For Qase and Allure TestOps take over src/reporting (withoutTraces.ts with qaseReporter.ts or allureReporter.ts), the reporter lines of playwright.config.ts and sendPlaywrightTraces (allureTestops) of env.ts; SEND_PLAYWRIGHT_TRACES=true sends the traces to Qase or TestOps as before. The traces stay in test-results and in the HTML report. Delete earlier traces from these services if they hold real secrets, and replace those secrets."
+        uk: "Наявні проєкти: задайте uploadTrace: false у reportPortal.ts. Для Qase й Allure TestOps перенесіть src/reporting (withoutTraces.ts разом із qaseReporter.ts або allureReporter.ts), рядки репортерів у playwright.config.ts і sendPlaywrightTraces (allureTestops) з env.ts; SEND_PLAYWRIGHT_TRACES=true надсилає трасування до Qase або TestOps, як раніше. Трасування лишаються в test-results і в HTML-звіті. Якщо попередні трасування в цих сервісах містять справжні секрети, видаліть їх і замініть секрети."
+      - en: "MongoDB is now marked as an option with a restrictive licence: the driver is Apache-2.0, but the MongoDB server and the mongo:8.0 image are under SSPL-1.0, which is not OSI-approved. The generated code is the same. The documentation links of Azure Playwright Workspaces lead to pages that exist again."
+        uk: "MongoDB тепер позначено як опцію з ліцензією з обмеженнями: драйвер — Apache-2.0, але сервер MongoDB і образ mongo:8.0 — під SSPL-1.0, яку OSI не схвалила. Згенерований код не змінився. Посилання на документацію Azure Playwright Workspaces знову ведуть на наявні сторінки."
+    changes:
+      options:
+        changed:
+          - id: allure-testops
+            name: Allure TestOps
+            output: true
+          - id: auth-client
+            name: OIDC token client
+            output: true
+          - id: mongodb
+            name: MongoDB (Node.js driver)
+            output: true
+          - id: playwright-server
+            name: Playwright server (Docker)
+            output: true
+          - id: qase
+            name: Qase
+            output: true
+          - id: reportportal
+            name: ReportPortal
+            output: true
   - catalogVersion: 2026.12.41
     date: 2026-12-26
     source: "plan v5: leftovers"

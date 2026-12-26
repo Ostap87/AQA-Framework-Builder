@@ -1,0 +1,16 @@
+{{#if (or has.qase has.allureTestops)}}
+import type { TestResult } from '@playwright/test/reporter';
+
+/**
+ * The same result without its Playwright trace, for a reporter that sends its attachments to a server: a trace holds the
+ * headers of every request (tokens) and the text typed into the forms (passwords). The trace stays in test-results/ and
+ * in the HTML report, whose reporter gets the unchanged result.
+ */
+export function withoutTraces(result: TestResult): TestResult {
+  const attachments = result.attachments.filter(
+    ({ name, contentType }) => !(name === 'trace' && contentType === 'application/zip'),
+  );
+  // Not a copy: the getters and methods of the result keep working.
+  return Object.create(result, { attachments: { value: attachments, enumerable: true } }) as TestResult;
+}
+{{/if}}

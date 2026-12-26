@@ -55,8 +55,8 @@ verifiedAt: "2026-12-17"
 sourceUrls:
   - https://pypi.org/project/Authlib/
   - https://pypi.org/project/types-Authlib/
-  - https://docs.authlib.org/en/latest/client/requests.html
+  - https://docs.authlib.org/en/stable/oauth2/client/http/requests.html
   - https://openid.net/specs/openid-connect-discovery-1_0.html
   - https://www.rfc-editor.org/rfc/rfc6749#section-2.3.1
-docsUrl: https://docs.authlib.org/en/latest/client/oauth2.html
+docsUrl: https://docs.authlib.org/en/stable/oauth2/client/http/index.html
 githubRepo: authlib/authlib

@@ -4,6 +4,56 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.41
+    date: 2026-12-26
+    source: "plan v5: secrets in the reports"
+    summary:
+      en: "Java: a session that the browser farm, the Selenium Grid or Appium refuses no longer prints the capabilities with the access key; the Playwright server address with a password is refused; no text advises a secret as a -D property. With ALLURE_TOKEN set, the Playwright trace is no longer attached to the results that go to Allure TestOps."
+      uk: "Java: коли ферма браузерів, Selenium Grid або Appium відмовляє в сесії, capabilities з ключем доступу більше не друкуються; адреса Playwright-сервера з паролем відхиляється; тексти не радять передавати секрет через -D. Коли задано ALLURE_TOKEN, трасування Playwright більше не додається до результатів, що йдуть в Allure TestOps."
+    notes:
+      - en: "Existing projects: take over ui.remote.RemoteBrowser and mobile.MobileDriverFactory, and pass secrets as environment variables: Surefire writes the -D properties into its XML reports. Selenide starts the browser itself, so its error still lists the capabilities; the README says so. Allure TestOps: a trace holds the request headers (tokens) and the typed passwords, so it stays in target/traces; take over Config.attachPlaywrightTrace and its use in PlaywrightTest or Hooks, or set SEND_PLAYWRIGHT_TRACES=true to send it as before. Delete earlier traces from TestOps if they hold real secrets, and replace those secrets."
+        uk: "Наявні проєкти: перенесіть ui.remote.RemoteBrowser і mobile.MobileDriverFactory та передавайте секрети змінними середовища: Surefire записує властивості -D у свої XML-звіти. Selenide запускає браузер сам, тому його помилка й далі показує capabilities; README про це попереджає. Allure TestOps: трасування містить заголовки запитів (токени) і введені паролі, тому лишається в target/traces; перенесіть Config.attachPlaywrightTrace та його виклик у PlaywrightTest або Hooks чи задайте SEND_PLAYWRIGHT_TRACES=true, щоб надсилати його, як раніше. Якщо попередні трасування в TestOps містять справжні секрети, видаліть їх і замініть секрети."
+      - en: "MongoDB is now marked as an option with a restrictive licence: the driver is Apache-2.0, but the MongoDB server and the mongo:8.0 image are under SSPL-1.0, which is not OSI-approved. The generated code is the same. The documentation links of Prowide Core and OkHttp lead to pages that exist again."
+        uk: "MongoDB тепер позначено як опцію з ліцензією з обмеженнями: драйвер — Apache-2.0, але сервер MongoDB і образ mongo:8.0 — під SSPL-1.0, яку OSI не схвалила. Згенерований код не змінився. Посилання на документацію Prowide Core і OkHttp знову ведуть на наявні сторінки."
+    changes:
+      options:
+        changed:
+          - id: allure-testops
+            name: Allure TestOps
+            output: true
+          - id: appium-android
+            name: Appium — Android (UiAutomator2)
+            output: true
+          - id: appium-ios
+            name: Appium — iOS (XCUITest)
+            output: true
+          - id: browserstack-web
+            name: BrowserStack Automate
+            output: true
+          - id: mongodb
+            name: MongoDB
+            output: true
+          - id: playwright-server
+            name: Playwright server (Docker)
+            output: true
+          - id: reportportal
+            name: ReportPortal
+            output: true
+          - id: sauce-labs-web
+            name: Sauce Labs
+            output: true
+          - id: selenium-grid
+            name: Selenium Grid 4
+            output: true
+          - id: sonar
+            name: SonarQube Server / SonarQube Cloud
+            output: true
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
+            output: true
+          - id: typesafe-config
+            name: Typesafe Config
+            output: true
   - catalogVersion: 2026.12.40
     date: 2026-12-26
     source: "plan v5: leftovers"

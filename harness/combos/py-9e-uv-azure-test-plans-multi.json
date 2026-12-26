@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.py9euvazuretestplansmulti",
     "version": "0.1.0",
-    "description": "Azure Test Plans on Azure Pipelines, assertpy, CSV and Excel test data and pydantic-settings, with ruff and mypy, as a uv workspace",
+    "description": "Azure Test Plans on Azure Pipelines, assertpy, CSV and Excel test data and pydantic-settings, pytest-check, with ruff and mypy, as a uv workspace",
     "environments": [
       "dev",
       "stage"
@@ -29,7 +29,8 @@
       "playwright-request"
     ],
     "assertions": [
-      "assertpy"
+      "assertpy",
+      "pytest-check"
     ],
     "data": [
       "data-csv",
@@ -57,10 +58,10 @@
     "learning": []
   },
   "expect": {
-    "smokeTestsMin": 7,
-    "smokeTestsMax": 7,
-    "fullTestsMin": 23,
-    "fullTestsMax": 23,
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 25,
+    "fullTestsMax": 25,
     "fullRunExceedsSmoke": true
   }
 }

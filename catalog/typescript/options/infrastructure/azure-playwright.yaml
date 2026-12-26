@@ -79,5 +79,5 @@ sourceUrls:
   - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/how-to-test-local-applications
   - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/how-to-manage-authentication
   - https://learn.microsoft.com/azure/app-testing/playwright-workspaces/resource-limits-quotas-capacity
-docsUrl: https://learn.microsoft.com/azure/app-testing/playwright-workspaces/
+docsUrl: https://learn.microsoft.com/azure/app-testing/playwright-workspaces/overview-what-is-microsoft-playwright-workspaces
 githubRepo: Azure/azure-sdk-for-js

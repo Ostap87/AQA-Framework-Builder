@@ -32,6 +32,20 @@ pricing:
   model: free
 license:
   spdx: Apache-2.0
+  restrictive: true
+  note:
+    en: >-
+      The mongodb package is Apache-2.0, but the MongoDB Community Server it connects to, and the mongo:8.0 image the
+      docker tests start with Testcontainers, are under the Server Side Public License v1 (SSPL-1.0), which is not an
+      OSI-approved open-source license. Running the server for your own tests is allowed; offering MongoDB itself as a
+      service to others obliges you to release the source of the whole service stack under the SSPL. Read the terms
+      before use: https://www.mongodb.com/legal/licensing/server-side-public-license
+    uk: >-
+      Пакет mongodb — під Apache-2.0, але MongoDB Community Server, до якого він підключається, і образ mongo:8.0,
+      який тести docker запускають через Testcontainers, — під Server Side Public License v1 (SSPL-1.0), ліцензією, не
+      схваленою OSI як ліцензія відкритого коду. Запускати сервер для власних тестів можна; надання самої MongoDB як
+      сервісу іншим зобов'язує відкрити код усього стеку сервісу за SSPL. Прочитайте умови перед використанням:
+      https://www.mongodb.com/legal/licensing/server-side-public-license
 depth: full
 module: db
 versions:

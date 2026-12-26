@@ -1,0 +1,238 @@
+{{#if project.includeExamples}}
+{{#if (or has.qase has.reportportal)}}
+"""The secrets of a failed test never reach {{#if has.qase}}Qase{{#if has.reportportal}} or {{/if}}{{/if}}{{#if has.reportportal}}ReportPortal{{/if}}. No test here calls the real service."""
+
+import inspect
+{{#if has.reportportal}}
+import json
+import threading
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+{{/if}}
+from pathlib import Path
+{{#if has.qase}}
+from types import SimpleNamespace
+{{/if}}
+
+import pytest
+{{#if has.qase}}
+from qase.commons.models.result import Result
+{{/if}}
+
+{{pyImport py.packages.core ".infra" "SECRET_VARIABLES, client_redaction"}}
+{{pyImport py.packages.core ".infra.redact" "redaction_hooks"}}
+
+pytest_plugins = ("pytester",)  # the `pytester` fixture: a pytest run of its own
+
+FAKE_KEY = "Fake Key/Value-1"
+"""Not a real key; the upper case, the space and the "/" are what the test id of a report changes."""
+
+LEAKING_TESTS = """
+import dataclasses
+import logging
+import os
+from typing import NamedTuple
+
+import pytest
+
+KEY = os.environ["{variable}"]
+
+
+@dataclasses.dataclass(frozen=True)
+class Login:
+    password: str
+
+
+class Point(NamedTuple):
+    x: int
+    label: str
+
+
+@pytest.mark.parametrize("value", [Login(KEY), Point(1, KEY), Point(2, "open")])
+def test_object(value):
+    pass
+
+
+@pytest.fixture
+def broken():
+    raise RuntimeError(f"setup {KEY}")
+
+
+@pytest.mark.parametrize("value", [KEY])
+def test_failure(value):
+    logging.getLogger("tests").warning("log %s", value)
+    print(f"stdout {value}")
+    raise ValueError(f"message {value}")
+
+
+def test_setup(broken):
+    pass
+
+
+def test_xfail():
+    pytest.xfail(f"reason {KEY}")
+
+
+@pytest.mark.skip(reason=f"skipped {KEY}")
+def test_skip():
+    pass
+"""
+SHAPES = ("fake key", "fake_key", "fake%20key", "fake+key", "value-1")
+
+
+@pytest.fixture
+def leaking_run(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> pytest.Pytester:
+    """A project whose tests put a secret everywhere, with the wiring of this project's conftest.py."""
+    module = redaction_hooks.__module__
+    package = module.rpartition(".")[0]
+    monkeypatch.setenv(SECRET_VARIABLES[0], FAKE_KEY)
+{{#if has.qase}}
+    monkeypatch.setenv("QASE_MODE", "off")  # whatever the outer run uses: these results are never sent
+    monkeypatch.setenv("QASE_FALLBACK", "off")
+{{/if}}
+    monkeypatch.setenv("PYTHONPATH", str(Path(inspect.getfile(redaction_hooks)).parents[module.count(".")]))
+    pytester.makeconftest(
+{{#if has.qase}}
+        # qase-pytest runs `pip` several times for the versions of its packages: not needed here.
+        "import qase.commons.reporters.core\n\n"
+        "qase.commons.reporters.core.get_host_info = lambda framework, reporter: {}\n\n"
+{{/if}}
+        f"from {module} import final_redaction, redaction_hooks\n\n"
+        f"pytest_plugins = ['{package}.client_redaction']\n"
+        f"pytest_runtest_makereport = redaction_hooks(('{SECRET_VARIABLES[0]}',))[0]\n"
+        f"pytest_runtest_logreport, pytest_collectreport = final_redaction(('{SECRET_VARIABLES[0]}',))\n"
+    )
+    pytester.makepyfile(test_leaks=LEAKING_TESTS.replace("{variable}", SECRET_VARIABLES[0]))
+    return pytester
+
+
+def _assert_masked(text: str, *shown: str) -> None:
+    for expected in shown:
+        assert expected in text
+    for shape in SHAPES:
+        assert shape not in text.lower(), shape
+
+
+class _User:
+    """Its str() is harmless; its repr(), which a list or a dict shows, is not."""
+
+    def __str__(self) -> str:
+        return "user"
+
+    def __repr__(self) -> str:
+        return f"User({FAKE_KEY})"
+
+
+class _Label(str):
+    __slots__ = ()
+
+    def __str__(self) -> str:
+        return "label"
+
+
+@pytest.mark.smoke
+@pytest.mark.parametrize(
+    "value",
+    [[_User()], {"user": (_User(),)}, _Label(FAKE_KEY), [_Label(FAKE_KEY)], b"\xff" + FAKE_KEY.encode()],
+    ids=["list", "dict", "str-subclass", "str-subclass-in-list", "binary"],
+)
+def test_a_secret_is_masked_in_every_shape_of_a_value(value: object) -> None:
+    masked = client_redaction.masked(value, [FAKE_KEY])
+    _assert_masked(f"{masked} {masked!r} {''.join(masked) if isinstance(masked, str) else ''}")
+
+
+@pytest.mark.smoke
+def test_a_value_that_holds_itself_is_masked_too() -> None:
+    value: list[object] = [FAKE_KEY]
+    value += [value, value]
+    _assert_masked(str(client_redaction.masked(value, [FAKE_KEY])), "***")
+{{#if has.qase}}
+
+
+def test_the_results_of_qase_hold_no_secret(leaking_run: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
+    # QASE_MODE=report writes the results that testops mode sends to a local folder: no request leaves this machine.
+    monkeypatch.setenv("QASE_MODE", "report")
+    monkeypatch.setenv("QASE_PYTEST_CAPTURE_LOGS", "true")
+    run = leaking_run.runpytest_subprocess("-p", "no:cacheprovider")
+    run.assert_outcomes(errors=1, failed=1, passed=3, xfailed=1, skipped=1)
+    folder = leaking_run.path / "build" / "qase-report"
+    files = [path for path in folder.rglob("*") if path.is_file()]
+    results = [path for path in files if path.parent.name == "results"]
+    assert len(results) == 7
+    text = "\n".join(path.read_text(encoding="utf-8") for path in files)
+    _assert_masked(text, "message ***", "setup ***", "reason ***", "log ***", "stdout ***")
+
+
+@pytest.mark.smoke
+def test_masking_a_qase_result_changes_no_object_of_the_test(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(SECRET_VARIABLES[0], FAKE_KEY)
+    login = SimpleNamespace(password=FAKE_KEY)
+    result = Result(title="login", signature="test_x")
+    result.params["login"] = login
+    client_redaction.mask_result(result)
+    assert login.password == FAKE_KEY
+    _assert_masked(str(result), "namespace(password='***')")
+
+
+@pytest.mark.smoke
+def test_a_qase_result_that_cannot_be_masked_is_sent_without_its_texts(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*_: object) -> None:
+        raise RuntimeError
+
+    monkeypatch.setenv(SECRET_VARIABLES[0], FAKE_KEY)
+    monkeypatch.setattr(client_redaction, "_mask_model", broken)
+    result = Result(title=f"title {FAKE_KEY}", signature="test_x")
+    result.add_message(f"message {FAKE_KEY}")
+    result.add_param("value", FAKE_KEY)
+    result.execution.stacktrace = f"trace {FAKE_KEY}"
+    with pytest.warns(RuntimeWarning, match=r"could not be masked \(RuntimeError\)"):
+        client_redaction.mask_result(result)
+    _assert_masked(str(result), client_redaction.NOT_SHOWN)
+{{/if}}
+{{#if has.reportportal}}
+
+
+@pytest.fixture
+def report_portal() -> Iterator[tuple[str, list[str]]]:
+    """A local stand-in of a ReportPortal server: its URL and the bodies it received."""
+    bodies: list[str] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def _answer(self) -> None:
+            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            bodies.append(body.decode("utf-8", errors="replace"))
+            answer = json.dumps({"id": "00000000-0000-0000-0000-000000000001"}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(answer)))
+            self.end_headers()
+            self.wfile.write(answer)
+
+        do_GET = do_POST = do_PUT = _answer
+
+        def log_message(self, format: str, *args: object) -> None:
+            """Prints nothing."""
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_port}", bodies
+    server.shutdown()
+    server.server_close()
+
+
+def test_the_requests_to_reportportal_hold_no_secret(
+    leaking_run: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, report_portal: tuple[str, list[str]]
+) -> None:
+    url, bodies = report_portal
+    monkeypatch.setenv("AGENT_NO_ANALYTICS", "1")
+    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
+    monkeypatch.setenv("RP_API_KEY", "not-a-key")
+    options = [f"-orp_endpoint={url}", "-orp_project=demo", "-orp_launch=demo"]
+    run = leaking_run.runpytest_subprocess("--reportportal", "-p", "no:cacheprovider", *options)
+    run.assert_outcomes(errors=1, failed=1, passed=3, xfailed=1, skipped=1)
+    text = "\n".join(bodies)
+    _assert_masked(text, "message ***", "setup ***", "log ***", "test_failure[")
+    _assert_masked(text, "Login(password='***')", "Point(x=1, label='***')", "Point(x=2, label='open')")
+{{/if}}
+{{/if}}
+{{/if}}

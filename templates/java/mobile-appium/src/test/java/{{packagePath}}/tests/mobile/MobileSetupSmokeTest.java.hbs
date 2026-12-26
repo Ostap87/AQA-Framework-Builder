@@ -10,9 +10,16 @@ import static org.testng.Assert.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 {{/if}}
 
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 {{#if has.mobileCloud}}
@@ -34,6 +41,7 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.HasCapabilities;
 import org.openqa.selenium.MutableCapabilities;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebDriverException;
 import org.openqa.selenium.WebElement;
 
 /**
@@ -137,6 +145,55 @@ class MobileSetupSmokeTest extends BaseTest {
         assertTrue(MobileDriverFactory.serverUrl(config(DEFAULT_PLATFORM, "http://127.0.0.1:4723", "")).getPort() == 4723,
                 "the Appium server URL was not parsed");
     }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a wrong APPIUM_URL is not shown with its password")
+    public void hidesThePasswordOfAnInvalidUrl() {
+{{else}}
+    @Test
+    @DisplayName("a wrong APPIUM_URL is not shown with its password")
+    void hidesThePasswordOfAnInvalidUrl() {
+{{/if}}
+        IllegalArgumentException invalid = thrown(IllegalArgumentException.class,
+                () -> MobileDriverFactory.serverUrl(config(DEFAULT_PLATFORM, "http://demo:fake pw@localhost:4723", "")));
+
+        assertTrue(!stackTrace(invalid).contains("fake"), stackTrace(invalid));
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a refused session shows the answer of the server, not the credentials")
+    public void refusedSessionHidesTheCredentials() throws IOException {
+{{else}}
+    @Test
+    @DisplayName("a refused session shows the answer of the server, not the credentials")
+    void refusedSessionHidesTheCredentials() throws IOException {
+{{/if}}
+        String key = "fake-key-1234";
+        byte[] refusal = ("{\"value\":{\"error\":\"session not created\",\"message\":\"no device for " + key
+                + "\",\"stacktrace\":\"\"}}").getBytes(StandardCharsets.UTF_8);
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            exchange.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
+            exchange.sendResponseHeaders(500, refusal.length);
+            exchange.getResponseBody().write(refusal);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String url = "http://demo:" + key + "@127.0.0.1:" + server.getAddress().getPort();
+            MobileConfig config = new MobileConfig(DEFAULT_PLATFORM, url, "", "", ""{{#if has.mobileCloud}},
+                    "{{#if has.browserstack}}browserstack{{else}}sauce-labs{{/if}}", "demo-user", key{{/if}});
+
+            WebDriverException refused = thrown(WebDriverException.class, () -> MobileDriverFactory.create(config));
+
+            String report = stackTrace(refused);
+            assertTrue(report.contains("no device for ***"), report);
+            assertTrue(!report.contains(key), report);
+        } finally {
+            server.stop(0);
+        }
+    }
 {{#if has.browserstack}}
 
 {{#if has.testng}}
@@ -227,6 +284,13 @@ class MobileSetupSmokeTest extends BaseTest {
         return new MobileConfig(DEFAULT_PLATFORM, "", "", "", "", cloud, user, accessKey);
     }
 {{/if}}
+
+    /** What a report prints: the exception, its causes and suppressed exceptions. */
+    private static String stackTrace(Throwable error) {
+        StringWriter text = new StringWriter();
+        error.printStackTrace(new PrintWriter(text, true));
+        return text.toString();
+    }
 
     private static <T extends Throwable> T thrown(Class<T> type, Runnable action) {
         try {

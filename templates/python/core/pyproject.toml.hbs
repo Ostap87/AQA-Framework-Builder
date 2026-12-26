@@ -60,6 +60,11 @@ markers = [
 ]
 addopts = [
     "--strict-markers",
+{{#if (and has.pytestCheck (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)))}}
+    # pytest-check: infra/soft_checks.py registers it after conftest.py, so that secrets in failed checks are masked.
+    "-p",
+    "no:check",
+{{/if}}
 {{#if taggedRuns.length}}
     # The tagged tests stay out of the default run; an `-m` on the command line replaces this one (`-m {{taggedRuns.[0]}}`).
     "-m",

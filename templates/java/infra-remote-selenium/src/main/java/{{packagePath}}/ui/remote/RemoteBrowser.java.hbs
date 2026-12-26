@@ -5,6 +5,8 @@ import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 {{#if has.browserCloud}}
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -12,7 +14,9 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.openqa.selenium.MutableCapabilities;
+import org.openqa.selenium.SessionNotCreatedException;
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebDriverException;
 import org.openqa.selenium.remote.RemoteWebDriver;
 
 /**
@@ -21,7 +25,7 @@ import org.openqa.selenium.remote.RemoteWebDriver;
  * {@code browser.remote.url} (environment variable {@code BROWSER_REMOTE_URL}){{#if has.browserCloud}} or {@code browser.cloud}{{/if}} is set, so the
  * default run and the smoke profile use the local browser. The browser options (headless, window size) are the same as
  * locally{{#if has.browserCloud}}; for the farm the vendor block with the credentials is added. The credentials come only from the
- * environment variables {{#if has.browserstackWeb}}{@code BROWSERSTACK_USERNAME} and {@code BROWSERSTACK_ACCESS_KEY}{{/if}}{{#if has.sauceLabsWeb}}{@code SAUCE_USERNAME} and {@code SAUCE_ACCESS_KEY}{{/if}}{{#if has.testmuAiWeb}}{@code LT_USERNAME} and {@code LT_ACCESS_KEY}{{/if}} (or a {@code -D} for one run){{/if}}.
+ * environment variables {{#if has.browserstackWeb}}{@code BROWSERSTACK_USERNAME} and {@code BROWSERSTACK_ACCESS_KEY}{{/if}}{{#if has.sauceLabsWeb}}{@code SAUCE_USERNAME} and {@code SAUCE_ACCESS_KEY}{{/if}}{{#if has.testmuAiWeb}}{@code LT_USERNAME} and {@code LT_ACCESS_KEY}{{/if}}{{/if}}.
  */
 public final class RemoteBrowser {
 
@@ -52,7 +56,8 @@ public final class RemoteBrowser {
         /** The settings of the selected environment. */
         public static Settings fromConfig() {
 {{#if has.browserCloud}}
-            // The credentials: environment variables only (or .env with dotenv-java, or -D for one run), never config files.
+            // The credentials: environment variables only (or .env with dotenv-java), never config files or -D:
+            // test reports list the system properties.
             return new Settings(
                     ConfigLoader.get("browser.remote.url", ""),
                     ConfigLoader.get("browser.cloud", "none"),
@@ -91,7 +96,8 @@ public final class RemoteBrowser {
                 return CLOUD_HUB;
             }
 {{/if}}
-            throw new IllegalStateException("No remote browser is configured: set browser.remote.url (BROWSER_REMOTE_URL){{#if has.browserCloud}} or browser.cloud=" + CLOUD + "{{/if}}");
+            throw new IllegalStateException("No remote browser is configured: set browser.remote.url (BROWSER_REMOTE_URL)"{{#if has.browserCloud}}
+                    + " or browser.cloud=" + CLOUD{{/if}});
         }
 
         /** Adds the remote settings to the browser options{{#if has.browserCloud}} (the vendor block for the farm){{/if}} and returns them. */
@@ -130,7 +136,15 @@ public final class RemoteBrowser {
 
         /** Starts a {@link RemoteWebDriver} on the hub with {@code options} plus the remote settings. */
         public WebDriver start(MutableCapabilities options) {
-            return new RemoteWebDriver(toUrl(hubUrl()), capabilities(options));
+            URL hub = toUrl(hubUrl());
+            MutableCapabilities sent = capabilities(options);
+            try {
+                return new RemoteWebDriver(hub, sent);
+            } catch (WebDriverException e) {
+                String login = hub.getUserInfo();
+                String password = login == null ? "" : login.substring(login.indexOf(':') + 1);
+                throw refused(e, accessKey, login, password, URLDecoder.decode(password, StandardCharsets.UTF_8));
+            }
         }
 
         /** The settings with the user info of the hub and the access key masked, for a log or a report. */
@@ -186,6 +200,19 @@ public final class RemoteBrowser {
         }
         Matcher scheme = SCHEME.matcher(url);
         return scheme.find() ? scheme.group(1) + "://***" : "***";
+    }
+
+    /** The failure of a new session without its capabilities and credentials: reports print the message and every cause. */
+    private static SessionNotCreatedException refused(WebDriverException error, String... secrets) {
+        String message = String.valueOf(error.getRawMessage()).replaceFirst("^Could not start a new session\\. ", "");
+        for (String secret : secrets) {
+            if (secret != null && !secret.isBlank()) {
+                message = message.replace(secret, "***");
+            }
+        }
+        SessionNotCreatedException masked = new SessionNotCreatedException(message);
+        masked.setStackTrace(error.getStackTrace());
+        return masked;
     }
 
     @SuppressWarnings("PMD.PreserveStackTrace") // on purpose, see the comment in the catch block

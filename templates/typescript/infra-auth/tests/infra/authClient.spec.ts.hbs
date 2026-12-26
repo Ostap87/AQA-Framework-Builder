@@ -260,6 +260,16 @@ test.describe('AuthClient (OIDC stub)', () => {
     expect(message).not.toContain('wrong-stub-secret');
   });
 
+  test('a refusal does not reveal the secret or the password', { tag: '@smoke' }, async () => {
+    const [clientSecret, password] = ['fake secret/1', 'fake-password'];
+    const description = `bad ${clientSecret} ${encodeURIComponent(clientSecret)}`;
+    routes.set('/token', (res) => json(res, 400, JSON.stringify({ error: password, error_description: description })));
+
+    const message = await failure(new AuthClient(settings({ clientSecret, username: 'tester', password })));
+
+    expect(message).toContain('answered 400: *** (bad *** ***)');
+  });
+
   test('the settings print without the secret and the password', { tag: '@smoke' }, () => {
     const redacted = redactedAuthSettings(
       settings({ tokenUrl: `${issuer}/token?code=${FAKE}`, username: 'aqa-user', password: 'stub-password' }),

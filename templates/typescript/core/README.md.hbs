@@ -485,7 +485,8 @@ ReportPortal: with `RP_ENABLE=true`, `playwright.config.ts` adds the agent of `@
 `{{project.artifactId}}`, with the environment as the attribute `env`) of the project `RP_PROJECT` on the server
 `RP_ENDPOINT` (the API URL, for example `https://reportportal.example.com/api/v2`), authenticated with `RP_API_KEY` (a
 user's API key; keep it in a secret, never in the repository). Without `RP_ENABLE=true` the agent is not loaded, so the
-tests run without a server; with it, a missing `RP_ENDPOINT`, `RP_API_KEY` or `RP_PROJECT` stops the run at start.{{#if has.githubActions}} The GitHub Actions workflow sets `RP_ENABLE=true` once the
+tests run without a server; with it, a missing `RP_ENDPOINT`, `RP_API_KEY` or `RP_PROJECT` stops the run at start. Traces
+stay in `test-results` and are not sent (`uploadTrace: false`): they hold the request headers and the typed passwords.{{#if has.githubActions}} The GitHub Actions workflow sets `RP_ENABLE=true` once the
 `RP_API_KEY` secret exists, on the nightly and manual runs only (never for a pull request), and reads `RP_ENDPOINT` and
 `RP_PROJECT` from repository variables.{{/if}} The ReportPortal client
 sends the agent name and version and the Node.js version to Google Analytics when a launch starts; set
@@ -516,6 +517,12 @@ variables itself. Link a test to a case with the annotation `{ type: 'QaseID', d
 `{{pathOf "tests/tms/qase.spec.ts"}}`{{/if}}; a test without it creates a case from its title.{{#if has.githubActions}} The GitHub Actions workflow sets
 `QASE_MODE=testops` once the `QASE_TESTOPS_API_TOKEN` secret exists, on the nightly and manual runs only (never for a pull
 request), and reads `QASE_TESTOPS_PROJECT` from a repository variable.{{/if}}
+
+**Playwright traces are not sent.** A trace holds the headers of every request (tokens) and the typed text (passwords), so
+`{{pathOf "src/reporting/qaseReporter.ts"}}` leaves them out; they stay in `test-results/` and in the HTML report.
+`SEND_PLAYWRIGHT_TRACES=true` sends them too: use it only when everybody who can open the Qase project may see those
+values. Screenshots and the page snapshot of a failed test (`error-context`) are sent: they show what was on the page,
+the typed text included.
 {{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
 
 In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` and
@@ -558,6 +565,14 @@ Allure TestOps: [allurectl](https://github.com/allure-framework/allurectl/releas
 export ALLURE_ENDPOINT=https://allure.example.com ALLURE_PROJECT_ID=1 ALLURE_RESULTS=allure-results ALLURE_TOKEN=<token>
 allurectl watch -- {{@root.pm.test}}
 ```
+
+**Playwright traces are not sent.** A trace holds the headers of every request (tokens) and the typed text (passwords), so
+`{{pathOf "src/reporting/allureReporter.ts"}}` leaves them out when `ALLURE_TOKEN` is set; they stay in `test-results/` and in the
+HTML report. Without `ALLURE_TOKEN` in the environment (a local run, or a token that allurectl gets another way) the
+results hold them: before such results go to TestOps, delete `allure-results/` and run the tests with `--trace off`.
+`SEND_PLAYWRIGHT_TRACES=true` sends them too: use it only when everybody who can open the TestOps project may see those
+values. Screenshots and the page snapshot of a failed test (`error-context`) are sent: they show what was on the page,
+the typed text included.
 
 Link a test to a TestOps case with the metadata `@allure.id:<case id>` in its title (for example
 `test('login works @allure.id:123', ...)`); without it, TestOps matches the test by its full name.
@@ -929,6 +944,9 @@ only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}
   driver; `toDocument` and `fromDocument` map the tests' `id` to MongoDB's `_id` and back.{{#if project.includeExamples}} Example:
   `{{pathOf "tests/db/mongodb.spec.ts"}}`: the mapping in smoke{{#if has.testcontainers}}, and `mongo:8.0` in a container (a unique index,
   a find, a rejected duplicate) in the `@docker` tests{{/if}}.{{/if}}
+  ⚠ The driver is Apache-2.0, but the MongoDB server (also the `mongo` image) is under the
+  Server Side Public License v1 (SSPL-1.0), which is not OSI-approved: read its terms
+  (https://www.mongodb.com/legal/licensing/server-side-public-license) before you run it beyond development and tests.
 {{/if}}
 {{#if (or has.ioredis has.nodeRedis)}}
 - **Redis** (`{{pathOf "src/db/keyValueStore.ts"}}`): a `KeyValueStore` with JSON values and an optional time to live

@@ -1,0 +1,17 @@
+{{#if has.allureTestops}}
+import type { TestCase, TestResult } from '@playwright/test/reporter';
+import { AllureReporter } from 'allure-playwright';
+import { env } from '{{importOf "src/config/env.ts"}}';
+import { withoutTraces } from '{{importOf "src/reporting/withoutTraces.ts"}}';
+
+/**
+ * The Allure reporter. When allurectl sends the results to Allure TestOps (ALLURE_TOKEN is set), they hold the Playwright
+ * traces only with SEND_PLAYWRIGHT_TRACES=true; the results of a local run always hold them.
+ */
+export default class AllureTestopsReporter extends AllureReporter {
+  override async onTestEnd(test: TestCase, result: TestResult): Promise<void> {
+    const send = env.sendPlaywrightTraces || !env.allureTestops;
+    await super.onTestEnd(test, send ? result : withoutTraces(result));
+  }
+}
+{{/if}}

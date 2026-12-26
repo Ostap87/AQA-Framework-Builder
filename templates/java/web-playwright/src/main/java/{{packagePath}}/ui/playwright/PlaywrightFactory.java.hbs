@@ -159,7 +159,7 @@ public final class PlaywrightFactory {
 {{#if has.playwrightServer}}
             String server = ConfigLoader.get("browser.remote.url", "");
             if (!server.isBlank()) {
-                browser = connect(playwright, server);
+                browser = connect(playwright, serverUrl(server));
                 BROWSER.set(browser);
                 return browser;
             }
@@ -178,6 +178,18 @@ public final class PlaywrightFactory {
         return browser;
     }
 {{#if has.playwrightServer}}
+
+    /**
+     * The address of the Playwright server. One with a user name or a password (an @) is refused: Playwright prints the
+     * address in its errors, and so in every report.
+     */
+    public static String serverUrl(String url) {
+        if (url.indexOf('@') >= 0) {
+            throw new IllegalStateException("browser.remote.url (BROWSER_REMOTE_URL) must be an address without a user name"
+                + " or a password (no @; its value is not shown)");
+        }
+        return url;
+    }
 
     /**
      * Connects to a Playwright server of the same version as the Java client (the {@code playwright} service of docker-compose.yml, or

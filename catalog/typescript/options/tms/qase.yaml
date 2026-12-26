@@ -62,11 +62,9 @@ versions:
     version: 2.10.0
     artifacts: []
     packages:
-      # playwright.config.ts names the reporter in its reporter list.
       - name: playwright-qase-reporter
         version: 2.10.0
         dev: true
-        loadedByName: true
 templates: [tms-qase]
 verifiedAt: "2026-12-14"
 sourceUrls:
