@@ -13,3 +13,4 @@ learn:
     елемент клікнути.
 select: multi
 required: false
+simple: true

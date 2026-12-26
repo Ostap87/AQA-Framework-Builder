@@ -13,3 +13,4 @@ learn:
     один одному під час паралельного запуску.
 select: multi
 required: false
+simple: true

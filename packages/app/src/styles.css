@@ -337,6 +337,45 @@ a {
   border-left: 3px solid var(--accent);
 }
 
+/* Simple mode: the switch above the step list, and what the short list leaves out (plan v5) */
+.simple-toggle {
+  margin-bottom: 0.5rem;
+}
+
+.step-nav-hidden {
+  margin-top: 0.75rem;
+}
+
+.step-nav-hidden p {
+  margin: 0 0 0.35rem;
+}
+
+/* Search and conditions above the options of a long step (plan v5) */
+.option-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin-bottom: var(--gap);
+}
+
+.option-filter input[type='search'] {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 24rem;
+}
+
+.option-filter-check {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.option-filter-status {
+  flex-basis: 100%;
+  margin: 0;
+}
+
 /* Step navigation */
 
 .step-nav ol {

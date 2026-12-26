@@ -24,7 +24,7 @@
     <Routing name="TEST_LOG">
       <Routes pattern="$${ctx:testLogFile:-target/logs/outside-tests.log}">
         <Route>
-          <File name="TEST_LOG-${ctx:testLogFile}" fileName="${ctx:testLogFile}" append="true">
+          <File name="TEST_LOG-${ctx:testLogFile:-target/logs/outside-tests.log}" fileName="${ctx:testLogFile:-target/logs/outside-tests.log}" append="true">
             <PatternLayout pattern="${PATTERN}"/>
           </File>
         </Route>

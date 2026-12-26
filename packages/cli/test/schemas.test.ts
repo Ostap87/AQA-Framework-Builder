@@ -49,13 +49,14 @@ describe('catalog JSON Schemas (plan 5c)', () => {
     }
   });
 
-  it('the C# step schema differs from the Java one at most in implicitDefault, which C# has not taken over yet (plan y4b, R-U113)', () => {
+  it('the C# step schema differs from the Java one at most in implicitDefault, simple and popularity, which C# has not taken over yet (plan y4b, R-U113; plan v5, R-U290)', () => {
     type StepSchema = { properties: Record<string, unknown> };
     const csharp = JSON.parse(readFileSync(join(catalogDir, '..', 'csharp', 'schema', 'step.schema.json'), 'utf8')) as StepSchema;
-    const { implicitDefault, ...shared } = (readSchema('step.schema.json') as StepSchema).properties;
-    expect(implicitDefault).toBeDefined();
-    const { implicitDefault: copied = implicitDefault, ...csharpShared } = csharp.properties;
-    expect(copied).toEqual(implicitDefault);
+    const { implicitDefault, simple, popularity, ...shared } = (readSchema('step.schema.json') as StepSchema).properties;
+    const newer = { implicitDefault, simple, popularity };
+    for (const [name, property] of Object.entries(newer)) expect(property, name).toBeDefined();
+    const { implicitDefault: a = implicitDefault, simple: b = simple, popularity: c = popularity, ...csharpShared } = csharp.properties;
+    expect({ implicitDefault: a, simple: b, popularity: c }).toEqual(newer);
     expect({ ...csharp, properties: csharpShared }).toEqual({ ...readSchema('step.schema.json'), properties: shared });
   });
 

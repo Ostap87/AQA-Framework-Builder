@@ -13,6 +13,8 @@ learn:
     стеку й вкладеннями. pytest завжди друкує результати в консолі; опції цього кроку додають HTML-звіт і звіт Allure.
 select: multi
 required: false
+simple: true
+popularity: true
 defaults:
   - id: pytest-console
     title:

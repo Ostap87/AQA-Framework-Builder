@@ -1,4 +1,4 @@
-import { useContext, useId } from 'react';
+import { useContext, useId, useMemo, useState } from 'react';
 import type { Ref } from 'react';
 import { defaultApplies } from '@fb/engine';
 import type { Catalog, I18n, Option, OptionId, OptionState, Step, StepId } from '@fb/engine';
@@ -6,7 +6,10 @@ import { LangContext, useT } from '../i18n/useT.ts';
 import { CompareTable } from './CompareTable.tsx';
 import { ImplicitDefaultCard } from './ImplicitDefaultCard.tsx';
 import { OptionCard } from './OptionCard.tsx';
+import { OptionFilterBar } from './OptionFilterBar.tsx';
 import type { StepFix } from './OptionReasons.tsx';
+import { FILTER_FROM, matchesFilter, NO_FILTER } from '../model/option-filter.ts';
+import { mostPopular } from '../model/popularity.ts';
 
 /** The options of `step` the user can see, each with its state: not hidden by the catalog or by the selection. */
 export function visibleOptions(catalog: Catalog, step: Step, states: Record<OptionId, OptionState>) {
@@ -55,7 +58,22 @@ export function StepView(props: StepViewProps) {
   const hint = !single ? t('hint.multi') : step.required || step.implicitDefault !== undefined ? t('hint.single') : t('hint.singleOptional');
   const optionName = (optionId: string) => catalog.options.find((o) => o.id === optionId)?.name ?? optionId;
 
-  const visible = visibleOptions(catalog, step, states).map(({ option }) => option);
+  const all = visibleOptions(catalog, step, states).map(({ option }) => option);
+  // The filter belongs to one step: another step starts without it.
+  // `kept`: the options chosen when the filter changed or toggled since. They stay in view, so an option the user has just
+  // cleared does not vanish with the focus on it.
+  const place = `${catalog.language}/${step.id}`; // several languages have a step with the same id
+  const unfiltered = { place, filter: NO_FILTER, kept: [] as OptionId[] };
+  const [stored, setFilter] = useState(unfiltered);
+  if (stored.place !== place) setFilter(unfiltered);
+  const filterable = all.length >= FILTER_FROM;
+  const { filter, kept } = filterable && stored.place === place ? stored : unfiltered;
+  const visible = all.filter((o) => chosen.includes(o.id) || kept.includes(o.id) || matchesFilter(o, filter, lang));
+  const toggle = (optionId: OptionId) => {
+    if (filterable) setFilter({ place, filter, kept: [...kept, optionId] });
+    onToggle(optionId);
+  };
+  const popular = useMemo(() => mostPopular(catalog, step), [catalog, step]);
   const card = (option: Option) => {
     const state = states[option.id];
     if (state === undefined || state.state === 'hidden') return null;
@@ -67,11 +85,12 @@ export function StepView(props: StepViewProps) {
         selected={chosen.includes(option.id)}
         input={single ? 'radio' : 'checkbox'}
         group={step.id}
-        onToggle={() => onToggle(option.id)}
+        onToggle={() => toggle(option.id)}
         onGoToStep={onGoToStep}
         stepTitle={stepTitle}
         optionName={optionName}
         recommendation={recommendation?.(option.id)}
+        popularity={popular.get(option.id)}
         stepFix={state.state === 'disabled' && state.reasons.some((r) => r.fixStep === step.id) ? stepFix?.(option.id) : undefined}
         onRemove={single && step.required ? undefined : () => onToggle(option.id)}
       />
@@ -151,7 +170,10 @@ export function StepView(props: StepViewProps) {
           </details>
         </section>
       )}
-      <CompareTable stepTitle={step.title[lang]} options={visible} implicitDefault={step.implicitDefault} optionName={optionName} language={catalog.language} criteria={step.criteria} metrics={catalog.metrics} />
+      <CompareTable stepTitle={step.title[lang]} options={all} implicitDefault={step.implicitDefault} optionName={optionName} language={catalog.language} criteria={step.criteria} metrics={catalog.metrics} />
+      {filterable && (
+        <OptionFilterBar options={all} shown={visible.length} filter={filter} onChange={(next) => setFilter({ place, filter: next, kept: chosen })} />
+      )}
       <div
         className={groups.length > 0 ? 'card-groups' : 'cards'}
         role={single ? 'radiogroup' : 'group'}

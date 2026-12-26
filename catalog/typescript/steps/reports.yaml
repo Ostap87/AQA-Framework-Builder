@@ -13,6 +13,8 @@ learn:
     звітів.
 select: multi
 required: false
+simple: true
+popularity: true
 defaults:
   - id: playwright-html-reporter
     title:

@@ -420,7 +420,7 @@ describe('undo of a share link and an import (plan z2a)', () => {
     seed(mine);
     const { user } = open(toShareHash(link));
     const nav = (name: RegExp) => within(screen.getByRole('navigation', { name: 'Wizard steps' })).getByRole('button', { name });
-    await user.click(within(screen.getByRole('navigation', { name: 'Wizard steps' })).getAllByRole('button')[0]!);
+    await user.click(within(screen.getByRole('navigation', { name: 'Wizard steps' })).getAllByRole('listitem')[0]!.querySelector('button')!);
     await user.click(screen.getByRole('button', { name: 'Use API only' }));
     await user.click(nav(/^Project/));
     await rename(user, 'Starter edited');

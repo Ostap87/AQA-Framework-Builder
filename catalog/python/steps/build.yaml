@@ -16,3 +16,4 @@ learn:
     її немає.
 select: single
 required: true
+simple: true
