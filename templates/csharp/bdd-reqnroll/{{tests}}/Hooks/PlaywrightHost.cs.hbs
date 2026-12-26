@@ -1,14 +1,21 @@
 {{#if cs.playwrightWeb}}
+{{#if cs.remotePlaywright}}
+using {{cs.name}}.Infra.Browsers;
+{{/if}}
 using Microsoft.Playwright;
 using Reqnroll;
 
 namespace {{cs.name}}.Hooks;
 
 /// <summary>
-/// One Playwright driver and one browser for the whole run, launched on first use; every web scenario gets its own
+/// One Playwright driver and one browser for the whole run, started on first use; every web scenario gets its own
 /// browser context of it{{#if has.playwrightApi}} and every API scenario its own request context{{/if}}. The [AfterTestRun] hook closes both after the
 /// last scenario. The BROWSER variable picks the browser: chromium, edge, firefox or webkit (default "{{cs.browsers.first.id}}");
 /// PW_CHANNEL=msedge or chrome runs chromium in the installed Microsoft Edge or Google Chrome, HEADED=1 shows the browser.
+{{#if cs.remotePlaywright}}
+/// The browser runs {{#if cs.cloudBrowsers}}in the cloud of CLOUD_BROWSER{{#if has.playwrightServer}}, else {{/if}}{{/if}}{{#if has.playwrightServer}}on the Playwright server of PW_TEST_CONNECT_WS_ENDPOINT{{/if}}, else on this machine;
+/// PW_CHANNEL and HEADED have no effect on a remote browser, and "edge" is chromium there.
+{{/if}}
 /// </summary>
 // A class, not a static class: Reqnroll's dependency injection plugin registers every binding class as a service.
 [Binding]
@@ -41,7 +48,7 @@ public sealed class PlaywrightHost
         await Gate.WaitAsync();
         try
         {
-            return browser ??= await LaunchAsync(driver);
+            return browser ??= await StartAsync(driver);
         }
         finally
         {
@@ -61,18 +68,33 @@ public sealed class PlaywrightHost
         playwright = null;
     }
 
-    private static Task<IBrowser> LaunchAsync(IPlaywright driver)
+    private static async Task<IBrowser> StartAsync(IPlaywright driver)
     {
-        var headless = Environment.GetEnvironmentVariable("HEADED") != "1";
-        var channel = Environment.GetEnvironmentVariable("PW_CHANNEL") is { Length: > 0 } installed ? installed : null;
-        return Browser switch
+        var type = Browser switch
         {
-            "chromium" => driver.Chromium.LaunchAsync(new() { Headless = headless, Channel = channel }),
-            "edge" => driver.Chromium.LaunchAsync(new() { Headless = headless, Channel = "msedge" }),
-            "firefox" => driver.Firefox.LaunchAsync(new() { Headless = headless }),
-            "webkit" => driver.Webkit.LaunchAsync(new() { Headless = headless }),
+            "chromium" or "edge" => driver.Chromium,
+            "firefox" => driver.Firefox,
+            "webkit" => driver.Webkit,
             _ => throw new InvalidOperationException($"BROWSER must be chromium, edge, firefox or webkit, not \"{Browser}\"."),
         };
+{{#if cs.cloudBrowsers}}
+        if (await CloudBrowser.ConnectOptionsAsync(type.Name) is { } cloud)
+        {
+            return await CloudBrowser.ConnectAsync(type, cloud.Endpoint, cloud.Options);
+        }
+{{/if}}
+{{#if has.playwrightServer}}
+        if (PlaywrightServer.FromEnvironment() is { } server)
+        {
+            return await type.ConnectAsync(server.Endpoint, server.Options);
+        }
+{{/if}}
+        var channel = Environment.GetEnvironmentVariable("PW_CHANNEL") is { Length: > 0 } installed ? installed : null;
+        return await type.LaunchAsync(new()
+        {
+            Headless = Environment.GetEnvironmentVariable("HEADED") != "1",
+            Channel = Browser switch { "edge" => "msedge", "chromium" => channel, _ => null },
+        });
     }
 }
 {{/if}}

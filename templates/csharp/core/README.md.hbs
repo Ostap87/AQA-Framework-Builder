@@ -287,6 +287,9 @@ renovate.json                   the Renovate configuration (one grouped pull req
   Features/                     the Gherkin scenarios (.feature)
   StepDefinitions/              the [Binding] classes of the steps
   Hooks/                        TestRunHooks (start and end of the run){{#if @root.has.web}}, the browser of a scenario{{/if}}{{#if @root.cs.reqnrollDi}}, Dependencies (the services of the steps){{/if}}
+{{#if @root.project.includeExamples}}
+  Tests/                        the test classes next to the scenarios
+{{/if}}
 {{else}}
 {{#if @root.cs.testRun}}
   Support/                      TestRunHooks (start and end of the run){{#if (eq role "web")}}, BaseTest{{#if (and @root.has.reportportal @root.cs.mstest)}}, ResultFiles (attachments){{/if}}{{/if}}{{#if (eq role "api")}}{{#if @root.has.playwrightApi}}, ApiBaseTest{{/if}}{{/if}}
@@ -306,7 +309,7 @@ renovate.json                   the Renovate configuration (one grouped pull req
   appsettings*.json             the settings per environment
   Config/                       TestSettings: the settings, loaded once
 {{#if cs.testRun}}
-  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.reqnroll}}{{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{#if (and has.reportportal cs.mstest)}}, ResultFiles (attachments){{/if}}{{/if}}{{/unless}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#unless cs.reqnroll}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{/unless}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.logging}}, logging{{/if}}{{#if has.msDi}}, Services (dependency injection){{/if}}
+  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.reqnroll}}{{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{/if}}{{/unless}}{{#if (and has.web has.reportportal cs.mstest)}}, ResultFiles (attachments){{/if}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#unless cs.reqnroll}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{/unless}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.logging}}, logging{{/if}}{{#if has.msDi}}, Services (dependency injection){{/if}}
 {{else}}
 {{#if (or has.logging has.polly has.msDi)}}
   Support/                      {{listOf has.polly "Eventually (waiting)" has.logging "logging" has.msDi "Services (dependency injection)"}}
@@ -365,6 +368,9 @@ renovate.json                   the Renovate configuration (one grouped pull req
   Features/                     the Gherkin scenarios (.feature)
   StepDefinitions/              the [Binding] classes of the steps
   Hooks/                        TestRunHooks (start and end of the run){{#if has.web}}, the browser of a scenario{{/if}}{{#if cs.reqnrollDi}}, Dependencies (the services of the steps){{/if}}
+{{#if project.includeExamples}}
+  Tests/                        the test classes next to the scenarios
+{{/if}}
 {{else if project.includeExamples}}
   Tests/                        the test classes
 {{/if}}
@@ -386,7 +392,7 @@ A new Playwright API test class derives from `ApiBaseTest`; other test classes n
 A new test class needs no base class.
 {{/if}}
 {{#if cs.reqnroll}}
-The features run in parallel, the scenarios of one feature one after another.
+The features and the test classes run in parallel, the scenarios of one feature and the tests of one class one after another.
 {{else if cs.nunit}}
 Every test class carries `{{cs.attrs.parallel}}`: test classes run in parallel, the tests of one class one
 after another.
@@ -404,11 +410,10 @@ another.
 At build time Reqnroll turns every scenario into a test of {{cs.runnerTitle}}: `dotnet test` runs them like other tests, and a
 tag is a test category (`@Smoke` makes `{{cs.attrs.smokeFilter}}` select the scenario). The Reqnroll extension of
 Visual Studio, Rider or VS Code finds the step of a line and the lines without a step.
-{{#if has.dataJson}}
-`Data/TestDataLoader` loads the JSON test data of `TestData/` for the steps you add; the data-driven test class of the
-classic approach is not generated (Gherkin's `Scenario Outline` with `Examples` covers that).
-{{/if}}
 {{#if project.includeExamples}}
+The features cover the settings{{#if has.web}}, the login page{{/if}}{{#if (or has.restsharp has.playwrightApi)}}, the users API{{/if}}; the checks of the other parts are test classes of
+{{cs.runnerTitle}} in `Tests/`, which the same `dotnet test` runs. A test class needs no base class{{#if has.web}}; a browser test is a
+scenario: `Hooks/BrowserHooks.cs` opens the browser for `@Web` scenarios only{{/if}}.
 {{#if has.restsharp}}
 {{#if has.playwrightApi}}
 With both API clients chosen, the steps of `Features/Users.feature` use RestSharp (`Api/UsersClient.cs`);
@@ -417,6 +422,9 @@ With both API clients chosen, the steps of `Features/Users.feature` use RestShar
 `Hooks/ApiSession.cs` starts that context for every `@Api` scenario and the steps use it.
 {{/if}}
 {{/if}}
+{{/if}}
+{{#if (and project.includeExamples (or has.axePlaywright has.axeSelenium has.visualComparator))}}
+There is no example scenario of the {{listOf (or has.axePlaywright has.axeSelenium) "accessibility scan (`AccessibilityChecker`)" has.visualComparator "visual comparison (`VisualComparator`)"}}: call it in a step with the page of `BrowserSession`.
 {{/if}}
 {{#if cs.mobile}}
 The mobile tests are not generated as scenarios: `Mobile/` holds the Appium session and the screen objects for the
@@ -428,7 +436,7 @@ steps you add.
 ## Mobile tests
 
 `Mobile/MobileDriverFactory.cs` starts an Appium session from environment variables only, so no device or cloud key
-lands in the repository:
+lands in the repository{{#if has.dotnetenv}} (the git-ignored `.env` works too){{/if}}:
 
 | Variable | What it sets |
 | --- | --- |
@@ -451,6 +459,12 @@ lands in the repository:
 {{/if}}
 
 {{#if cs.mobileCloud}}
+{{#if cs.cloudBrowsers}}
+`MOBILE_CLOUD` and `CLOUD_BROWSER` (see "Remote and cloud browsers") are separate switches: the browsers can run on this
+machine and the devices in a cloud.{{#if (or (and has.browserstack has.browserstackWeb) (and has.sauceLabs has.sauceLabsWeb))}} Both read the same account variables.{{/if}}{{#if (and has.sauceLabs has.sauceLabsWeb)}} `SAUCE_REGION` sets the data centre of the browsers
+only; the one of the devices is part of `APPIUM_URL`.{{/if}}
+
+{{/if}}
 The cloud credentials go in the variables above, never in `APPIUM_URL`. With `MOBILE_CLOUD` set, `MobileDriverFactory`
 guarantees this much:
 
@@ -652,7 +666,7 @@ the {{#if cs.nunit}}run fails at start{{else}}logger prints an error and sends n
 the package ([agent-net-nunit#100](https://github.com/reportportal/agent-net-nunit/issues/100)).{{else}} `.runsettings` adds the
 logger to every `dotnet test`.{{/if}}{{#if cs.nunit}} If the server does not answer, the tests still run and the console shows no
 warning, so check the first launch on the server.{{/if}}{{#if (and cs.mstest has.web)}} On Linux and macOS the logger stops at a file of `TestContext.AddResultFile` and never
-finishes the launch: attach files with `ResultFiles.Add` (`Support/ResultFiles.cs`), as `BaseTest` does. There the
+finishes the launch: attach files with `ResultFiles.Add` (`Support/ResultFiles.cs`), as {{#if cs.reqnroll}}`Hooks/BrowserHooks.cs`{{else}}`BaseTest`{{/if}} does. There the
 launch gets the path of a file, and the file stays in the build output (and in the reports CI keeps).{{else if cs.mstest}} On Linux and macOS the logger stops at a file of `TestContext.AddResultFile` and never
 finishes the launch: do not attach files that way there while `RP_ENABLED=true`.{{/if}}{{#if has.githubActions}}
 The GitHub Actions workflow sets `RP_ENABLED=true` on the nightly and manual runs once the RP_API_KEY secret exists
@@ -1282,8 +1296,9 @@ federation (an AWS IAM role, an Azure workload identity) to stored keys.
 
 {{#if cs.playwrightWeb}}
 The web tests{{#if cs.cloudBrowsers}} start their browsers in the cloud of `CLOUD_BROWSER`{{#if has.playwrightServer}}, else{{/if}}{{/if}}{{#if has.playwrightServer}} connect them to the
-Playwright server of `PW_TEST_CONNECT_WS_ENDPOINT`{{/if}}; when it is empty they launch on this machine (`BaseTest` overrides
-`ConnectOptionsAsync` of Playwright's test base).
+Playwright server of `PW_TEST_CONNECT_WS_ENDPOINT`{{/if}}; when it is empty they launch on this machine {{#if cs.reqnroll}}(`Hooks/PlaywrightHost.cs`,
+one browser for the run).{{else}}(`BaseTest` overrides
+`ConnectOptionsAsync` of Playwright's test base).{{/if}}
 {{else}}
 The WebDriver tests start their browser in the cloud of `CLOUD_BROWSER`{{#if has.seleniumGrid}}, else on the Selenium Grid of `BROWSER_REMOTE_URL`{{/if}}; when it is
 empty they launch it on this machine (`DriverFactory`).

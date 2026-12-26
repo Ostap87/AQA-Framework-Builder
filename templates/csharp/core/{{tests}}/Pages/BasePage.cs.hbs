@@ -5,7 +5,7 @@ namespace {{cs.name}}.Pages;
 
 /// <summary>
 /// What every page object shares (Base Page): the Playwright page and opening the page by its URL relative to the base
-/// URL of the browser context (Support/BaseTest.cs).
+/// URL of the browser context ({{#if cs.reqnroll}}Hooks/BrowserSession.cs{{else}}Support/BaseTest.cs{{/if}}).
 /// </summary>
 public abstract class BasePage(IPage page)
 {

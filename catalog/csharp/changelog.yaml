@@ -4,6 +4,59 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.9
+    date: 2026-12-26
+    source: plan 10g
+    summary:
+      en: Atata page objects on Selenium WebDriver, BDD with Reqnroll on every runner, and mobile tests with Appium on Android and iOS, on your own Appium server or on BrowserStack and Sauce Labs devices (plan 10g).
+      uk: Сторінки Atata поверх Selenium WebDriver, BDD з Reqnroll на кожному раннері та мобільні тести з Appium на Android і iOS — на власному сервері Appium або на пристроях BrowserStack і Sauce Labs (план 10g).
+    notes:
+      - en: With Reqnroll the scenarios replace the web tests, the configuration tests and the users API tests; the other test classes (databases, protocols, infrastructure, utilities, test data) stay next to them. The scenarios open the browser in the cloud of CLOUD_BROWSER or on the Playwright server, like the classic tests. Retries, Allure and the Playwright WebSocket example cannot be chosen with Reqnroll; the option texts say why.
+        uk: З Reqnroll сценарії замінюють вебтести, тести конфігурації та тести API користувачів; решта тестових класів (бази даних, протоколи, інфраструктура, утиліти, тестові дані) лишається поруч. Сценарії відкривають браузер у хмарі CLOUD_BROWSER або на сервері Playwright, як і класичні тести. Повтори, Allure і приклад Playwright WebSocket не можна обрати разом із Reqnroll; причину вказано в текстах опцій.
+      - en: "A cloud provider has one account for its browsers and its devices: the same BROWSERSTACK_* or SAUCE_* variables. MOBILE_CLOUD chooses the devices, CLOUD_BROWSER the browsers. The device tests were checked without a real cloud session."
+        uk: "Хмарний постачальник має один обліковий запис для браузерів і пристроїв: ті самі змінні BROWSERSTACK_* або SAUCE_*. MOBILE_CLOUD обирає пристрої, CLOUD_BROWSER — браузери. Тести на пристроях перевірено без реального сеансу в хмарі."
+      - en: "More type names are reserved in every C# project: an artifact id such as login, session, button, link, command or binding now gets the suffix Framework."
+        uk: "У кожному C#-проєкті зарезервовано більше імен типів: artifact id на зразок login, session, button, link, command чи binding тепер отримує суфікс Framework."
+    changes:
+      steps:
+        added: [ mobile ]
+      options:
+        added:
+          - id: appium-android
+            name: Appium — Android (UiAutomator2)
+            step: mobile
+            status: active
+            versions: [ 9.1.0 ]
+          - id: appium-ios
+            name: Appium — iOS (XCUITest)
+            step: mobile
+            status: active
+            versions: [ 9.1.0 ]
+          - id: atata
+            name: Atata
+            step: web
+            status: active
+            versions: [ 4.1.0 ]
+          - id: browserstack
+            name: BrowserStack App Automate
+            step: mobile
+            status: active
+            versions: [ n/a ]
+          - id: reqnroll
+            name: Reqnroll (BDD)
+            step: approach
+            status: active
+            versions: [ 3.3.4 ]
+          - id: reqnroll-di
+            name: Reqnroll with Microsoft.Extensions.DependencyInjection
+            step: config
+            status: active
+            versions: [ 3.3.4 ]
+          - id: sauce-labs
+            name: Sauce Labs Real Device Cloud
+            step: mobile
+            status: active
+            versions: [ n/a ]
   - catalogVersion: 2026.12.8
     date: 2026-12-26
     source: plan 10d

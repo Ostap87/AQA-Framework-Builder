@@ -70,6 +70,9 @@
 {{#if cs.reqnroll}}
 - `{{cs.testsDir}}/Features/`: сценарії мовою Gherkin (файли `.feature`); `StepDefinitions/`: методи C# за їхніми
   кроками; `Hooks/`: те, що виконується навколо прогону й кожного сценарію (браузер, API-клієнт).
+{{#if project.includeExamples}}
+- `{{cs.testsDir}}/Tests/`: тестові класи {{cs.runnerTitle}} для частин без сценаріїв (тестові дані, помічники).
+{{/if}}
 {{else if cs.multi}}
 - `Tests/` кожного тестового проєкту: тестові класи.
 {{else}}

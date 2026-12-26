@@ -12,6 +12,24 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.9 - 2026-12-26
+
+Atata page objects on Selenium WebDriver, BDD with Reqnroll on every runner, and mobile tests with Appium on Android and iOS, on your own Appium server or on BrowserStack and Sauce Labs devices (plan 10g). _(plan 10g)_
+
+- With Reqnroll the scenarios replace the web tests, the configuration tests and the users API tests; the other test classes (databases, protocols, infrastructure, utilities, test data) stay next to them. The scenarios open the browser in the cloud of CLOUD_BROWSER or on the Playwright server, like the classic tests. Retries, Allure and the Playwright WebSocket example cannot be chosen with Reqnroll; the option texts say why.
+- A cloud provider has one account for its browsers and its devices: the same BROWSERSTACK_* or SAUCE_* variables. MOBILE_CLOUD chooses the devices, CLOUD_BROWSER the browsers. The device tests were checked without a real cloud session.
+
+### Added
+
+- Wizard step `mobile`.
+- **Appium — Android (UiAutomator2)** (`appium-android`), step `mobile`: 9.1.0.
+- **Appium — iOS (XCUITest)** (`appium-ios`), step `mobile`: 9.1.0.
+- **Atata** (`atata`), step `web`: 4.1.0.
+- **BrowserStack App Automate** (`browserstack`), step `mobile`: n/a.
+- **Reqnroll (BDD)** (`reqnroll`), step `approach`: 3.3.4.
+- **Reqnroll with Microsoft.Extensions.DependencyInjection** (`reqnroll-di`), step `config`: 3.3.4.
+- **Sauce Labs Real Device Cloud** (`sauce-labs`), step `mobile`: n/a.
+
 ## 2026.12.8 - 2026-12-26
 
 Databases: ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL, MySQL, MariaDB, SQL Server and Oracle, MongoDB, Redis (Valkey), migrations with DbUp or FluentMigrator, and throwaway servers with Testcontainers, for every runner and both layouts (plan 10d). _(plan 10d)_

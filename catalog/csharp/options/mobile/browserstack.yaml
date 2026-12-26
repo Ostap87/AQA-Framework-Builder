@@ -22,7 +22,8 @@ details:
     key only over https to hub-cloud.browserstack.com or hub.browserstack.com, does not follow redirects and rejects
     credentials in the URL. With MOBILE_CLOUD_STATUS=1
     the device test reports passed or failed (setSessionStatus). Commercial service with a free trial. When
-    not: you run devices yourself, or your company already uses another device cloud.
+    not: you run devices yourself, or your company already uses another device cloud. Browsers on BrowserStack are
+    another option, BrowserStack Automate in the Infrastructure step, with the same account variables.
   uk: >-
     Чому обирають: реальні пристрої Android та iOS без власної лабораторії, а сесія — звичайна сесія Appium, тож
     згенеровані capabilities лише додають блок постачальника (розширена W3C capability bstack:options з userName і
@@ -33,7 +34,8 @@ details:
     https на hub-cloud.browserstack.com або hub.browserstack.com, не виконує переспрямувань і відхиляє облікові
     дані в URL. З MOBILE_CLOUD_STATUS=1 тест на пристрої
     повідомляє результат (setSessionStatus). Комерційний сервіс із пробним періодом. Коли не
-    підходить: ви тримаєте пристрої самі або компанія вже користується іншою хмарою пристроїв.
+    підходить: ви тримаєте пристрої самі або компанія вже користується іншою хмарою пристроїв. Браузери в BrowserStack —
+    окрема опція BrowserStack Automate на кроці «Інфраструктура», з тими самими змінними облікового запису.
 status: active
 pricing:
   model: paid

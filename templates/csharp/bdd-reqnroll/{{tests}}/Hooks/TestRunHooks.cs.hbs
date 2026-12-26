@@ -1,19 +1,41 @@
-{{#if cs.testRun}}
+{{#if (or cs.testRun (and cs.mstest has.testcontainers))}}
 using Reqnroll;
 
 namespace {{cs.name}}.Hooks;
 
-/// <summary>Starts the run (TestRun) before the first scenario{{#if (or has.restsharp cs.demoSut)}} and stops it after the last{{/if}}.</summary>
+{{#if cs.testRun}}
+/// <summary>
+/// Starts the run (TestRun) before the first scenario and the first test class{{#if (or has.restsharp cs.demoSut)}} and stops it after the last{{/if}}.
+{{#if (and cs.mstest has.testcontainers)}}
+/// Afterwards it removes the database containers of the tests (MSTest allows one [AssemblyCleanup] per project, and
+/// Reqnroll has it).
+{{/if}}
+/// </summary>
+{{else}}
+/// <summary>
+/// Removes the database containers of the tests after the last one (MSTest allows one [AssemblyCleanup] per project, and
+/// Reqnroll has it).
+/// </summary>
+{{/if}}
 // A class, not a static class: Reqnroll's dependency injection plugin registers every binding class as a service.
 [Binding]
 public sealed class TestRunHooks
 {
+{{#if cs.testRun}}
     [BeforeTestRun]
     public static void Start() => TestRun.Start();
 {{#if (or has.restsharp cs.demoSut)}}
 
     [AfterTestRun]
     public static void Stop() => TestRun.Stop();
+{{/if}}
+{{/if}}
+{{#if (and cs.mstest has.testcontainers)}}
+{{#if cs.testRun}}
+
+{{/if}}
+    [AfterTestRun]
+    public static Task RemoveContainersAsync() => global::{{cs.name}}.Db.DbContainers.DisposeAllAsync();
 {{/if}}
 }
 {{/if}}

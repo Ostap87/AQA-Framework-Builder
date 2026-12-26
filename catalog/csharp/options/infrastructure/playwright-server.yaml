@@ -17,7 +17,7 @@ details:
     and agent are the same, and the agents need no browsers. What is generated: Infra/Browsers/PlaywrightServer.cs
     (PW_TEST_CONNECT_WS_ENDPOINT: wss://, or ws:// only to this machine or a compose service; the local network of the
     test machine is exposed to the remote browser for a server on this machine), the ConnectOptionsAsync override of
-    Support/BaseTest.cs, Tests/Infra/PlaywrightServerTests.cs (unit tests of the endpoint rules; the Docker test:
+    Support/BaseTest.cs (with Reqnroll, Hooks/PlaywrightHost.cs), Tests/Infra/PlaywrightServerTests.cs (unit tests of the endpoint rules; the Docker test:
     mcr.microsoft.com/playwright with the server of the project's Playwright version, bound to 127.0.0.1, opens the demo
     login page; skipped without Docker locally, failing with REQUIRE_DOCKER=1 or on CI), with the Docker or Podman
     option a playwright service of compose.yaml, and a README section. The server and the client must have the same
@@ -27,7 +27,7 @@ details:
     агентах однакові, а агентам не потрібні браузери. Що генерується: Infra/Browsers/PlaywrightServer.cs
     (PW_TEST_CONNECT_WS_ENDPOINT: wss:// або ws:// лише до цієї машини чи сервісу compose; для сервера на цій машині
     локальна мережа тестової машини відкривається віддаленому браузеру), перевизначення ConnectOptionsAsync у
-    Support/BaseTest.cs, Tests/Infra/PlaywrightServerTests.cs (модульні тести правил endpoint; Docker-тест:
+    Support/BaseTest.cs (з Reqnroll — Hooks/PlaywrightHost.cs), Tests/Infra/PlaywrightServerTests.cs (модульні тести правил endpoint; Docker-тест:
     mcr.microsoft.com/playwright із сервером версії Playwright проєкту, прив’язаний до 127.0.0.1, відкриває
     демонстраційну сторінку входу; без Docker локально пропускається, з REQUIRE_DOCKER=1 або на CI падає), з опцією
     Docker чи Podman — сервіс playwright у compose.yaml, і розділ README. Сервер і клієнт мають мати однакову версію

@@ -39,15 +39,34 @@ services:
       - CLOUD_BROWSER
       - CLOUD_BUILD
 {{/if}}
-{{#if has.browserstackWeb}}
+{{#if cs.mobile}}
+      # localhost is this container here: name the host of the Appium server (host.docker.internal with Docker Desktop).
+      - APPIUM_URL
+{{#unless cs.reqnroll}}
+      - RUN_MOBILE
+{{/unless}}
+      - MOBILE_PLATFORM
+      - MOBILE_APP
+      - MOBILE_DEVICE_NAME
+      - MOBILE_PLATFORM_VERSION
+{{#if cs.mobileCloud}}
+      - MOBILE_CLOUD
+      - MOBILE_CLOUD_STATUS
+{{/if}}
+{{/if}}
+{{#if (or has.browserstackWeb has.browserstack)}}
       - BROWSERSTACK_USERNAME
       - BROWSERSTACK_ACCESS_KEY
+{{/if}}
+{{#if has.browserstackWeb}}
       - BROWSERSTACK_BROWSER
       - BROWSERSTACK_LOCAL
 {{/if}}
-{{#if has.sauceLabsWeb}}
+{{#if (or has.sauceLabsWeb has.sauceLabs)}}
       - SAUCE_USERNAME
       - SAUCE_ACCESS_KEY
+{{/if}}
+{{#if has.sauceLabsWeb}}
       - SAUCE_REGION
       - SAUCE_TUNNEL_NAME
 {{/if}}

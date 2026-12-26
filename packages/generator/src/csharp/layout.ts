@@ -12,7 +12,7 @@
  *   `tests/<Name>.Api.Tests/` (API tests, with an API client, the service-level protocol tests, with a protocol that is
  *   not a browser one, and the database tests, with a database: R-C251) and `tests/<Name>.Mobile.Tests/` (the mobile
  *   tests, with the mobile step; plan 10g), or one `tests/<Name>.Tests/` without any of them. With Reqnroll the features,
- *   step definitions and hooks are one `tests/<Name>.Tests/` (plan 10g). Each test project references the framework. The
+ *   step definitions, hooks and the remaining test classes are one `tests/<Name>.Tests/` (plan 10g). Each test project references the framework. The
  *   templates still write every file under `{{tests}}`; {@link csRouteOf} moves it to its project.
  */
 import type { ResolvedProject } from '@fb/engine';
@@ -258,8 +258,13 @@ export function csRouteOf(layout: CsLayout, rel: string): string[] {
 const REQNROLL_TESTS = /^(Features|StepDefinitions|Hooks)\/|^reqnroll\.json$/;
 
 /**
- * The files of the test project templates that Reqnroll replaces (plan 10g): the test classes (its features and step
- * definitions instead), their base classes and the hooks around the run (its `[BeforeTestRun]` hooks instead).
+ * The files of the test project templates that Reqnroll replaces (plan 10g, R-C209): the hooks around the run (its
+ * `[BeforeTestRun]` hooks instead), the base classes of the browser and Playwright API tests (its scenario hooks instead)
+ * with every test class that derives from them, the classes whose checks its features make (the settings and the users
+ * API) and the mobile tests. The other test classes (databases, protocols, infrastructure, utilities, ...) stay: the
+ * runner runs them next to the scenarios.
  */
-export const csReqnrollReplaces = (rel: string): boolean =>
-  rel.startsWith('Tests/') || ['Support/BaseTest.cs', 'Support/ApiBaseTest.cs', 'Support/TestRunHooks.cs'].includes(rel);
+const REQNROLL_REPLACES =
+  /^(Tests\/(Web|E2e|Mobile)\/.+|Tests\/ConfigTests\.cs|Tests\/Api\/(Playwright)?UsersApiTests\.cs|Tests\/Nonfunctional\/(Accessibility|Visual)Tests\.cs|Support\/(BaseTest|ApiBaseTest|TestRunHooks)\.cs)$/;
+
+export const csReqnrollReplaces = (rel: string): boolean => REQNROLL_REPLACES.test(rel);

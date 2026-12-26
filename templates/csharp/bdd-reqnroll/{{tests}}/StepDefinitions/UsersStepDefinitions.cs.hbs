@@ -1,4 +1,4 @@
-{{#if (and has.api project.includeExamples)}}
+{{#if (and (or has.restsharp has.playwrightApi) project.includeExamples)}}
 using {{cs.name}}.Api;
 using {{cs.name}}.Data;
 {{#unless has.restsharp}}

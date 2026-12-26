@@ -16,7 +16,7 @@ details:
     read and review them next to the code; Reqnroll continues SpecFlow (ended in 2024) under the BSD-3-Clause licence
     and runs the scenarios as tests of the chosen runner (Reqnroll.NUnit, Reqnroll.xunit.v3 or Reqnroll.MSTest), so
     the filters, run settings and CI commands stay the same. What is generated: reqnroll.json, Features/*.feature
-    (configuration; login with web tests; users with API tests; tags @Smoke, @Web and @Api become the categories of
+    (configuration; login with web tests; users with RestSharp or the Playwright request API; tags @Smoke, @Web and @Api become the categories of
     the runner), StepDefinitions/*.cs that call the same pages, steps and API clients as classic tests,
     Hooks/TestRunHooks.cs ([BeforeTestRun] starts the run) and, with web tests, Hooks/BrowserSession.cs and
     Hooks/BrowserHooks.cs (a new browser per @Web scenario, a screenshot and the page source or a Playwright trace
@@ -24,22 +24,24 @@ details:
     an HTML report of the scenarios and the Cucumber Messages (ndjson) when turned on (REQNROLL_FORMATTERS_HTML=true and
     REQNROLL_FORMATTERS_MESSAGE=true, or the formatters section of reqnroll.json; see the README). With Playwright the hooks
     start the browser themselves: the BROWSER variable picks it (dotnet test -- Playwright.BrowserName does not apply).
-    No test classes, end-to-end example or mobile tests are generated. When not: nobody outside the developers reads
+    The test classes of the other parts (test data, databases, protocols, infrastructure, utilities) stay next to the
+    scenarios; the browser, users API and mobile test classes and the end-to-end example are not generated. When not: nobody outside the developers reads
     the scenarios — classic tests are simpler; you need the Allure report or test retries, which this catalog offers with classic tests only.
   uk: >-
     Чому обирають: сценарії пишуться звичайною мовою (Given / When / Then), тож аналітики, product owner-и й
     тестувальники читають і рев'юють їх поруч із кодом; Reqnroll продовжує SpecFlow (завершений у 2024 році) під
     ліцензією BSD-3-Clause і запускає сценарії як тести обраного раннера (Reqnroll.NUnit, Reqnroll.xunit.v3 або
     Reqnroll.MSTest), тож фільтри, run settings і команди CI лишаються тими самими. Що генерується: reqnroll.json,
-    Features/*.feature (конфігурація; вхід — з вебтестами; користувачі — з API-тестами; теги @Smoke, @Web і @Api стають
+    Features/*.feature (конфігурація; вхід — з вебтестами; користувачі — з RestSharp або request API Playwright; теги @Smoke, @Web і @Api стають
     категоріями раннера), StepDefinitions/*.cs, які викликають ті самі сторінки, кроки й API-клієнти, що й класичні
     тести, Hooks/TestRunHooks.cs ([BeforeTestRun] запускає прогін) і, з вебтестами, Hooks/BrowserSession.cs та
     Hooks/BrowserHooks.cs (новий браузер на кожен сценарій @Web, знімок екрана й код сторінки або трейс Playwright,
     коли він падає). Код за фічами генерується під час збирання в obj/. Власні форматери Reqnroll пишуть HTML-звіт
     сценаріїв і Cucumber Messages (ndjson), коли їх увімкнено (REQNROLL_FORMATTERS_HTML=true і
     REQNROLL_FORMATTERS_MESSAGE=true або секція formatters у reqnroll.json; див. README). З Playwright хуки запускають браузер самі:
-    його обирає змінна BROWSER (dotnet test -- Playwright.BrowserName не діє). Тестові класи, наскрізний приклад і
-    мобільні тести не генеруються. Коли не підходить: сценарії не читає ніхто, крім розробників, — класичні тести
+    його обирає змінна BROWSER (dotnet test -- Playwright.BrowserName не діє). Тестові класи інших частин (тестові дані,
+    бази даних, протоколи, інфраструктура, утиліти) лишаються поруч зі сценаріями; тестові класи браузера, API користувачів
+    і мобільні та наскрізний приклад не генеруються. Коли не підходить: сценарії не читає ніхто, крім розробників, — класичні тести
     простіші; потрібен звіт Allure або повтори тестів, які цей каталог пропонує лише з класичними тестами.
 textsWith:
   xunit-v3:

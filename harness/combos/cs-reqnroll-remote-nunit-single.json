@@ -1,0 +1,103 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Reqnroll Remote Nunit Single",
+    "artifactId": "cs-reqnroll-remote-nunit-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csreqnrollremotenunitsingle",
+    "version": "0.1.0",
+    "description": "Reqnroll on NUnit with Playwright on a Playwright server or in a browser cloud, Android on BrowserStack, the PostgreSQL container and helper tests next to the scenarios, all analyzers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "reqnroll"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [
+      "websocket"
+    ],
+    "hardware": [],
+    "assertions": [],
+    "data": [
+      "data-json",
+      "data-csv"
+    ],
+    "db": [
+      "ado-net",
+      "postgresql",
+      "testcontainers"
+    ],
+    "config": [
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "utilities": [
+      "jwt"
+    ],
+    "reports": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "visual-comparator"
+    ],
+    "tms": [],
+    "patterns": [
+      "agents-md"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "stylecop",
+      "roslynator",
+      "net-analyzers"
+    ],
+    "infrastructure": [
+      "docker",
+      "playwright-server",
+      "browserstack-web",
+      "sauce-labs-web",
+      "testmu-ai-web"
+    ],
+    "learning": [
+      "tutorial-uk"
+    ],
+    "mobile": [
+      "appium-android",
+      "browserstack"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 7,
+    "smokeTestsMax": 7,
+    "fullTestsMin": 46,
+    "fullTestsMax": 46,
+    "fullRunExceedsSmoke": true,
+    "container": true,
+    "docker": true,
+    "dockerTests": 5
+  }
+}

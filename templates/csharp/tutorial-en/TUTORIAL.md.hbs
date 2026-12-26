@@ -70,6 +70,9 @@ browser test also keeps a screenshot and the page source (see "Reports"){{/if}}.
 {{#if cs.reqnroll}}
 - `{{cs.testsDir}}/Features/`: the scenarios in Gherkin (`.feature` files); `StepDefinitions/`: the C# methods behind their
   steps; `Hooks/`: what runs around the run and every scenario (the browser, the API client).
+{{#if project.includeExamples}}
+- `{{cs.testsDir}}/Tests/`: the {{cs.runnerTitle}} test classes of the parts without a scenario (test data, helpers).
+{{/if}}
 {{else if cs.multi}}
 - `Tests/` of every test project: the test classes.
 {{else}}

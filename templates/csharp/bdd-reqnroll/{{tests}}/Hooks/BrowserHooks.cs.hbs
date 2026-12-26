@@ -1,4 +1,7 @@
 {{#if has.web}}
+{{#if (and cs.mstest has.reportportal)}}
+using {{cs.name}}.Support;
+{{/if}}
 using Reqnroll;
 
 namespace {{cs.name}}.Hooks;
@@ -29,6 +32,8 @@ public sealed class BrowserHooks(BrowserSession browser, FeatureContext feature,
                 var (title, mediaType) = Kind(file);
                 Xunit.TestContext.Current.AddAttachment(title, await File.ReadAllBytesAsync(file), true, mediaType);
                 output.WriteLine($"-> Attachment '{file}' added to the test result as {title}.");
+{{else if (and cs.mstest has.reportportal)}}
+                ResultFiles.Add(output, file);
 {{else}}
                 output.AddAttachment(file);
 {{/if}}

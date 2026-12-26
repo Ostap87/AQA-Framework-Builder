@@ -16,7 +16,8 @@ details:
     Why chosen: many desktop browser and OS versions without a browser lab, through the plain WebDriver protocol or
     Playwright's connect, so the generated code only adds the vendor's endpoint and capabilities. What is generated:
     Infra/Browsers/CloudBrowser.cs (CLOUD_BROWSER picks the farm; CLOUD_BUILD names the build, default the artifact id;
-    with Playwright the ConnectOptionsAsync override of Support/BaseTest.cs, with Selenium DriverFactory.Create),
+    with Playwright the ConnectOptionsAsync override of Support/BaseTest.cs or, with
+    Reqnroll, Hooks/PlaywrightHost.cs, with Selenium DriverFactory.Create),
     Infra/Browsers/SauceLabs.cs (the regions us-west-1, us-east-4 and eu-central-1; a Playwright session through POST
     /wd/hub/session and its redirects on the same origin, with a 3-minute limit, or sauce:options with
     SAUCE_TUNNEL_NAME), Tests/Infra/SauceLabsTests.cs (unit tests against an in-process stub of the API, no network) and
@@ -24,11 +25,13 @@ details:
     because the cloud run is chosen on purpose). The pages must be reachable from the farm: a public base URL or the
     vendor's tunnel. saucectl and the Sauce Connect tunnel are not generated. Commercial service with a free trial. When
     not: you run the browsers yourself (a Playwright server or a Selenium Grid), or your company uses another farm.
+    Mobile devices are another option, Sauce Labs Real Device Cloud in the Mobile step, with the same account variables.
   uk: >-
     Чому обирають: багато версій настільних браузерів і ОС без власної лабораторії через звичайний протокол WebDriver
     або connect від Playwright, тож згенерований код лише додає endpoint і capabilities постачальника. Що генерується:
     Infra/Browsers/CloudBrowser.cs (CLOUD_BROWSER обирає ферму; CLOUD_BUILD називає збірку, за замовчуванням — artifact
-    id; з Playwright — перевизначення ConnectOptionsAsync у Support/BaseTest.cs, із Selenium — DriverFactory.Create),
+    id; з Playwright — перевизначення ConnectOptionsAsync у Support/BaseTest.cs або, з Reqnroll,
+    Hooks/PlaywrightHost.cs, із Selenium — DriverFactory.Create),
     Infra/Browsers/SauceLabs.cs (регіони us-west-1, us-east-4 і eu-central-1; сесія Playwright через POST
     /wd/hub/session і його перенаправлення в межах того самого origin з лімітом 3 хвилини, або sauce:options з
     SAUCE_TUNNEL_NAME), Tests/Infra/SauceLabsTests.cs (модульні тести із заглушкою API в тому ж процесі, без мережі) і
@@ -37,6 +40,7 @@ details:
     постачальника. saucectl і тунель Sauce Connect не генеруються. Комерційний сервіс із пробним періодом. Коли не
     підходить: ви запускаєте браузери самі (сервер Playwright або Selenium Grid), або компанія користується іншою
     фермою.
+    Мобільні пристрої — окрема опція Sauce Labs Real Device Cloud на кроці «Мобільні застосунки», з тими самими змінними облікового запису.
 status: active
 pricing:
   model: paid

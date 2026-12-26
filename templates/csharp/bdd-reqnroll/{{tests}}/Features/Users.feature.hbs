@@ -1,4 +1,4 @@
-{{#if (and has.api project.includeExamples)}}
+{{#if (and (or has.restsharp has.playwrightApi) project.includeExamples)}}
 @Api
 Feature: Users API
   The users endpoints of the demo application, without a browser.

@@ -3,12 +3,15 @@ using System.Text;
 using System.Text.Json;
 {{/if}}
 using System.Text.RegularExpressions;
+{{#if has.dotnetenv}}
+using {{cs.name}}.Config;
+{{/if}}
 
 namespace {{cs.name}}.Mobile;
 
 /// <summary>
 /// The settings of an Appium session, read from environment variables only (never from the settings files, so that no
-/// device cloud key lands in the repository).
+/// device cloud key lands in the repository){{#if has.dotnetenv}}. The .env file is loaded into the environment first (TestSettings){{/if}}.
 /// </summary>
 /// <param name="Platform">{{#if has.appiumAndroid}}android{{#if has.appiumIos}} or ios{{/if}}{{else}}ios{{/if}} (MOBILE_PLATFORM, default "{{#if has.appiumAndroid}}android{{else}}ios{{/if}}"); only the selected platforms are supported.</param>
 /// <param name="AppiumUrl">The Appium server or device cloud hub (APPIUM_URL); empty: no device is available.</param>
@@ -41,11 +44,11 @@ public sealed partial record MobileConfig(
     /// Whether the device tests may start a session (RUN_MOBILE=1): a set APPIUM_URL alone never makes a plain
     /// dotnet test open a device or a paid device cloud session.
     /// </summary>
-    public static bool DeviceTestsEnabled => Environment.GetEnvironmentVariable("RUN_MOBILE")?.Trim() == "1";
+    public static bool DeviceTestsEnabled => Variable("RUN_MOBILE") == "1";
 {{#if cs.mobileCloud}}
 
     /// <summary>Whether the device tests report their result to the device cloud (MOBILE_CLOUD_STATUS=1).</summary>
-    public static bool CloudStatusEnabled => Environment.GetEnvironmentVariable("MOBILE_CLOUD_STATUS")?.Trim() == "1";
+    public static bool CloudStatusEnabled => Variable("MOBILE_CLOUD_STATUS") == "1";
 {{/if}}
 
     /// <summary>
@@ -149,6 +152,14 @@ public sealed partial record MobileConfig(
 {{/if}}
     }
 
+{{#if has.dotnetenv}}
+    private static string Variable(string name, string fallback = "")
+    {
+        _ = TestSettings.Current;
+        return Environment.GetEnvironmentVariable(name) is { } value && !string.IsNullOrWhiteSpace(value) ? value.Trim() : fallback;
+    }
+{{else}}
     private static string Variable(string name, string fallback = "") =>
         Environment.GetEnvironmentVariable(name) is { } value && !string.IsNullOrWhiteSpace(value) ? value.Trim() : fallback;
+{{/if}}
 }

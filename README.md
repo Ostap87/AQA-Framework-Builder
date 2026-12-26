@@ -250,7 +250,8 @@ npm run fb -- generate --language csharp --selection my-selection.json --out out
 **What a C# project contains.** The generated project needs the .NET 10 SDK, or the .NET 11 SDK with the option `dotnet-11` (`global.json` pins the
 10.0.100 or 11.0.100 feature band with `rollForward: latestFeature`) and PowerShell 7 (`pwsh`) for Playwright's `playwright.ps1`. It is one solution
 (`<Name>.slnx`) with one test project `tests/<Name>.Tests`, or, with the `multi` structure, the library `src/<Name>.Framework`
-and the test projects `tests/<Name>.Web.Tests` and `tests/<Name>.Api.Tests` (`<Name>`, also the root
+and the test projects `tests/<Name>.Web.Tests`, `tests/<Name>.Api.Tests` and `tests/<Name>.Mobile.Tests` (with Reqnroll one
+`tests/<Name>.Tests`; `<Name>`, also the root
 namespace, is the PascalCase of the artifact id, and an id that would shadow a type or namespace the code uses, such
 as `task`, `path` or `serilog`, gets the suffix `Framework`: `TaskFramework`); every NuGet version is
 pinned once in `Directory.Packages.props` (Central Package Management), the shared build settings are in
@@ -271,7 +272,9 @@ Testcontainers); 10e adds CSV, YAML and Excel test data, AutoFixture, dependency
 Snapshooter, Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps and
 Azure Test Plans); 10f adds utilities (cloud storage SDKs, mail, SSH, PDF, HTML, JWT, mapping, test doubles), hardware
 clients with simulators, non-functional checks (axe-core, k6, OWASP ZAP, Toxiproxy, visual comparison, NuGet audit),
-StyleCop, Roslynator, .NET analyzers, Renovate, SonarQube, Object Mother and Loadable Component; only packages that pass
+StyleCop, Roslynator, .NET analyzers, Renovate, SonarQube, Object Mother and Loadable Component; 10g adds Atata, BDD with
+Reqnroll (scenarios next to the test classes that need no scenario, on every runner) and mobile tests with Appium on Android
+and iOS, on your own server or on BrowserStack or Sauce Labs devices; only packages that pass
 the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
 are offered, and the harness audits the licence of every resolved package. `fb freshness`, `fb metrics`, `fb status`
 and `fb upgrade` do not support C# yet (plan 10i adds NuGet).

@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Instructions for AI coding agents working on **{{project.name}}**, a test automation framework on .NET {{runtimeVersion}} (C#) and
-{{cs.runnerTitle}}{{#if cs.playwrightWeb}} with Playwright for .NET (web{{#if has.api}} and API{{/if}} tests){{else if cs.atata}} with Atata on Selenium WebDriver (web{{#if has.api}} and API{{/if}} tests){{else if cs.selenium}} with Selenium WebDriver (web{{#if has.api}} and API{{/if}} tests){{else if has.api}} (API tests){{/if}}{{#if cs.mobile}} and Appium (mobile){{/if}}{{#if cs.reqnroll}}; the tests are Gherkin scenarios run by Reqnroll{{/if}}. People read `README.md`; it explains every part in detail.
+{{cs.runnerTitle}}{{#if cs.playwrightWeb}} with Playwright for .NET (web{{#if has.api}} and API{{/if}} tests){{else if cs.atata}} with Atata on Selenium WebDriver (web{{#if has.api}} and API{{/if}} tests){{else if cs.selenium}} with Selenium WebDriver (web{{#if has.api}} and API{{/if}} tests){{else if has.api}} (API tests){{/if}}{{#if cs.mobile}} and Appium (mobile){{/if}}{{#if cs.reqnroll}}; Reqnroll runs the Gherkin scenarios of `Features/`{{/if}}. People read `README.md`; it explains every part in detail.
 
 ## Commands
 
@@ -69,6 +69,9 @@ Instructions for AI coding agents working on **{{project.name}}**, a test automa
 {{#if cs.reqnroll}}
 - `{{cs.testsDir}}/Features/`: the Gherkin scenarios; `StepDefinitions/`: their `[Binding]` classes; `Hooks/`: the hooks of
   the run and of each scenario (the browser){{#if cs.reqnrollDi}} and `Dependencies.cs`, the services the step classes get{{/if}}.
+{{#if project.includeExamples}}
+- `{{cs.testsDir}}/Tests/`: the {{cs.runnerTitle}} test classes of the parts without a scenario (test data, helpers).
+{{/if}}
 {{else if cs.multi}}
 - `Tests/` of each test project: the test classes, one folder per area; the namespace follows the folder.
 {{else}}
