@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  allureEvidenceProblem,
+  allureSecretCheck,
+  allureSecretProblem,
   CSHARP_EXPECT_KEYS,
   chromeInstalled,
   csharpBrowserRuns,
@@ -24,6 +27,9 @@ import {
   junitReportsIn,
   playwrightDownloadsAllowed,
   reqnrollEvidenceCheck,
+  reqnrollScenarios,
+  SECRET_CHECK_FEATURE,
+  SECRET_CHECK_STEPS,
   seleniumChromeRun,
   reportPortalLoadProblem,
   reportPortalRegistryProblem,
@@ -45,6 +51,47 @@ const DOTNET_JUNIT =
   '<testcase classname="A.Tests.Web.LoginTests" name="Opens" time="1.2" /></testsuite></testsuites>';
 
 describe('harness/csharp-combo.mjs', () => {
+  it('finds a secret in the Allure results of Allure.Reqnroll, and a result that reports too little (plan v3, R-C375)', () => {
+    expect(allureSecretCheck({ reports: ['allure'], runner: ['nunit'] }, 'net10.0')).toBeUndefined();
+    const check = allureSecretCheck({ reports: ['allure-reqnroll'], runner: ['mstest'] }, 'net10.0')!;
+    expect(check.filter).toBe('TestCategory=SecretCheck');
+    expect(check.published).toBe(join('bin', 'Debug', 'net10.0', 'allure-results'));
+    const [table, example] = check.secrets;
+    expect(SECRET_CHECK_FEATURE.split(table!).length - 1).toBe(2);
+    expect(SECRET_CHECK_FEATURE).toContain(example);
+    expect(SECRET_CHECK_STEPS).toContain(`GetEnvironmentVariable("${check.variable}")`);
+    const files = {
+      'a-result.json': '{"message":"*** and ***","parameters":[{"name":"password","value":"***"}]}',
+      'b-attachment.csv': 'user,password\nada,***\n',
+      'c-attachment.txt': 'The note repeats ***.',
+    };
+    expect(allureSecretProblem(check, { files, raw: [] })).toBeUndefined();
+    expect(allureSecretProblem(check, { files, raw: ['a-result.json'] })).toMatch(/left 1 files in allure-raw/);
+    expect(allureSecretProblem(check, { files: {}, raw: [] })).toMatch(/published 0 Allure results/);
+    for (const secret of check.secrets) {
+      const leak = allureSecretProblem(check, { files: { ...files, 'd-attachment.txt': `x ${secret}` }, raw: [] });
+      expect(leak).toMatch(/is in the Allure results: d-attachment\.txt/);
+      expect(leak).not.toContain(secret);
+    }
+    const without = (name: keyof typeof files, value = '') => allureSecretProblem(check, { files: { ...files, [name]: value }, raw: [] });
+    expect(without('a-result.json', '{}')).toMatch(/the error/);
+    expect(without('a-result.json', '*** and ***')).toMatch(/the example/);
+    expect(without('b-attachment.csv')).toMatch(/the table/);
+    expect(without('c-attachment.txt')).toMatch(/the doc string/);
+  });
+
+  it('counts the executed scenarios apart from the test classes, and rejects a trace in the Allure results (plan v3)', () => {
+    const report =
+      '<testsuites><testsuite><testcase classname="A.Tests.Features.LoginFeature" name="Opens" />' +
+      '<testcase classname="A.Tests.Features.LoginFeature" name="Fails"><failure message="x" /></testcase>' +
+      '<testcase classname="A.Tests.Features.LoginFeature" name="Skipped"><skipped /></testcase>' +
+      '<testcase classname="A.Tests.DataTests" name="Reads" /></testsuite></testsuites>';
+    expect(reqnrollScenarios([report, DOTNET_JUNIT])).toBe(2);
+    expect(allureEvidenceProblem({ rows: 2 }, ['a.png', 'b.png', 'c-result.json'])).toBeUndefined();
+    expect(allureEvidenceProblem({ rows: 2 }, ['a.png'])).toMatch(/hold 1 screenshots/);
+    expect(allureEvidenceProblem({ rows: 2 }, ['a.png', 'b.png', 'a.zip'])).toMatch(/hold a Playwright trace/);
+  });
+
   it('checks the failure evidence of a Reqnroll web combo: one file per failed row and kind, attached (review 10g, R-C187)', () => {
     expect(reqnrollEvidenceCheck({ approach: ['classic'], web: ['playwright'] }, 'net10.0')).toBeUndefined();
     expect(reqnrollEvidenceCheck({ approach: ['reqnroll'], web: [] }, 'net10.0')).toBeUndefined();

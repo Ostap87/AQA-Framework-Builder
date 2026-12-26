@@ -1,0 +1,73 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Bdd Allure Nunit Single",
+    "artifactId": "cs-bdd-allure-nunit-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csbddallurenunitsingle",
+    "version": "0.1.0",
+    "description": "Allure.Reqnroll on NUnit with Playwright, RestSharp, Reqnroll dependency injection, Allure Report 3 and Allure TestOps",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "reqnroll"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [],
+    "data": [
+      "data-json"
+    ],
+    "config": [
+      "ms-configuration",
+      "reqnroll-di"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure-reqnroll",
+      "allure3"
+    ],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": [
+      "tutorial-en"
+    ],
+    "mobile": [],
+    "tms": [
+      "allure-testops"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 13,
+    "fullTestsMax": 13,
+    "fullRunExceedsSmoke": true
+  }
+}

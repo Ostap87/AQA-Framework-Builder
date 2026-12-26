@@ -80,6 +80,23 @@ export function evidenceCheckProblem(
   check: { extensions: string[]; rows: number },
   result: { files: string[]; failed: number; attached: string[][] },
 ): string | undefined;
+/** The secret check of a combo with Allure.Reqnroll (plan v3), or undefined. */
+export function allureSecretCheck(
+  choices: Record<string, string[]> | undefined,
+  tfm: string,
+): { filter: string; published: string; raw: string; variable: string; secrets: string[] } | undefined;
+/** The feature of the secret check and its step definitions. */
+export const SECRET_CHECK_FEATURE: string;
+export const SECRET_CHECK_STEPS: string;
+/** Why the secret check failed, or undefined. */
+export function allureSecretProblem(
+  check: { secrets: string[] },
+  result: { files: Record<string, string>; raw: string[] },
+): string | undefined;
+/** The executed Reqnroll scenarios in JUnit reports (their texts). */
+export function reqnrollScenarios(reports: string[]): number;
+/** Why the evidence run with ALLURE_TOKEN set left the wrong files in the Allure results, or undefined. */
+export function allureEvidenceProblem(check: { rows: number }, files: string[]): string | undefined;
 /** The result files (`<ResultFile path=...>`) of each failed result of TRX reports (their texts). */
 export function trxFailedResultFiles(trx: string[]): string[][];
 /** The failed tests (failures plus errors) of JUnit reports (their texts). */

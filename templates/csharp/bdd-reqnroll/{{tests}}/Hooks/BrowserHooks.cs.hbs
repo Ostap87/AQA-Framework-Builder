@@ -37,6 +37,9 @@ public sealed class BrowserHooks(BrowserSession browser, FeatureContext feature,
 {{else}}
                 output.AddAttachment(file);
 {{/if}}
+{{#if has.allureReqnroll}}
+                AllureResults.Attach(file);
+{{/if}}
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
             {

@@ -381,6 +381,111 @@ export function evidenceCheckProblem(check, { files, failed, attached }) {
   return undefined;
 }
 
+/**
+ * Plan v3 (R-C375): the secret check of a combo with Allure.Reqnroll. The harness adds SECRET_CHECK_FEATURE and
+ * SECRET_CHECK_STEPS, runs only their tag (its row must fail) with `variable` set to a secret, and reads the Allure
+ * results: no secret may be in `published`, and nothing may stay in `raw` (relative to the test project). Undefined
+ * without Allure.Reqnroll.
+ */
+export function allureSecretCheck(choices, tfm) {
+  if (!(choices?.reports ?? []).includes('allure-reqnroll')) return undefined;
+  return {
+    filter: csharpCategoryFilter(choices, 'SecretCheck'),
+    published: join('bin', 'Debug', tfm, 'allure-results'),
+    raw: join('bin', 'Debug', tfm, 'allure-raw'),
+    variable: 'HARNESS_CHECK_PASSWORD',
+    secrets: ['harness-table-4711', 'harness-example-4712', 'harness-variable-4713'],
+  };
+}
+
+/** The feature of the secret check: a secret in a table, a doc string, an example, a step text and an error. */
+export const SECRET_CHECK_FEATURE = `@SecretCheck
+Feature: Harness secret check
+  The scenario fails on purpose, with a secret in every place Allure reports.
+
+  Scenario Outline: A failed scenario tells no secret
+    Given a table with a secret
+      | user | password           |
+      | ada  | harness-table-4711 |
+    And a note with a secret
+      """
+      The note repeats harness-table-4711.
+      """
+    When a step gets "<password>" and fails
+
+    Examples:
+      | password             |
+      | harness-example-4712 |
+`;
+
+/** The step definitions of SECRET_CHECK_FEATURE; the error repeats the example and the variable of allureSecretCheck. */
+export const SECRET_CHECK_STEPS = `using Reqnroll;
+
+namespace HarnessSecretCheck;
+
+[Binding]
+public sealed class HarnessSecretCheckSteps
+{
+    [Given("a table with a secret")]
+    public static void Table(Table table) => ArgumentNullException.ThrowIfNull(table);
+
+    [Given("a note with a secret")]
+    public static void Note(string note) => ArgumentNullException.ThrowIfNull(note);
+
+    [When("a step gets {string} and fails")]
+    public static void Fail(string value) =>
+        throw new InvalidOperationException($"{value} and {Environment.GetEnvironmentVariable("HARNESS_CHECK_PASSWORD")}");
+}
+`;
+
+/**
+ * Why the secret check failed, or undefined. `files`: the published Allure results by name (their texts); `raw`: the
+ * file names left in the raw folder. The masks must be there too: a result without the table, the example or the error
+ * would hold no secret either.
+ */
+export function allureSecretProblem(check, { files, raw }) {
+  if (raw.length > 0) return `the secret check left ${raw.length} files in allure-raw`;
+  const names = Object.keys(files);
+  const results = names.filter((name) => name.endsWith('-result.json'));
+  if (results.length !== 1) return `the secret check published ${results.length} Allure results, expected 1`;
+  for (const [index, secret] of check.secrets.entries()) {
+    const leaks = names.filter((name) => files[name].includes(secret));
+    if (leaks.length > 0) return `secret ${index + 1} of the secret check is in the Allure results: ${leaks.join(', ')}`;
+  }
+  const result = files[results[0]];
+  if (!result.includes('*** and ***')) return 'the secret check: the error of the scenario is not in its Allure result';
+  if (!/"name":"password","value":"\*\*\*"/.test(result)) return 'the secret check: the example is not in the Allure result';
+  if (!names.some((name) => files[name].includes('ada,***'))) return 'the secret check: the table is not in the Allure results';
+  if (!names.some((name) => files[name].includes('The note repeats ***.'))) return 'the secret check: the doc string is not in the Allure results';
+  return undefined;
+}
+
+/**
+ * The executed scenarios of a run: the test cases of the classes Reqnroll generates (`...Feature`) in its JUnit reports
+ * (their texts), without the skipped ones. Allure.Reqnroll reports these and not the test classes next to them.
+ */
+export function reqnrollScenarios(reports) {
+  let scenarios = 0;
+  for (const xml of reports) {
+    for (const [, attributes, body] of xml.matchAll(/<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g)) {
+      if (/\bclassname="[^"]*Feature"/.test(attributes) && !/<skipped\b/.test(body ?? '')) scenarios++;
+    }
+  }
+  return scenarios;
+}
+
+/**
+ * Why the evidence run of a combo with Allure.Reqnroll and Playwright failed (it runs with ALLURE_TOKEN set, R-C376), or
+ * undefined: each failed row has its screenshot in the Allure results and no trace is there. `files`: their names.
+ */
+export function allureEvidenceProblem(check, files) {
+  const pngs = files.filter((file) => file.endsWith('.png')).length;
+  if (pngs !== check.rows) return `the Allure results hold ${pngs} screenshots, expected one per failed row (${check.rows})`;
+  const traces = files.filter((file) => file.endsWith('.zip'));
+  if (traces.length > 0) return `the Allure results hold a Playwright trace with ALLURE_TOKEN set: ${traces.join(', ')}`;
+  return undefined;
+}
+
 /** The result files (`<ResultFile path=...>`) of each failed `<UnitTestResult>` of the TRX reports `trx` (their texts). */
 export function trxFailedResultFiles(trx) {
   const rows = [];

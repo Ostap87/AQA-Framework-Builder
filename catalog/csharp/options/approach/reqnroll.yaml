@@ -27,7 +27,8 @@ details:
     The test classes of the other parts (test data, databases, protocols, infrastructure, utilities) stay next to the
     scenarios; the browser and mobile test classes, the users tests of RestSharp and of the Playwright request API and
     the end-to-end example are not generated. When not: nobody outside the developers reads
-    the scenarios — classic tests are simpler; you need the Allure report or test retries, which this catalog offers with classic tests only.
+    the scenarios — classic tests are simpler; you need test retries, which this catalog offers with classic tests only. For the Allure
+    report choose Allure.Reqnroll in the Reports step.
   uk: >-
     Чому обирають: сценарії пишуться звичайною мовою (Given / When / Then), тож аналітики, product owner-и й
     тестувальники читають і рев'юють їх поруч із кодом; Reqnroll продовжує SpecFlow (завершений у 2024 році) під
@@ -43,7 +44,8 @@ details:
     його обирає змінна BROWSER (dotnet test -- Playwright.BrowserName не діє). Тестові класи інших частин (тестові дані,
     бази даних, протоколи, інфраструктура, утиліти) лишаються поруч зі сценаріями; браузерні й мобільні тестові класи,
     тести користувачів для RestSharp і request API Playwright та наскрізний приклад не генеруються. Коли не підходить: сценарії не читає ніхто, крім розробників, — класичні тести
-    простіші; потрібен звіт Allure або повтори тестів, які цей каталог пропонує лише з класичними тестами.
+    простіші; потрібні повтори тестів, які цей каталог пропонує лише з класичними тестами. Для звіту Allure
+    оберіть Allure.Reqnroll на кроці «Звіти».
 textsWith:
   xunit-v3:
     summary:

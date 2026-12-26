@@ -689,7 +689,7 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
       browserEnv,
       runSettings: has['playwright'] === true && !reqnroll,
       dotnetFormat: has['dotnet-format'] === true,
-      allure: has['allure'] === true,
+      allure: has['allure'] === true || has['allure-reqnroll'] === true,
       nonfunctionalReports: resolved.options.some(({ option }) => (option.templates ?? []).includes(CS_REPORTS_FOLDER)),
     }),
     dockerTests,

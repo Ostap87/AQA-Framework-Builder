@@ -138,6 +138,8 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     all['web'] = all['web']!.filter((id) => id !== 'selenium' && id !== 'atata');
     all['config'] = all['config']!.filter((id) => id !== 'reqnroll-di');
     all['mobile'] = all['mobile']!.filter((id) => id !== 'sauce-labs');
+    // Plan v3: Allure.Reqnroll needs Reqnroll, like reqnroll-di.
+    all['reports'] = all['reports']!.filter((id) => id !== 'allure-reqnroll');
     all['ci'] = all['ci']!.filter((id) => id !== 'gitlab-ci' && id !== 'bitbucket-pipelines');
     // 10h: Podman conflicts with Docker, Selenium Grid needs Selenium.
     all['infrastructure'] = all['infrastructure']!.filter((id) => id !== 'podman' && id !== 'selenium-grid');

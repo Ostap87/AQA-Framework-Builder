@@ -213,6 +213,11 @@
 //   that the TRX report holds them as result files, then removes the feature and rebuilds. A Selenium or Atata combo
 //   with Chrome in the browsers step runs its smoke tests once more with BROWSER=chrome when Chrome is installed (else
 //   under the download rule above).
+//   Plan v3 (R-C375..R-C377): with Allure.Reqnroll the full run must leave one Allure result per scenario, and the secret
+//   check adds Features/HarnessSecretCheck.feature with its step definitions (tag SecretCheck, one row that fails on
+//   purpose), runs only that tag and searches allure-results for the secrets of its table, doc string, example, error
+//   and environment variable; both files are removed and the project is rebuilt. With Playwright the evidence check runs
+//   with ALLURE_TOKEN set: the Allure results must hold the screenshots and no trace.
 //   Plan 10h: Directory.Build.props leaves the Docker and Cloud categories out of a run without filter, so the smoke and full
 //   runs never start a container or reach a paid service. `docker` must be set exactly when it leaves Docker out; with
 //   HARNESS_DOCKER=1 a further run (filter Category=Docker, TestCategory with MSTest, REQUIRE_DOCKER=1) must pass and execute
@@ -232,7 +237,8 @@ import {
   csharpBrowserRuns, csharpCategoryFilter, csharpExecutedTests, csharpExpectProblems, csharpFullFilter, csharpGatedCategories, csharpSmokeFilter, csharpUnfilteredRunProblem, seleniumBrowser, usesReqnroll, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
   DOCKER_SYSTEM_TIME_ARGS, DOCKER_WAKE_ARGS, dockerSystemSeconds, testcontainersCreatedArgs,
   downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, reportPortalLoadProblem, reportPortalRegistryProblem, targetFrameworkOf, testProjectDirs,
-  chromeInstalled, EVIDENCE_CHECK_FEATURE, evidenceCheckProblem, junitFailedTests, reqnrollEvidenceCheck, seleniumChromeRun, trxFailedResultFiles,
+  allureEvidenceProblem, allureSecretCheck, allureSecretProblem, chromeInstalled, EVIDENCE_CHECK_FEATURE, evidenceCheckProblem, junitFailedTests, reqnrollEvidenceCheck, reqnrollScenarios, SECRET_CHECK_FEATURE,
+  SECRET_CHECK_STEPS, seleniumChromeRun, trxFailedResultFiles,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
@@ -1560,7 +1566,8 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     const failed = await exec(dotnetTestArgs({ filter, resultsDir, settings }), `${run} run`, runEnv);
     if (failed) return { failed };
     try {
-      return { executed: csharpExecutedTests(junitReportsIn(resultsDir).map((path) => readFileSync(path, 'utf8'))) };
+      const reports = junitReportsIn(resultsDir).map((path) => readFileSync(path, 'utf8'));
+      return { executed: csharpExecutedTests(reports), scenarios: reqnrollScenarios(reports) };
     } catch (error) {
       return { failed: fail(`the ${run} run's JUnit XML report: ${error instanceof Error ? error.message : error}`) };
     }
@@ -1609,6 +1616,16 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     const results = allureDirs.reduce((sum, dir) => sum + (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('-result.json')).length : 0), 0);
     if (results < full.executed) return fail(`allure-results holds ${results} results, fewer than the ${full.executed} tests of the full run (${allureDirs.join(', ')})`);
     counts.push('allure-results');
+  }
+  const secretCheck = allureSecretCheck(selection.choices, tfm);
+  if (secretCheck) {
+    // Allure.Reqnroll writes a result per scenario, none for the test classes next to them (plan v3, R-C377).
+    const results = allureDirs.reduce((sum, dir) => sum + (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('-result.json')).length : 0), 0);
+    if (results !== full.scenarios || results === 0) return fail(`allure-results holds ${results} results, expected one per scenario of the full run (${full.scenarios})`);
+    counts.push(`allure-results: ${results} scenarios`);
+    const failed = await runSecretCheck({ name, check: secretCheck, projectDir, testDir: testDirs[0], exec, env, logPath, sdk, fail });
+    if (failed) return failed;
+    counts.push('secret check: no secret in allure-results');
   }
   if ((selection.choices?.reports ?? []).includes('reportportal')) {
     // Plan 10e, R-C304: the ReportPortal extension loads (Directory.Build.targets, agent-net-nunit#100): switched on
@@ -1674,7 +1691,10 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   const evidenceCheck = reqnrollEvidenceCheck(selection.choices, tfm);
   const featuresDir = testDirs.map((dir) => join(projectDir, dir, 'Features')).find((dir) => existsSync(join(dir, 'Login.feature')));
   if (evidenceCheck && featuresDir) {
-    const failed = await runEvidenceCheck({ name, check: evidenceCheck, projectDir, featuresDir, exec, env, logPath, sdk, fail });
+    // With Allure.Reqnroll and Playwright the run has a token, so the results must leave the traces out (R-C376).
+    const allureDir = secretCheck && playwright ? join(projectDir, testDirs[0], secretCheck.published) : undefined;
+    const evidenceEnv = allureDir ? { ...env, ALLURE_TOKEN: 'harness-not-a-token' } : env;
+    const failed = await runEvidenceCheck({ name, check: evidenceCheck, projectDir, featuresDir, exec, env: evidenceEnv, logPath, sdk, fail, allureDir });
     if (failed) return failed;
     counts.push(`evidence check: ${evidenceCheck.rows} failed rows kept and attached ${evidenceCheck.extensions.join(' + ')}`);
   }
@@ -1742,11 +1762,12 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
  * (both rows must fail) and checks the evidence; returns the failed result, or undefined. The feature is removed in any
  * case and the project is rebuilt without it.
  */
-async function runEvidenceCheck({ name, check, projectDir, featuresDir, exec, env, logPath, sdk, fail }) {
+async function runEvidenceCheck({ name, check, projectDir, featuresDir, exec, env, logPath, sdk, fail, allureDir }) {
   const feature = join(featuresDir, 'HarnessEvidenceCheck.feature');
   const evidenceDir = join(dirname(featuresDir), check.folder);
   const resultsDir = join(OUT_DIR, `${name}.evidence`);
   rmSync(evidenceDir, { recursive: true, force: true });
+  if (allureDir) rmSync(allureDir, { recursive: true, force: true });
   rmSync(resultsDir, { recursive: true, force: true });
   writeFileSync(feature, EVIDENCE_CHECK_FEATURE);
   let problem;
@@ -1763,6 +1784,7 @@ async function runEvidenceCheck({ name, check, projectDir, featuresDir, exec, en
       failed: junitFailedTests(reports.filter((file) => file.endsWith('.junit.xml')).map(read)),
       attached: trxFailedResultFiles(reports.filter((file) => file.endsWith('.trx')).map(read)),
     });
+    if (allureDir) problem ??= allureEvidenceProblem(check, existsSync(allureDir) ? readdirSync(allureDir) : []);
   } catch (error) {
     problem = `the evidence check: ${error instanceof Error ? error.message : error}`;
   } finally {
@@ -1770,6 +1792,45 @@ async function runEvidenceCheck({ name, check, projectDir, featuresDir, exec, en
   }
   if (problem) return fail(problem);
   return exec(dotnetBuildArgs(), 'dotnet build after the evidence check');
+}
+
+/**
+ * Plan v3 (R-C375): adds the feature and the step definitions of the secret check to the test project, runs only its tag
+ * (the row must fail) and searches the Allure results for its secrets; returns the failed result, or undefined. Both
+ * files are removed in any case and the project is rebuilt without them.
+ */
+async function runSecretCheck({ name, check, projectDir, testDir, exec, env, logPath, sdk, fail }) {
+  const root = join(projectDir, testDir);
+  const feature = join(root, 'Features', 'HarnessSecretCheck.feature');
+  const steps = join(root, 'StepDefinitions', 'HarnessSecretCheckSteps.cs');
+  const published = join(root, check.published);
+  const raw = join(root, check.raw);
+  const resultsDir = join(OUT_DIR, `${name}.secret`);
+  for (const dir of [published, resultsDir]) rmSync(dir, { recursive: true, force: true });
+  let problem;
+  try {
+    mkdirSync(dirname(steps), { recursive: true });
+    writeFileSync(feature, SECRET_CHECK_FEATURE);
+    writeFileSync(steps, SECRET_CHECK_STEPS);
+    const built = await exec(dotnetBuildArgs(), 'dotnet build with the secret check');
+    if (built) return built;
+    const runEnv = { ...env, [check.variable]: check.secrets.at(-1) };
+    const outcome = await runLogged(sdk.dotnet, dotnetTestArgs({ filter: check.filter, resultsDir }), { cwd: projectDir, env: runEnv }, logPath);
+    if (outcome.error) return fail(`the secret check run: ${outcome.error instanceof Error ? outcome.error.message : outcome.error}`);
+    if (outcome.code === 0) return fail('the secret check run passed: its row must fail');
+    const names = existsSync(published) ? readdirSync(published) : [];
+    problem = allureSecretProblem(check, {
+      files: Object.fromEntries(names.map((file) => [file, readFileSync(join(published, file), 'utf8')])),
+      raw: existsSync(raw) ? readdirSync(raw) : [],
+    });
+  } catch (error) {
+    problem = `the secret check: ${error instanceof Error ? error.message : error}`;
+  } finally {
+    rmSync(feature, { force: true });
+    rmSync(steps, { force: true });
+  }
+  if (problem) return fail(problem);
+  return exec(dotnetBuildArgs(), 'dotnet build after the secret check');
 }
 
 function allCombos() {

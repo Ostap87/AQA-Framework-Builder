@@ -1305,6 +1305,61 @@ describe('Atata, Reqnroll and Appium (plan 10g)', () => {
     expect(codes({ ...mobile, choices: { ...mobile.choices, mobile: ['sauce-labs'] } })).not.toEqual([]);
   });
 
+  const ci = '.github/workflows/tests.yml';
+  const allureBdd = ['cs-bdd-allure-nunit-single', 'cs-bdd-allure-xunit-multi', 'cs-bdd-allure-mstest-single'];
+
+  it('reports the Reqnroll scenarios of every runner to Allure and publishes only masked results (R-C370, R-C373)', () => {
+    for (const name of allureBdd) {
+      const layout = csLayoutOf(resolveCs(combo(name)));
+      const tree = gen(combo(name));
+      expect(packageReferences(text(tree, layout.testsCsproj)), name).toContain('Allure.Reqnroll');
+      expect(textFiles(tree).some(([, content]) => content.includes('AllureNUnit')), name).toBe(false);
+      expect(JSON.parse(text(tree, `${layout.testsDir}/allureConfig.json`)), name).toEqual({ allure: { directory: 'allure-raw' } });
+      const hook = text(tree, `${layout.testsDir}/Hooks/AllureResults.cs`);
+      expect(hook, name).toMatch(/\[AfterTestRun\(Order = int\.MinValue\)\]\n    public static void PublishResults\(\)/);
+      expect(hook, name).toContain('PublishedFolder = "allure-results"');
+      expect(tree.has(`${layout.testsDir}/Tests/AllureResultsTests.cs`), name).toBe(true);
+      // The raw folder is in no CI file: neither the artifacts nor allurectl may read it.
+      for (const [path, content] of textFiles(tree).filter(([p]) => /^(\.github|\.teamcity|\.gitlab-ci|azure-|Jenkinsfile)/.test(p))) {
+        expect(content, `${name}: ${path}`).not.toContain('allure-raw');
+      }
+      const ciFile = name.includes('xunit') ? '.teamcity/settings.kts' : ci;
+      expect(text(tree, ciFile), name).toContain('allure-results');
+    }
+    const workflow = text(gen(combo('cs-bdd-allure-nunit-single')), ci);
+    expect(workflow).toContain('allurectl watch --results tests/CsBddAllureNunitSingle.Tests/bin/Debug/net10.0/allure-results -- "$@"');
+  });
+
+  it('keeps the masking hook, not its test, without the examples', () => {
+    const base = combo('cs-bdd-allure-nunit-single');
+    const tree = gen({ ...base, project: { ...base.project, includeExamples: false } });
+    const { testsDir } = csLayoutOf(resolveCs(base));
+    expect(tree.has(`${testsDir}/Hooks/AllureResults.cs`)).toBe(true);
+    expect(tree.has(`${testsDir}/Tests/AllureResultsTests.cs`)).toBe(false);
+  });
+
+  it('keeps a Playwright trace out of Allure TestOps unless SEND_PLAYWRIGHT_TRACES allows it (R-C376)', () => {
+    const base = combo('cs-bdd-allure-nunit-single');
+    const { testsDir } = csLayoutOf(resolveCs(base));
+    for (const web of ['playwright', 'selenium']) {
+      const tree = gen({ ...base, choices: { ...base.choices, web: [web] } });
+      expect(text(tree, `${testsDir}/Hooks/BrowserHooks.cs`), web).toContain('AllureResults.Attach(file);');
+      const playwright = web === 'playwright';
+      expect(text(tree, `${testsDir}/Hooks/AllureResults.cs`).includes('SEND_PLAYWRIGHT_TRACES'), web).toBe(playwright);
+      expect(text(tree, 'README.md').includes('SEND_PLAYWRIGHT_TRACES=true'), web).toBe(playwright);
+    }
+    const noWeb = gen({ ...base, choices: { ...base.choices, web: [] } });
+    expect(text(noWeb, `${testsDir}/Hooks/AllureResults.cs`)).not.toContain('Attach');
+    expect(textFiles(gen(combo('cs-reqnroll-nunit-playwright-single'))).some(([, content]) => content.includes('AllureResults'))).toBe(false);
+  });
+
+  it('offers Allure.Reqnroll with Reqnroll only and never next to Allure.NUnit (R-C371)', () => {
+    const base = combo('cs-bdd-allure-nunit-single');
+    expect(codes(base)).toEqual([]);
+    expect(codes({ ...base, choices: { ...base.choices, approach: ['classic'], config: ['ms-configuration'] } })).not.toEqual([]);
+    expect(codes({ ...base, choices: { ...base.choices, reports: ['allure', 'allure-reqnroll'] } })).not.toEqual([]);
+  });
+
   it('builds Atata page objects on the WebDriver of the shared DriverFactory, without a Playwright package', () => {
     const tree = gen(combo('cs-atata-xunit-multi'));
     const framework = 'src/CsAtataXunitMulti.Framework';
@@ -1703,13 +1758,19 @@ describe('reports, test management and snapshots (plan 10e)', () => {
   it('refuses the reporters that do not work on VSTest or have no stable package for a runner (R-C300)', () => {
     const conflictsOf = (id: string) =>
       (catalog.options.find((o) => o.id === id)?.constraints ?? []).flatMap((c) => (c.type === 'conflictsWith' ? c.options : []));
-    const nunitOnly = [['reports', 'allure3'], ['tms', 'allure-testops'], ['tms', 'qase']] as const;
+    // Allure Report 3 and Allure TestOps need an adapter: Allure.NUnit names the runner, Allure.Reqnroll needs Reqnroll (R-C372).
+    const nunitOnly = [['reports', 'allure3', 'allure'], ['tms', 'allure-testops', 'allure'], ['tms', 'qase', 'qase']] as const;
     for (const runner of ['xunit-v3', 'mstest']) {
-      for (const [step, id] of nunitOnly) {
+      for (const [step, id, names] of nunitOnly) {
         const base = combo('cs-tms-xray-mstest-single');
         const selection = { ...base, choices: { ...base.choices, runner: [runner], [step]: [id] } };
         expect(() => resolveCs(selection), `${runner} ${id}`).toThrow(new RegExp(`SELECTED_DISABLED\\([^)]*${id}`));
-        expect(conflictsOf(id), `${runner} ${id}`).toContain(runner);
+        expect(conflictsOf(names), `${runner} ${id}`).toContain(runner);
+        for (const adapter of ['allure', 'allure-reqnroll']) {
+          const reports = id === 'allure3' ? [adapter, id] : [adapter];
+          const withAdapter = { ...selection, choices: { ...selection.choices, reports } };
+          expect(() => resolveCs(withAdapter), `${runner} ${id} ${adapter}`).toThrow(new RegExp(`SELECTED_DISABLED\\([^)]*${adapter}\\)`));
+        }
       }
     }
     const mstest = combo('cs-data-files-mstest-multi');

@@ -1,0 +1,69 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Bdd Allure Mstest Single",
+    "artifactId": "cs-bdd-allure-mstest-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csbddalluremstestsingle",
+    "version": "0.1.0",
+    "description": "Allure.Reqnroll on MSTest with Playwright, RestSharp, ReportPortal next to Allure and the Ukrainian tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "reqnroll"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [],
+    "data": [
+      "data-json"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure-reqnroll",
+      "reportportal"
+    ],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": [
+      "tutorial-uk"
+    ],
+    "mobile": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 13,
+    "fullTestsMax": 13,
+    "fullRunExceedsSmoke": true
+  }
+}

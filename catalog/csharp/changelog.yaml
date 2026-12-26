@@ -4,6 +4,20 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.10
+    date: 2026-12-26
+    source: plan v3
+    summary:
+      en: "Allure report for BDD: Allure.Reqnroll 2.15.0 reports every Reqnroll scenario on NUnit, xUnit v3 and MSTest, with the secrets hidden before the results reach CI or Allure TestOps (plan v3)."
+      uk: "Звіт Allure для BDD: Allure.Reqnroll 2.15.0 звітує про кожен сценарій Reqnroll на NUnit, xUnit v3 і MSTest, а секрети приховуються до того, як результати потраплять у CI чи Allure TestOps (план v3)."
+    changes:
+      options:
+        added:
+          - id: allure-reqnroll
+            name: Allure Report (Allure.Reqnroll)
+            step: reports
+            status: active
+            versions: [ 2.15.0 ]
   - catalogVersion: 2026.12.9
     date: 2026-12-26
     source: plan 10g

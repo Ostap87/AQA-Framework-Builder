@@ -108,7 +108,7 @@ const RUNNER_USINGS: Record<string, string> = {
 
 /** The packages only the tests use (the runners, their Playwright adapters, Reqnroll, the reporters, assertions, test doubles); `multi` splits on it. */
 const TEST_PACKAGES =
-  /^(nunit|nunit3testadapter|nunit\.analyzers|microsoft\.net\.test\.sdk|junitxml\.testlogger|xunit\..+|xretry\..+|mstest\..+|microsoft\.playwright\.(nunit|xunit\.v3|mstest\.v4)|reqnroll(\..+)?|allure\.nunit|awesomeassertions|shouldly|snapshooter\..+|reportportal\..+|qase\..+|nsubstitute(\..+)?|microsoft\.extensions\.timeprovider\.testing)$/i;
+  /^(nunit|nunit3testadapter|nunit\.analyzers|microsoft\.net\.test\.sdk|junitxml\.testlogger|xunit\..+|xretry\..+|mstest\..+|microsoft\.playwright\.(nunit|xunit\.v3|mstest\.v4)|reqnroll(\..+)?|allure\.(nunit|reqnroll)|awesomeassertions|shouldly|snapshooter\..+|reportportal\..+|qase\..+|nsubstitute(\..+)?|microsoft\.extensions\.timeprovider\.testing)$/i;
 
 export const isTestPackage = (id: string): boolean => TEST_PACKAGES.test(id);
 

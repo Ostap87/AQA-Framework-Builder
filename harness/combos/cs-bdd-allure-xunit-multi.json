@@ -1,0 +1,66 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Bdd Allure Xunit Multi",
+    "artifactId": "cs-bdd-allure-xunit-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csbddallurexunitmulti",
+    "version": "0.1.0",
+    "description": "Allure.Reqnroll on xUnit v3 with Playwright, the Playwright request API and TeamCity, framework library and tests",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "reqnroll"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "playwright-api"
+    ],
+    "assertions": [],
+    "data": [
+      "data-json"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure-reqnroll"
+    ],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "teamcity"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": [],
+    "mobile": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 13,
+    "fullTestsMax": 13,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -654,6 +654,23 @@ Allure (Allure.NUnit): the test classes carry `[AllureNUnit]`, and every run wri
 test assembly (`allureConfig.json`). Show the report with the Allure command line (a separate install, Java 8+):
 `allure serve {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/allure-results`.
 {{/if}}
+{{#if has.allureReqnroll}}
+
+Allure (Allure.Reqnroll): every scenario reports its steps, tables, doc strings, examples and errors, and every run writes
+`allure-results/` next to the test assembly. Show the report with the Allure command line (a separate install, Java 8+):
+`allure serve {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/allure-results`. The test classes next to the scenarios are not in it: see
+their TRX and JUnit XML results. Tags set the labels: `@critical`, `@allure.label.owner:qa`, `@allure.issue:PROJ-1`.
+
+The adapter writes to `allure-raw/` (`allureConfig.json`), and at the end of the run `Hooks/AllureResults.cs` moves the
+results to `allure-results/` with `***` for the secrets: the values of environment variables, table columns, two-column
+table rows and example columns whose names say password, secret, token, key and the like, passwords in URLs and
+connection strings, authorization headers and JSON web tokens. A secret no name gives away (from a settings file or a
+secret store) needs `AllureResults.Hide(value)` once the test has it; a value shorter than four characters is hidden only
+as an example. A run that is killed leaves `allure-raw/` unmasked in the build output and publishes nothing: do not
+share that folder.{{#if has.web}} A failed browser scenario attaches its screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}}; no text rule masks {{#if cs.selenium}}the
+screenshot{{else}}them. With `ALLURE_TOKEN` set (the results go to Allure TestOps) the trace, which records the values typed into the page, is left out unless
+`SEND_PLAYWRIGHT_TRACES=true`{{/if}}.{{/if}}
+{{/if}}
 {{#if has.allure3}}
 
 Allure Report 3 is the npm package `allure` (it needs Node.js {{cs.tools.allure3Node}} or newer):
@@ -691,8 +708,13 @@ them with the other reports{{/if}}.
 ## Test management
 
 {{#if cs.reqnroll}}
+{{#if has.allureReqnroll}}
+The links below belong to test classes, except Allure TestOps, which gets the Gherkin scenarios. The results of the
+scenarios carry no other test key, so write the checks you want linked elsewhere as test classes under `Tests/`.
+{{else}}
 The links below belong to test classes. The project sets up no link for the Gherkin scenarios: their results carry no test
 key, so write the checks you want linked as test classes under `Tests/`.
+{{/if}}
 
 {{/if}}
 {{#if (and cs.multi (or has.xray has.zephyrScale has.testrail))}}
@@ -788,9 +810,12 @@ once per report.
   {{cs.tools.allurectl}} from https://github.com/allure-framework/allurectl/releases; check the SHA-256 of the downloaded
   binary against the digest GitHub shows for the release asset) runs the tests and streams the Allure results to Allure
   TestOps; set `ALLURE_ENDPOINT` (an `https://` address, so the token is not sent in clear text), `ALLURE_PROJECT_ID` and
-  `ALLURE_TOKEN`. `[AllureId(123)]` (Allure.NUnit) links a test to its TestOps case.{{#if has.web}} The results include the
+  `ALLURE_TOKEN`. {{#if has.allureReqnroll}}The tag `@allure.label.ALLURE_ID:123` links a scenario to its TestOps case; the results arrive at the
+  end of the run, with the secrets hidden (see Reports).{{#if has.web}} They include the screenshot{{#if cs.selenium}} and page source{{/if}} of a failed scenario{{#if cs.playwrightWeb}}
+  (the Playwright trace only with `SEND_PLAYWRIGHT_TRACES=true`){{/if}}: run the tests against test accounts, not real
+  credentials.{{/if}}{{else}}`[AllureId(123)]` (Allure.NUnit) links a test to its TestOps case.{{#if has.web}} The results include the
   screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}} of a failed test, which record the values typed into the page: run the tests against
-  test accounts, not real credentials.{{/if}}{{#if has.githubActions}} The GitHub Actions workflow wraps the nightly and
+  test accounts, not real credentials.{{/if}}{{/if}}{{#if has.githubActions}} The GitHub Actions workflow wraps the nightly and
   manual test runs (never a pull request) in allurectl once the ALLURE_TOKEN secret exists (ALLURE_ENDPOINT, an
   `https://` address, and ALLURE_PROJECT_ID are variables); it checks the binary's SHA-256 before it runs it.{{/if}}
 {{/if}}

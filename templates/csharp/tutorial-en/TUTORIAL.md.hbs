@@ -333,7 +333,7 @@ public sealed class HealthTests
 
 ## 6. Reports
 
-`dotnet test` writes a TRX and a JUnit XML report to `{{cs.testsDir}}/TestResults/`{{#if cs.multi}} (and to `TestResults/` of every other test project){{/if}}; IDEs and CI read them.{{#if has.allure}} Allure results
+`dotnet test` writes a TRX and a JUnit XML report to `{{cs.testsDir}}/TestResults/`{{#if cs.multi}} (and to `TestResults/` of every other test project){{/if}}; IDEs and CI read them.{{#if (or has.allure has.allureReqnroll)}} Allure results
 go to `allure-results/` next to the test assembly; `allure serve` shows them as a website.{{/if}}{{#if cs.playwrightWeb}} A failed browser test keeps a
 Playwright trace: open it with `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace <file>.zip` to replay every step.{{/if}}{{#if cs.selenium}} A failed browser test keeps a
 screenshot and the page source in `screenshots/` of the test output to see what the browser showed.{{/if}}

@@ -334,7 +334,7 @@ public sealed class HealthTests
 
 ## 6. Звіти
 
-`dotnet test` записує звіти TRX і JUnit XML у `{{cs.testsDir}}/TestResults/`{{#if cs.multi}} (і в `TestResults/` кожного іншого тестового проєкту){{/if}}; їх читають IDE і CI.{{#if has.allure}} Результати Allure
+`dotnet test` записує звіти TRX і JUnit XML у `{{cs.testsDir}}/TestResults/`{{#if cs.multi}} (і в `TestResults/` кожного іншого тестового проєкту){{/if}}; їх читають IDE і CI.{{#if (or has.allure has.allureReqnroll)}} Результати Allure
 лягають у `allure-results/` поруч зі збіркою тестів; `allure serve` показує їх як сайт.{{/if}}{{#if cs.playwrightWeb}} Браузерний тест, що впав, зберігає
 трейс Playwright: відкрийте його командою `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace <file>.zip` і перегляньте кожен крок.{{/if}}{{#if cs.selenium}} Браузерний тест, що впав,
 зберігає знімок екрана і код сторінки в `screenshots/` вихідної теки тестів, щоб було видно, що показував браузер.{{/if}}

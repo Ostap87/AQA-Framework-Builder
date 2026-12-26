@@ -1,0 +1,110 @@
+{{#if project.includeExamples}}
+using System.Text.Json;
+using {{cs.name}}.Hooks;
+
+namespace {{cs.name}}.Tests;
+
+/// <summary>Checks that no secret reaches allure-results/ (Hooks/AllureResults.cs), on files as Allure.Reqnroll writes them.</summary>
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class AllureResultsTests
+{
+    private const string Variable = "ALLURE_RESULTS_TESTS_PASSWORD";
+
+    {{{cs.attrs.test}}}
+    {{{cs.attrs.smoke}}}
+    public void PublishesTheResultsWithoutTheSecrets()
+    {
+        const string fromVariable = "Fake/Var+1=\"q";
+        const string fromColumn = "fake-column-2";
+        const string fromRow = "fake-row-3";
+        const string fromExamples = "fake-example-4";
+        const string fromCode = "fake-code-5";
+        const string inUrl = "fake-url-6";
+        const string inConnectionString = "fake-connection-7";
+        const string shortExample = "z9";
+        var root = Directory.CreateTempSubdirectory("allure-results-tests-").FullName;
+        var raw = Directory.CreateDirectory(Path.Combine(root, "raw")).FullName;
+        var published = Path.Combine(root, "published");
+        Environment.SetEnvironmentVariable(Variable, fromVariable);
+        AllureResults.Hide(fromCode);
+        try
+        {
+            var result = new
+            {
+                uuid = "4f2a",
+                name = "A login",
+                status = "failed",
+                statusDetails = new
+                {
+                    message = $"Expected {fromVariable} but was {fromCode} at https://user:{inUrl}@example.com/?p={Uri.EscapeDataString(fromVariable)}",
+                    trace = $"Host=db;Password={inConnectionString};Database=app {fromExamples}",
+                },
+                parameters = new[]
+                {
+                    // Allure.Reqnroll writes the arguments of a Scenario Outline as JSON: in quotes.
+                    new { name = "password", value = $"\"{fromExamples}\"" },
+                    new { name = "api key", value = $"\"{shortExample}\"" },
+                    new { name = "user", value = "\"ada\"" },
+                },
+                steps = new[] { new { name = $"When the user logs in with {fromColumn}", attachments = new[] { new { source = "table-attachment.csv" } } } },
+            };
+            File.WriteAllText(Path.Combine(raw, "1-result.json"), JsonSerializer.Serialize(result));
+            File.WriteAllText(Path.Combine(raw, "table-attachment.csv"), $"user,password,note\nada,{fromColumn},kept\n");
+            File.WriteAllText(Path.Combine(raw, "rows-attachment.csv"), $"field,value\nuser,ada\naccess token,{fromRow}\n");
+            File.WriteAllText(Path.Combine(raw, "note-attachment.txt"), $"{fromRow} and {fromColumn}");
+            byte[] image = [0x89, 0x50, 0x4E, 0x47, 0xFF];
+            File.WriteAllBytes(Path.Combine(raw, "shot-attachment.png"), image);
+
+            AllureResults.Publish(raw, published);
+
+            Holds(Directory.GetFiles(raw).Length == 0, "nothing stays in the raw folder");
+            Holds(Directory.GetFiles(published).Length == 5, "every file is published");
+            Holds(File.ReadAllBytes(Path.Combine(published, "shot-attachment.png")).SequenceEqual(image), "a screenshot stays as it is");
+            var json = File.ReadAllText(Path.Combine(published, "1-result.json"));
+            var text = string.Join('\n', json, File.ReadAllText(Path.Combine(published, "table-attachment.csv")),
+                File.ReadAllText(Path.Combine(published, "rows-attachment.csv")), File.ReadAllText(Path.Combine(published, "note-attachment.txt")));
+            string[] secrets =
+            [
+                fromVariable, Uri.EscapeDataString(fromVariable), JsonSerializer.Serialize(fromVariable).Trim('"'), "Fake/Var",
+                fromColumn, fromRow, fromExamples, fromCode, inUrl, inConnectionString, shortExample,
+            ];
+            foreach (var secret in secrets)
+            {
+                Holds(!text.Contains(secret, StringComparison.Ordinal), $"{secret} is hidden");
+            }
+            var parsed = JsonDocument.Parse(json).RootElement;
+            Holds(parsed.GetProperty("status").GetString() == "failed", "the status stays");
+            Holds(parsed.GetProperty("parameters")[2].GetProperty("value").GetString() == "\"ada\"", "the other parameters stay");
+            Holds(text.Contains("ada,***,kept", StringComparison.Ordinal), "the other columns stay");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(Variable, null);
+            Directory.Delete(root, recursive: true);
+        }
+    }
+{{#if cs.playwrightWeb}}
+
+    {{{cs.attrs.test}}}
+    public void KeepsThePlaywrightTraceFromAllureTestOpsUnlessAllowed()
+    {
+        Holds(AllureResults.AttachesTraces(_ => null), "a local report has the trace");
+        Holds(!AllureResults.AttachesTraces(name => name == "ALLURE_TOKEN" ? "fake" : null), "Allure TestOps gets no trace");
+        Holds(AllureResults.AttachesTraces(name => name == "ALLURE_TOKEN" ? "fake" : "true"), "SEND_PLAYWRIGHT_TRACES=true allows it");
+    }
+{{/if}}
+
+    private static void Holds(bool condition, string what)
+    {
+{{#if cs.xunit}}
+        Assert.True(condition, what);
+{{else if cs.mstest}}
+        Assert.IsTrue(condition, what);
+{{else}}
+        Assert.That(condition, Is.True, what);
+{{/if}}
+    }
+}
+{{/if}}

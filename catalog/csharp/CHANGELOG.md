@@ -12,6 +12,14 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.10 - 2026-12-26
+
+Allure report for BDD: Allure.Reqnroll 2.15.0 reports every Reqnroll scenario on NUnit, xUnit v3 and MSTest, with the secrets hidden before the results reach CI or Allure TestOps (plan v3). _(plan v3)_
+
+### Added
+
+- **Allure Report (Allure.Reqnroll)** (`allure-reqnroll`), step `reports`: 2.15.0.
+
 ## 2026.12.9 - 2026-12-26
 
 Atata page objects on Selenium WebDriver, BDD with Reqnroll on every runner, and mobile tests with Appium on Android and iOS, on your own Appium server or on BrowserStack and Sauce Labs devices (plan 10g). _(plan 10g)_

@@ -274,7 +274,8 @@ Azure Test Plans); 10f adds utilities (cloud storage SDKs, mail, SSH, PDF, HTML,
 clients with simulators, non-functional checks (axe-core, k6, OWASP ZAP, Toxiproxy, visual comparison, NuGet audit),
 StyleCop, Roslynator, .NET analyzers, Renovate, SonarQube, Object Mother and Loadable Component; 10g adds Atata, BDD with
 Reqnroll (scenarios next to the test classes that need no scenario, on every runner) and mobile tests with Appium on Android
-and iOS, on your own server or on BrowserStack or Sauce Labs devices; only packages that pass
+and iOS, on your own server or on BrowserStack or Sauce Labs devices; plan v3 adds Allure.Reqnroll (the Allure report of the
+scenarios on every runner, with the secrets hidden before the results leave the build output); only packages that pass
 the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
 are offered, and the harness audits the licence of every resolved package. `fb freshness`, `fb metrics`, `fb status`
 and `fb upgrade` do not support C# yet (plan 10i adds NuGet).

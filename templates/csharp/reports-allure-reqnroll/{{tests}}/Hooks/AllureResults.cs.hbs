@@ -1,0 +1,330 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Allure.Net.Commons;
+using Microsoft.VisualBasic.FileIO;
+using Reqnroll;
+
+namespace {{cs.name}}.Hooks;
+
+/// <summary>
+/// Publishes the Allure results of the scenarios without secrets. Allure.Reqnroll writes the steps, the tables, the doc
+/// strings, the examples and the errors as they are, so it writes them to allure-raw/ (allureConfig.json), and after the
+/// run this hook copies them to allure-results/ with "***" for every secret it knows. CI keeps and uploads
+/// allure-results/ only: a run that is killed publishes nothing instead of something unmasked.
+/// <para>
+/// Hidden: the values of the environment variables, of the example and table columns and of the two-column table rows
+/// whose name says password, secret, token, key and the like; passwords in URLs and connection strings, authorization
+/// headers and JSON web tokens; and every value given to <see cref="Hide"/>. Not hidden: values shorter than four
+/// characters (outside a column of examples) and what a screenshot shows.
+/// </para>
+/// </summary>
+[Binding]
+public sealed partial class AllureResults
+{
+    private const string HiddenValue = "***";
+    private const string RawFolder = "allure-raw";
+    private const string PublishedFolder = "allure-results";
+    private const int MinSecretLength = 4;
+
+    private static readonly ConcurrentDictionary<string, bool> Registered = new(StringComparer.Ordinal);
+
+    private static readonly HashSet<string> NoSecrets = new(StringComparer.OrdinalIgnoreCase) { "true", "false", "null", "none" };
+
+    /// <summary>The ids, file names and states of a result: the report needs them as they are.</summary>
+    private static readonly HashSet<string> StructureKeys = new(StringComparer.Ordinal)
+    {
+        "uuid", "historyId", "testCaseId", "source", "status", "stage", "type", "children",
+    };
+
+    private static readonly JsonSerializerOptions Readable = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    /// <summary>Hides a value the names do not give away, for example a password read from a secret store, in the results of this run.</summary>
+    public static void Hide(string? secret)
+    {
+        if (IsSecret(secret))
+        {
+            Registered.TryAdd(secret!, true);
+        }
+    }
+{{#if has.web}}
+
+    /// <summary>
+    /// Attaches a file of a failed scenario.{{#if cs.playwrightWeb}} A Playwright trace records the values typed into the page and cannot be
+    /// masked: with ALLURE_TOKEN (the results go to Allure TestOps) it is left out unless SEND_PLAYWRIGHT_TRACES=true.{{/if}}
+    /// </summary>
+    public static void Attach(string file)
+    {
+{{#if cs.playwrightWeb}}
+        if (Path.GetExtension(file) == ".zip" && !AttachesTraces(Environment.GetEnvironmentVariable))
+        {
+            return;
+        }
+{{/if}}
+        AllureApi.AddAttachment(file);
+    }
+{{#if cs.playwrightWeb}}
+
+    public static bool AttachesTraces(Func<string, string?> variable)
+    {
+        ArgumentNullException.ThrowIfNull(variable);
+        return string.IsNullOrEmpty(variable("ALLURE_TOKEN"))
+            || string.Equals(variable("SEND_PLAYWRIGHT_TRACES"), "true", StringComparison.OrdinalIgnoreCase);
+    }
+{{/if}}
+{{/if}}
+
+    /// <summary>Removes what a killed run left in allure-raw/.</summary>
+    [BeforeTestRun(Order = int.MinValue)]
+    public static void RemoveLeftovers()
+    {
+        var raw = AllureLifecycle.Instance.ResultsDirectory;
+        if (Path.GetFileName(raw) == RawFolder)
+        {
+            AllureLifecycle.Instance.CleanupResultDirectory();
+        }
+    }
+
+    /// <summary>Runs before the other hooks of the end of the run: Reqnroll skips the later ones when one fails.</summary>
+    [AfterTestRun(Order = int.MinValue)]
+    public static void PublishResults() =>
+        Publish(AllureLifecycle.Instance.ResultsDirectory, Path.Combine(AppContext.BaseDirectory, PublishedFolder));
+
+    /// <summary>Moves the results of <paramref name="raw"/> to <paramref name="published"/>, masked; a file that cannot be read stays.</summary>
+    public static void Publish(string raw, string published)
+    {
+        // The results last: whoever watches the folder finds the attachments a result names.
+        var files = Directory.GetFiles(raw).OrderBy(IsResult).ToList();
+        var secrets = SecretsOf(files);
+        Directory.CreateDirectory(published);
+        foreach (var file in files)
+        {
+            try
+            {
+                var content = Masked(file, secrets);
+                File.Delete(file);
+                File.WriteAllBytes(Path.Combine(published, Path.GetFileName(file)), content);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+            {
+                // Only the type: the message may quote the content.
+                Console.Error.WriteLine($"[allure] {Path.GetFileName(file)} was not published: {e.GetType().Name}");
+            }
+        }
+    }
+
+    private static bool IsResult(string file) =>
+        file.EndsWith("-result.json", StringComparison.Ordinal)
+        || file.EndsWith("-container.json", StringComparison.Ordinal)
+        || file.EndsWith("-globals.json", StringComparison.Ordinal);
+
+    private static byte[] Masked(string file, IReadOnlyList<string> secrets)
+    {
+        var content = File.ReadAllBytes(file);
+        if (IsResult(file))
+        {
+            var result = JsonNode.Parse(content);
+            MaskNode(result, secrets);
+            return StrictUtf8.GetBytes(result?.ToJsonString(Readable) ?? "null");
+        }
+        return TextOf(content) is { } text ? StrictUtf8.GetBytes(Mask(text, secrets)) : content;
+    }
+
+    /// <summary>The text of an attachment, or null for a binary one (a screenshot, a trace).</summary>
+    private static string? TextOf(byte[] content)
+    {
+        try
+        {
+            return StrictUtf8.GetString(content);
+        }
+        catch (DecoderFallbackException)
+        {
+            return null;
+        }
+    }
+
+    private static void MaskNode(JsonNode? node, IReadOnlyList<string> secrets)
+    {
+        if (node is JsonArray items)
+        {
+            for (var i = 0; i < items.Count; i++)
+            {
+                if (TextOf(items[i]) is { } text)
+                {
+                    items[i] = Mask(text, secrets);
+                }
+                else
+                {
+                    MaskNode(items[i], secrets);
+                }
+            }
+        }
+        else if (node is JsonObject item)
+        {
+            // A parameter: an argument of a Scenario Outline or a row of a table.
+            if (IsSecretParameter(item))
+            {
+                item["value"] = HiddenValue;
+            }
+            foreach (var (name, value) in item.ToList())
+            {
+                if (StructureKeys.Contains(name))
+                {
+                    continue;
+                }
+                if (TextOf(value) is { } text)
+                {
+                    item[name] = Mask(text, secrets);
+                }
+                else
+                {
+                    MaskNode(value, secrets);
+                }
+            }
+        }
+    }
+
+    private static string? TextOf(JsonNode? node) => node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    private static bool IsSecretParameter(JsonObject item) =>
+        TextOf(item["name"]) is { } name && TextOf(item["value"]) is not null && SecretName().IsMatch(name);
+
+    /// <summary>Every secret of the run in each form a report may hold, the longest first, so no part of a longer one stays.</summary>
+    private static List<string> SecretsOf(IEnumerable<string> files)
+    {
+        var secrets = new HashSet<string>(Registered.Keys, StringComparer.Ordinal);
+        foreach (System.Collections.DictionaryEntry variable in Environment.GetEnvironmentVariables())
+        {
+            AddNamed(secrets, (string)variable.Key, variable.Value as string);
+        }
+        foreach (var file in files)
+        {
+            try
+            {
+                if (IsResult(file))
+                {
+                    AddParameters(secrets, JsonNode.Parse(File.ReadAllBytes(file)));
+                }
+                else if (Path.GetExtension(file) == ".csv")
+                {
+                    AddTable(secrets, file);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or MalformedLineException)
+            {
+                // Publish reports a file it cannot read; a table that is not CSV has no columns to name a secret.
+            }
+        }
+        return secrets.SelectMany(FormsOf).Distinct(StringComparer.Ordinal).OrderByDescending(form => form.Length).ToList();
+    }
+
+    private static void AddNamed(HashSet<string> secrets, string name, string? value)
+    {
+        if (SecretName().IsMatch(name) && IsSecret(value))
+        {
+            secrets.Add(value!);
+        }
+    }
+
+    private static void AddParameters(HashSet<string> secrets, JsonNode? node)
+    {
+        if (node is JsonArray items)
+        {
+            foreach (var item in items)
+            {
+                AddParameters(secrets, item);
+            }
+        }
+        else if (node is JsonObject item)
+        {
+            if (IsSecretParameter(item))
+            {
+                AddNamed(secrets, TextOf(item["name"])!, Unquoted(TextOf(item["value"])!));
+            }
+            foreach (var (_, value) in item)
+            {
+                AddParameters(secrets, value);
+            }
+        }
+    }
+
+    /// <summary>Allure writes the value of a parameter as JSON, a string in quotes; the steps and the errors have it without them.</summary>
+    private static string Unquoted(string value)
+    {
+        try
+        {
+            return value.StartsWith('"') ? TextOf(JsonNode.Parse(value)) ?? value : value;
+        }
+        catch (JsonException)
+        {
+            return value;
+        }
+    }
+
+    /// <summary>The table of a step: a secret column has a secret name in the header, a secret row of two columns in its first cell.</summary>
+    private static void AddTable(HashSet<string> secrets, string file)
+    {
+        using var table = new TextFieldParser(file, Encoding.UTF8) { TextFieldType = FieldType.Delimited, TrimWhiteSpace = false };
+        table.SetDelimiters(",");
+        var header = table.ReadFields() ?? [];
+        // The header of a table without one is its first row.
+        for (var row = header; row is not null; row = table.EndOfData ? null : table.ReadFields())
+        {
+            if (row.Length == 2)
+            {
+                AddNamed(secrets, row[0], row[1]);
+            }
+            for (var i = 0; !ReferenceEquals(row, header) && i < Math.Min(row.Length, header.Length); i++)
+            {
+                AddNamed(secrets, header[i], row[i]);
+            }
+        }
+    }
+
+    private static bool IsSecret(string? value) =>
+        value is not null && value.Trim().Length >= MinSecretLength && !NoSecrets.Contains(value.Trim());
+
+    /// <summary>The value as it is and as a URL, JSON, HTML or a CSV cell writes it.</summary>
+    private static IEnumerable<string> FormsOf(string secret) =>
+    [
+        secret,
+        Uri.EscapeDataString(secret),
+        JavaScriptEncoder.Default.Encode(secret),
+        JavaScriptEncoder.UnsafeRelaxedJsonEscaping.Encode(secret),
+        WebUtility.HtmlEncode(secret),
+        secret.Replace("\"", "\"\"", StringComparison.Ordinal),
+    ];
+
+    private static string Mask(string text, IReadOnlyList<string> secrets)
+    {
+        foreach (var secret in secrets)
+        {
+            text = text.Replace(secret, HiddenValue, StringComparison.Ordinal);
+        }
+        text = UrlPassword().Replace(text, $"$1{HiddenValue}@");
+        text = ConnectionPassword().Replace(text, $"$1{HiddenValue}");
+        text = AuthorizationHeader().Replace(text, $"$1{HiddenValue}");
+        return WebToken().Replace(text, HiddenValue);
+    }
+
+    [GeneratedRegex("passw(or)?d|passphrase|secret|token|credential|(api|access|private|account)[ _-]?key|connection[ _-]?string|пароль|секрет|токен", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex SecretName();
+
+    [GeneratedRegex(@"(://[^/\s:@]*:)[^/\s@]+@")]
+    private static partial Regex UrlPassword();
+
+    [GeneratedRegex(@"\b((?:password|pwd)\s*=\s*)[^;\s""'<&]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ConnectionPassword();
+
+    [GeneratedRegex(@"(authorization[""']?\s*[:=]\s*[""']?(?:bearer|basic)\s+)[^\s""',]+", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex AuthorizationHeader();
+
+    [GeneratedRegex(@"\beyJ[\w-]+\.[\w-]+\.[\w-]*")]
+    private static partial Regex WebToken();
+}

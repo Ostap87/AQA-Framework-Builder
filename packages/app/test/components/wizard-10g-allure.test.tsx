@@ -87,6 +87,11 @@ describe('the wizard (R-C189)', () => {
     expect(screen.getByText(/Allure Report \(Allure\.NUnit\) was deselected because it was only selected by default/)).toBeTruthy();
     await openStep(user, /Reports/);
     expect((screen.getByRole('checkbox', { name: /Allure\.NUnit/ }) as HTMLInputElement).checked).toBe(false);
+    // Plan v3 (R-C371): Allure.Reqnroll is there instead, for the user to choose.
+    const adapter = screen.getByRole('checkbox', { name: /Allure\.Reqnroll/ }) as HTMLInputElement;
+    expect(adapter.checked).toBe(false);
+    await user.click(adapter);
+    expect(adapter.checked).toBe(true);
   });
 
   it('offers Remove for an Allure the user chose, on its card and in the issues', async () => {
