@@ -704,6 +704,14 @@ record for each new decision and list it in `docs/adr/README.md`.
 - **pytest-check**{{#if project.includeExamples}} (`{{py.paths.softChecksTest}}`){{/if}}: a failed check inside `with check:`, or of a helper such as
   `check.equal(actual, expected)`, does not stop the test, which fails at its end with every failed check. Use a plain
   `assert` when the next steps make no sense after a failure.
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid))}}
+  The helpers print their operands as they are: compare a token, a stored secret or a URL with a password only with an
+  `assert` inside `with check:`, which hides them as in any other test.
+{{/if}}
+{{#if has.pytestTimeout}}
+  Outside Windows a test that reaches its pytest-timeout limit inside `with check:` goes on without a limit: keep long
+  waits outside the block.
+{{/if}}
 {{/if}}
 {{#if has.pyhamcrest}}
 - **PyHamcrest**{{#if project.includeExamples}} (`{{py.paths.hamcrestTest}}`){{/if}}: `assert_that(value, matcher)` with composable matchers (`has_entries`,
@@ -1424,7 +1432,8 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   warnings summary, the test ids (a parametrize value in a test name), output pytest does not capture (`-s`, `log_cli`){{#if has.allurePytest}},
   binary attachments (screenshots, traces, videos){{/if}}{{#if has.reportportal}}, the log records the ReportPortal agent sends while a test runs (the
   failure text it sends is masked){{/if}}{{#if has.playwrightWeb}}, Playwright traces{{/if}} and values obtained during the run (issued tokens, the values read from a
-  secret store) are not masked by it: the checks above keep those out of the reports{{#if (and has.authClient has.playwrightRequest)}}, not out of a Playwright trace{{/if}}.
+  secret store) are not masked by it: the checks above keep those out of the reports{{#if has.pytestCheck}}, except from the helpers of pytest-check (`check.equal`)
+  that print their operands{{/if}}{{#if (and has.authClient has.playwrightRequest)}}, not out of a Playwright trace{{/if}}.
 
 {{/if}}
 {{#if (or has.ruff has.mypy has.quality)}}

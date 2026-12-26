@@ -1,8 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
-import { resolve, validateSelection } from '@fb/engine';
+import { applyRequiredDefaults, resolve, validateSelection } from '@fb/engine';
 import type { Catalog, Selection } from '@fb/engine';
 import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
@@ -122,28 +121,42 @@ describe('Python catalog, plan 9e (stream J)', () => {
       expect([...tree.keys()].filter((path) => /soft_checks/.test(path))).toEqual(['tests/test_soft_checks.py']);
     });
 
-    it.each(['single', 'multi'] as const)('pytest-check is registered after the secret redaction of conftest.py (%s)', (structure) => {
-      for (const infrastructure of ['hashicorp-vault', 'aws-secrets-manager', 'playwright-server']) {
-        const chosen = { infrastructure: [infrastructure] };
-        const tree = generatePy(select({ ...chosen, assertions: ['pytest-check'] }, structure));
+    // The choices that make each option with secret redaction (the infra-base templates) selectable.
+    const MASKING: Record<string, Record<string, string[]>> = {
+      'auth-client': { infrastructure: ['keycloak'] },
+      'aws-secrets-manager': { infrastructure: ['aws-secrets-manager'] },
+      'azure-playwright': { infrastructure: ['azure-playwright'] },
+      'browserstack-web': { infrastructure: ['browserstack-web'] },
+      'hashicorp-vault': { infrastructure: ['hashicorp-vault'] },
+      'playwright-server': { infrastructure: ['playwright-server'] },
+      'sauce-labs-web': { infrastructure: ['sauce-labs-web'] },
+      'selenium-grid': { web: ['selenium'], api: ['requests'], infrastructure: ['selenium-grid'] },
+      'testmu-ai-web': { infrastructure: ['testmu-ai-web'] },
+    };
+
+    it('every option that masks secrets in the reports is covered below', () => {
+      const masking = catalog.options.filter((option) => option.templates?.includes('infra-base')).map((option) => option.id);
+      expect(masking.sort()).toEqual(Object.keys(MASKING));
+    });
+
+    it.each(Object.keys(MASKING).flatMap((id) => (['single', 'multi'] as const).map((structure) => [id, structure] as const)))(
+      'pytest-check is registered after the secret redaction of conftest.py (%s, %s)',
+      (id, structure) => {
+        const selection = applyRequiredDefaults(catalog, select({ ...MASKING[id], assertions: ['pytest-check'] }, structure));
+        expect(resolve(catalog, selection).options.map(({ option }) => option.id)).toContain(id);
+        const tree = generatePy(selection);
         expect(text(tree, 'pyproject.toml')).toContain('    "-p",\n    "no:check",\n');
         const conftest = text(tree, structure === 'multi' ? 'conftest.py' : 'tests/conftest.py');
         expect(conftest).toMatch(/pytest_plugins = \[\n(?: {4}".*",\n)* {4}"[\w.]+\.infra\.soft_checks",\n\]/);
         expect(conftest).toContain('redaction_hooks(SECRET_VARIABLES');
+        expect(text(tree, 'README.md')).toContain('The helpers print their operands as they are');
         pathOf(tree, 'infra/soft_checks.py');
         pathOf(tree, 'tests/infra/test_soft_checks_redaction.py');
-        const without = generatePy(select(chosen, structure));
+        const without = generatePy({ ...selection, choices: { ...selection.choices, assertions: [] } });
         expect([...without.keys()].filter((path) => /soft_checks/.test(path))).toEqual([]);
         expect(text(without, 'pyproject.toml')).not.toContain('no:check');
-      }
-    });
-
-    it('every option that masks secrets in the reports registers pytest-check after the redaction', () => {
-      const masking = catalog.options.filter((option) => option.templates?.includes('infra-base')).map((option) => option.id);
-      expect(masking.length).toBeGreaterThan(5);
-      const wiring = readFileSync(join(ROOT, 'templates/python/pytest-check/src/{{pkg}}/infra/soft_checks.py.hbs'), 'utf8').split('\n')[0];
-      for (const id of masking) expect(wiring).toContain(`has.${id.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase())}`);
-    });
+      },
+    );
   });
 
   describe('test data', () => {

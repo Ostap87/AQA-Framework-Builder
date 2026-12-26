@@ -8,8 +8,8 @@ entries:
     date: 2026-12-26
     source: "plan v5: pytest-check"
     summary:
-      en: "New option pytest-check in the Assertions step: soft assertions for pytest, with secrets masked in failed checks."
-      uk: "Новий варіант pytest-check на кроці Assertions: м'які перевірки для pytest, з прихованими секретами в невдалих перевірках."
+      en: "New option pytest-check in the Assertions step: soft assertions for pytest, with the secrets of environment variables masked in failed checks."
+      uk: "Новий варіант pytest-check на кроці Assertions: м'які перевірки для pytest; секрети зі змінних середовища в невдалих перевірках приховуються."
     changes:
       options:
         added:

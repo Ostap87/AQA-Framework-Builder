@@ -51,10 +51,11 @@ def test_the_secrets_of_failed_checks_are_masked(pytester: pytest.Pytester, monk
         assert FAKE_KEY not in report
 
 
+@pytest.mark.parametrize("args", [(), ("-p", "no:check", "-p", "pytest_check.plugin")], ids=["autoload", "module"])
 def test_a_run_that_could_not_mask_them_does_not_start(
-    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, args: tuple[str, ...]
 ) -> None:
-    result = _run(pytester, monkeypatch)
+    result = _run(pytester, monkeypatch, *args)
     assert result.ret == pytest.ExitCode.USAGE_ERROR
     result.stderr.fnmatch_lines(["*add `-p no:check`*"])
 {{/if}}

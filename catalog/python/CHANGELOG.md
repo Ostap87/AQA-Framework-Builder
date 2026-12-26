@@ -14,7 +14,7 @@ edit this file by hand.
 
 ## 2026.12.20 - 2026-12-26
 
-New option pytest-check in the Assertions step: soft assertions for pytest, with secrets masked in failed checks. _(plan v5: pytest-check)_
+New option pytest-check in the Assertions step: soft assertions for pytest, with the secrets of environment variables masked in failed checks. _(plan v5: pytest-check)_
 
 ### Added
 
