@@ -1,0 +1,46 @@
+id: pytest-check
+step: assertions
+name: pytest-check
+summary:
+  en: >-
+    pytest-check: soft assertions for pytest. A failed check does not stop the test; the test runs to its end and then
+    fails with every failed check.
+  uk: >-
+    pytest-check: м'які перевірки для pytest. Невдала перевірка не зупиняє тест: він виконується до кінця, а потім падає
+    з переліком усіх невдалих перевірок.
+details:
+  en: >-
+    Why chosen: the most downloaded soft assertion plugin for pytest. `with check:` keeps the plain assert and its
+    message, and helpers such as check.equal and check.is_in need no block, so one run shows every wrong field of a
+    page or a response. What is generated: tests/test_soft_checks.py, examples on an inline user record; with secret
+    redaction in the project, the plugin is registered so that the secrets in failed checks are masked too. When not:
+    the next steps make no sense after a failed check; keep the plain assert there. MIT.
+  uk: >-
+    Чому обирають: найбільш завантажуваний плагін м'яких перевірок для pytest. `with check:` зберігає звичайний assert і
+    його повідомлення, а помічникам на зразок check.equal і check.is_in блок не потрібен, тож один запуск показує всі
+    хибні поля сторінки чи відповіді. Що генерується: tests/test_soft_checks.py — приклади на вбудованому записі
+    користувача; якщо проєкт приховує секрети у звітах, плагін підключено так, що секрети в невдалих перевірках теж
+    приховуються. Коли не підходить: після невдалої перевірки наступні кроки не мають сенсу; там лишайте звичайний
+    assert. MIT.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: full
+module: core
+versions:
+  - label: current
+    version: 3.2.0
+    artifacts: []
+    packages:
+      - name: pytest-check
+        version: 3.2.0
+        dev: true
+templates: [pytest-check]
+verifiedAt: "2026-12-26"
+sourceUrls:
+  - https://pypi.org/project/pytest-check/
+  - https://github.com/okken/pytest-check
+docsUrl: https://github.com/okken/pytest-check#readme
+githubRepo: okken/pytest-check

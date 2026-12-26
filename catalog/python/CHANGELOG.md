@@ -12,6 +12,14 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.20 - 2026-12-26
+
+New option pytest-check in the Assertions step: soft assertions for pytest, with secrets masked in failed checks. _(plan v5: pytest-check)_
+
+### Added
+
+- **pytest-check** (`pytest-check`), step `assertions`: 3.2.0.
+
 ## 2026.12.19 - 2026-12-26
 
 Python: the Xray and Zephyr Scale commands of the README run in a subshell, so set -e does not stay in the terminal. _(plan v5: leftovers)_

@@ -263,7 +263,7 @@ Debugging with the plugins:
   hence `--timeout 0` in the `PWDEBUG=1` command above.
 {{/if}}
 {{#if has.pytestXdist}}
-- `{{py.pm.run}}pytest -s -p no:xdist -o addopts=""{{#if has.pytestTimeout}} --timeout 0{{/if}} --playwright-debug=cli -k <test>`
+- `{{py.pm.run}}pytest -s -p no:xdist{{#if (and has.pytestCheck (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)))}} -p no:check{{/if}} -o addopts=""{{#if has.pytestTimeout}} --timeout 0{{/if}} --playwright-debug=cli -k <test>`
   pauses the test for `playwright cli attach`: pytest-playwright refuses `--playwright-debug=cli` with `-n 0`,
   `-n 1` hides the attach command, and `-p no:xdist` alone fails on `--numprocesses=auto`, so `-o addopts=""`
   drops the options of `pyproject.toml` (reports, traces{{#if has.pytestRerunfailures}}, reruns{{/if}}) for that run.
@@ -699,6 +699,11 @@ record for each new decision and list it in `docs/adr/README.md`.
 - **assertpy**{{#if project.includeExamples}} (`{{py.paths.assertpyTest}}`){{/if}}: `assert_that(value)` chains fluent checks (`is_equal_to`, `contains`,
   `is_length`, ...); inside `with soft_assertions():` a failed check does not stop the block, which then fails once
   with every failed check.
+{{/if}}
+{{#if has.pytestCheck}}
+- **pytest-check**{{#if project.includeExamples}} (`{{py.paths.softChecksTest}}`){{/if}}: a failed check inside `with check:`, or of a helper such as
+  `check.equal(actual, expected)`, does not stop the test, which fails at its end with every failed check. Use a plain
+  `assert` when the next steps make no sense after a failure.
 {{/if}}
 {{#if has.pyhamcrest}}
 - **PyHamcrest**{{#if project.includeExamples}} (`{{py.paths.hamcrestTest}}`){{/if}}: `assert_that(value, matcher)` with composable matchers (`has_entries`,

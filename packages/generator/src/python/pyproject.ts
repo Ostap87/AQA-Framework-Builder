@@ -507,6 +507,7 @@ const DISTRIBUTIONS: Readonly<
     imports: ['_pytest', 'py', 'pytest'],
     requires: ['colorama', 'exceptiongroup', 'iniconfig', 'packaging', 'pluggy', 'pygments', 'tomli'],
   },
+  'pytest-check': { requires: ['packaging', 'pytest', 'typing-extensions'] },
   'pytest-html': { requires: ['jinja2', 'pytest', 'pytest-metadata'] },
   'pytest-metadata': { requires: ['pytest'] },
   'pytest-mock': { requires: ['pytest'] },

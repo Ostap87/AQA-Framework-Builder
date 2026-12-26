@@ -4,6 +4,20 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.20
+    date: 2026-12-26
+    source: "plan v5: pytest-check"
+    summary:
+      en: "New option pytest-check in the Assertions step: soft assertions for pytest, with secrets masked in failed checks."
+      uk: "Новий варіант pytest-check на кроці Assertions: м'які перевірки для pytest, з прихованими секретами в невдалих перевірках."
+    changes:
+      options:
+        added:
+          - id: pytest-check
+            name: pytest-check
+            step: assertions
+            status: active
+            versions: [ 3.2.0 ]
   - catalogVersion: 2026.12.19
     date: 2026-12-26
     source: "plan v5: leftovers"

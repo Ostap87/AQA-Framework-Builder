@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
@@ -54,6 +55,7 @@ describe('Python catalog, plan 9e (stream J)', () => {
   it('pins the packages of every new option in the dev group', () => {
     const cases: [Record<string, string[]>, string[]][] = [
       [{ assertions: ['assertpy', 'pyhamcrest', 'dirty-equals'] }, ['assertpy==2.36.1', 'pyhamcrest==2.1.0', 'dirty-equals==0.11.0']],
+      [{ assertions: ['pytest-check'] }, ['pytest-check==3.2.0']],
       [{ data: ['factory-boy', 'hypothesis'] }, ['factory-boy==3.3.3', 'hypothesis==6.173.3']],
       [{ data: ['polyfactory'] }, ['polyfactory==3.5.0']],
       [{ data: ['data-excel', 'data-yaml'] }, ['openpyxl==3.1.5', 'defusedxml==0.7.1', 'pyyaml==6.0.4']],
@@ -110,6 +112,37 @@ describe('Python catalog, plan 9e (stream J)', () => {
       const tree = generatePy(select({ assertions: ['assertpy', 'pyhamcrest', 'dirty-equals'] }, 'single', { includeExamples: false }));
       expect([...tree.keys()].filter((path) => path.startsWith('tests/test_'))).toEqual([]);
       expect(text(tree, 'pyproject.toml')).toContain('"assertpy==2.36.1"');
+    });
+
+    it('pytest-check: an example test, and pytest loads the plugin itself when the project masks no secrets', () => {
+      const tree = generatePy(select({ assertions: ['pytest-check'] }));
+      expect(text(tree, 'tests/test_soft_checks.py')).toContain('from pytest_check import check');
+      expect(text(tree, 'README.md')).toContain('- **pytest-check** (`tests/test_soft_checks.py`)');
+      expect(text(tree, 'pyproject.toml')).not.toContain('no:check');
+      expect([...tree.keys()].filter((path) => /soft_checks/.test(path))).toEqual(['tests/test_soft_checks.py']);
+    });
+
+    it.each(['single', 'multi'] as const)('pytest-check is registered after the secret redaction of conftest.py (%s)', (structure) => {
+      for (const infrastructure of ['hashicorp-vault', 'aws-secrets-manager', 'playwright-server']) {
+        const chosen = { infrastructure: [infrastructure] };
+        const tree = generatePy(select({ ...chosen, assertions: ['pytest-check'] }, structure));
+        expect(text(tree, 'pyproject.toml')).toContain('    "-p",\n    "no:check",\n');
+        const conftest = text(tree, structure === 'multi' ? 'conftest.py' : 'tests/conftest.py');
+        expect(conftest).toMatch(/pytest_plugins = \[\n(?: {4}".*",\n)* {4}"[\w.]+\.infra\.soft_checks",\n\]/);
+        expect(conftest).toContain('redaction_hooks(SECRET_VARIABLES');
+        pathOf(tree, 'infra/soft_checks.py');
+        pathOf(tree, 'tests/infra/test_soft_checks_redaction.py');
+        const without = generatePy(select(chosen, structure));
+        expect([...without.keys()].filter((path) => /soft_checks/.test(path))).toEqual([]);
+        expect(text(without, 'pyproject.toml')).not.toContain('no:check');
+      }
+    });
+
+    it('every option that masks secrets in the reports registers pytest-check after the redaction', () => {
+      const masking = catalog.options.filter((option) => option.templates?.includes('infra-base')).map((option) => option.id);
+      expect(masking.length).toBeGreaterThan(5);
+      const wiring = readFileSync(join(ROOT, 'templates/python/pytest-check/src/{{pkg}}/infra/soft_checks.py.hbs'), 'utf8').split('\n')[0];
+      for (const id of masking) expect(wiring).toContain(`has.${id.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase())}`);
     });
   });
 

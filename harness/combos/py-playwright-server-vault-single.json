@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.pyplaywrightservervaultsingle",
     "version": "0.1.0",
-    "description": "uv project with a remote Playwright server (Testcontainers) as the only remote browser and HashiCorp Vault as the only secret store (one masked variable), with ruff, mypy, Bandit and Vulture",
+    "description": "uv project with a remote Playwright server (Testcontainers) as the only remote browser and HashiCorp Vault as the only secret store (one masked variable), pytest-check, with ruff, mypy, Bandit and Vulture",
     "environments": [
       "dev",
       "stage"
@@ -27,7 +27,9 @@
     "api": [
       "playwright-request"
     ],
-    "assertions": [],
+    "assertions": [
+      "pytest-check"
+    ],
     "data": [],
     "config": [
       "python-dotenv"
@@ -53,10 +55,10 @@
     "learning": []
   },
   "expect": {
-    "smokeTestsMin": 41,
-    "smokeTestsMax": 41,
-    "fullTestsMin": 46,
-    "fullTestsMax": 46,
+    "smokeTestsMin": 42,
+    "smokeTestsMax": 42,
+    "fullTestsMin": 50,
+    "fullTestsMax": 50,
     "fullRunExceedsSmoke": true,
     "docker": true
   }

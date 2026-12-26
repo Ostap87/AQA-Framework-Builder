@@ -90,7 +90,7 @@ from demo_sut.server import running_demo_sut
 # pact, so that no test sends data; remove this line to allow it.
 os.environ.setdefault("PACT_DO_NOT_TRACK", "true")
 {{/if}}
-{{#if (or has.reportportal has.xray has.testrail has.zephyrScale has.authClient has.hashicorpVault)}}
+{{#if (or has.reportportal has.xray has.testrail has.zephyrScale has.authClient has.hashicorpVault (and has.pytestCheck (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid))))}}
 
 pytest_plugins = [
 {{#if has.reportportal}}
@@ -108,6 +108,9 @@ pytest_plugins = [
 {{#if has.hashicorpVault}}
     "{{py.packages.core}}.secrets.assertions",
 {{/if}}
+{{/if}}
+{{#if (and has.pytestCheck (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid)))}}
+    "{{py.packages.core}}.infra.soft_checks",
 {{/if}}
 ]
 {{/if}}

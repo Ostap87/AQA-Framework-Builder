@@ -623,6 +623,16 @@
         "publishedAt": "2026-10-28"
       }
     },
+    "okken/pytest-check": {
+      "url": "https://github.com/okken/pytest-check",
+      "stars": 434,
+      "archived": false,
+      "pushedAt": "2026-12-12",
+      "latestRelease": {
+        "tag": "3.2.0",
+        "publishedAt": "2026-12-03"
+      }
+    },
     "openapi-generators/openapi-python-client": {
       "url": "https://github.com/openapi-generators/openapi-python-client",
       "stars": 2005,
@@ -1457,6 +1467,10 @@
     "pytest": {
       "weeklyDownloads": 254007243,
       "repository": "pytest-dev/pytest"
+    },
+    "pytest-check": {
+      "weeklyDownloads": 638991,
+      "repository": "okken/pytest-check"
     },
     "pytest-html": {
       "weeklyDownloads": 3713777,

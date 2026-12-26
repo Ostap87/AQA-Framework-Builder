@@ -1,0 +1,61 @@
+{{#if project.includeExamples}}
+{{#if (or has.playwrightServer has.azurePlaywright has.browserstackWeb has.sauceLabsWeb has.testmuAiWeb (or has.authClient has.hashicorpVault has.awsSecretsManager has.seleniumGrid))}}
+"""The secrets in the failed checks of pytest-check are masked in the test reports."""
+
+import inspect
+from pathlib import Path
+
+import pytest
+
+{{pyImport py.packages.core ".infra.redact" "redaction_hooks"}}
+
+pytest_plugins = ("pytester",)  # the `pytester` fixture: a pytest run of its own
+
+FAKE_KEY = "fake-key-value-1"
+"""Not a real key."""
+
+FAILED_CHECKS = """
+import os
+
+from pytest_check import check
+
+
+def test_login():
+    key = os.environ["FAKE_ACCESS_KEY"]
+    check.equal(key, "helper")
+    with check:
+        assert key == "block"
+"""
+
+
+def _run(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, *args: str) -> pytest.RunResult:
+    """Runs FAILED_CHECKS with the wiring of this project: the redaction of conftest.py, then infra.soft_checks."""
+    module = redaction_hooks.__module__
+    monkeypatch.setenv("FAKE_ACCESS_KEY", FAKE_KEY)
+    monkeypatch.setenv("PYTHONPATH", str(Path(inspect.getfile(redaction_hooks)).parents[module.count(".")]))
+    pytester.makeconftest(
+        f"from {module} import redaction_hooks\n\n"
+        f"pytest_plugins = ['{module.rpartition('.')[0]}.soft_checks']\n"
+        "pytest_runtest_makereport = redaction_hooks(('FAKE_ACCESS_KEY',))[0]\n"
+    )
+    pytester.makepyfile(test_login=FAILED_CHECKS)
+    return pytester.runpytest_subprocess("--junitxml=junit.xml", "-p", "no:cacheprovider", *args)
+
+
+def test_the_secrets_of_failed_checks_are_masked(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
+    result = _run(pytester, monkeypatch, "-p", "no:check")
+    result.assert_outcomes(failed=1)
+    for report in (result.stdout.str(), (pytester.path / "junit.xml").read_text(encoding="utf-8")):
+        assert "Failed Checks: 2" in report
+        assert "***" in report
+        assert FAKE_KEY not in report
+
+
+def test_a_run_that_could_not_mask_them_does_not_start(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    result = _run(pytester, monkeypatch)
+    assert result.ret == pytest.ExitCode.USAGE_ERROR
+    result.stderr.fnmatch_lines(["*add `-p no:check`*"])
+{{/if}}
+{{/if}}
