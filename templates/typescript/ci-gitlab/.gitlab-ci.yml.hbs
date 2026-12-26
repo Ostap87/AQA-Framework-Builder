@@ -2,6 +2,9 @@
 # - merge requests: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
 # - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite ({{@root.pm.test}})
 # - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (ENV)
+{{#if (or has.docker has.podman dockerTagged)}}
+# - pipeline schedules and "Run pipeline": {{#if (or has.docker has.podman)}}docker compose config and docker build (the docker job){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the @docker tests when RUN_DOCKER_TESTS is true (the docker-tests job){{/if}}
+{{/if}}
 {{#if (or has.sonar has.gitleaks)}}
 # - merge requests and "Run pipeline", in their own jobs: {{#if has.sonar}}the Sonar analysis{{/if}}{{#if (and has.sonar has.gitleaks)}} and {{/if}}{{#if has.gitleaks}}the secret scan of the git history{{/if}}
 {{/if}}
@@ -215,7 +218,7 @@ docker:
   before_script: []
   script:
     - docker compose config -q
-    - docker build -t {{project.artifactId}}:ci .
+    - docker build -t {{project.artifactId}}-tests:ci .
 {{/if}}
 {{#if dockerTagged}}
 {{#if (or has.docker has.podman)}}
@@ -241,6 +244,10 @@ docker-tests:
     - curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://docker:2375/_ping
 {{#if has.playwrightTest}}
     - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
+{{#if has.qase}}
+    # Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+    - export QASE_MODE=off
 {{/if}}
     - {{@root.pm.run}} test:docker
   artifacts:

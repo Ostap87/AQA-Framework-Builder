@@ -23,8 +23,8 @@
 // - Secret scan: every commit, gitleaks over the whole git history (agent-side checkout; the agent needs curl, tar, sha256sum)
 {{/if}}
 {{#if (or has.containers has.dockerTagged)}}
-// - Docker: every night at 04:00 (server time) and on "Run...": {{#if has.containers}}docker compose config and docker build{{#if has.dockerTagged}},{{/if}}{{/if}}{{#if has.dockerTagged}}
-//   the tests tagged docker if env.RUN_DOCKER_TESTS is true{{/if}}; the agents need Docker{{#if has.containers}} with the compose plugin{{/if}}
+// - Docker: every night at 04:00 (server time) and on "Run...":
+//   {{#if has.containers}}docker compose config and docker build{{#if has.dockerTagged}}, {{/if}}{{/if}}{{#if has.dockerTagged}}the tests tagged docker if env.RUN_DOCKER_TESTS is true{{/if}}; the agents need Docker{{#if has.containers}} with the compose plugin{{/if}}
 {{/if}}
 import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
@@ -367,21 +367,27 @@ object Docker : BuildType({
             scriptContent = """
                 set -e
                 docker compose config -q
-                docker build -t {{project.artifactId}}:ci .
+                docker build -t {{project.artifactId}}-tests:ci .
             """.trimIndent()
         }
 {{/if}}
 {{#if has.dockerTagged}}
         script {
             name = "Run the docker tests"
+{{#if has.qase}}
+            // Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{/if}}
             // Kotlin reads a dollar sign before a name itself; ${'$'} passes a literal one to the shell.
             scriptContent = """
-                case "$(printf '%s' "${'$'}RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+                case "$(echo "${'$'}RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
                   true | 1 | yes) ;;
                   *) echo "The docker tests are skipped: set env.RUN_DOCKER_TESTS to true to run them."; exit 0 ;;
                 esac
                 set -e
                 chmod +x mvnw
+{{#if has.qase}}
+                export QASE_MODE=off
+{{/if}}
                 docker info >/dev/null
                 ./mvnw -B test -Pdocker -Denv={{defaultEnv}}
             """.trimIndent()

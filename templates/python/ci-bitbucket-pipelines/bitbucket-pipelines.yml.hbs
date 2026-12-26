@@ -14,6 +14,12 @@
 image: {{py.pm.ci.image}}
 
 definitions:
+{{#if (or has.docker has.podman)}}
+  services:
+    docker:
+      # docker build runs in this service; its default 1024 MB are little for an image with browsers and dependencies.
+      memory: 2048
+{{/if}}
   caches:
     {{py.pm.ci.bitbucketCacheName}}: {{py.pm.ci.bitbucketCachePath}}
   steps:

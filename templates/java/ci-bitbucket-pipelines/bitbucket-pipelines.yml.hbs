@@ -8,6 +8,12 @@ image:
   run-as-user: 1001
 
 definitions:
+{{#if has.containers}}
+  services:
+    docker:
+      # docker build runs in this service; its default 1024 MB are little for an image with browsers and dependencies.
+      memory: 2048
+{{/if}}
   steps:
     - step: &tests
         name: Tests
@@ -259,6 +265,6 @@ pipelines:
             - docker
           script:
             - docker compose config -q
-            - docker build -t {{project.artifactId}}:ci .
+            - docker build -t {{project.artifactId}}-tests:ci .
 {{/if}}
 {{/cmd}}

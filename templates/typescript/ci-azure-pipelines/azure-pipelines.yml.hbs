@@ -3,6 +3,9 @@
 #   below; Azure Repos: a build validation branch policy on the main branch)
 # - nightly at 02:00 UTC on main: the full suite ({{@root.pm.test}})
 # - "Run pipeline": the chosen suite against the chosen environment
+{{#if (or has.docker has.podman dockerTagged)}}
+# - nightly and "Run pipeline": {{#if (or has.docker has.podman)}}docker compose config and docker build (the docker job){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the @docker tests when RUN_DOCKER_TESTS is true (the docker_tests job){{/if}}
+{{/if}}
 {{#if (or has.sonar has.gitleaks)}}
 # - pull requests and "Run pipeline", in their own jobs: {{#if has.sonar}}the Sonar analysis{{/if}}{{#if (and has.sonar has.gitleaks)}} and {{/if}}{{#if has.gitleaks}}the secret scan of the git history{{/if}}
 {{/if}}
@@ -301,7 +304,7 @@ jobs:
       - bash: docker compose config -q
         displayName: Validate compose.yaml
 
-      - bash: docker build -t {{project.artifactId}}:ci .
+      - bash: docker build -t {{project.artifactId}}-tests:ci .
         displayName: Build the image of the Dockerfile
 {{/if}}
 {{#if dockerTagged}}
@@ -342,7 +345,10 @@ jobs:
 {{/if}}
 {{/if}}
 
-      - bash: {{@root.pm.run}} test:docker
+{{#if has.qase}}
+      # Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{/if}}
+      - bash: {{#if has.qase}}export QASE_MODE=off; {{/if}}{{@root.pm.run}} test:docker
         displayName: Run the docker tests
 
       - task: PublishTestResults@2

@@ -24,8 +24,8 @@
 // - Secret scan: every commit, gitleaks over the whole git history (agent-side checkout; the agent needs curl, tar, sha256sum)
 {{/if}}
 {{#if (or has.docker has.podman dockerTagged)}}
-// - Docker: every night at 04:00 (server time) and on "Run...": {{#if (or has.docker has.podman)}}docker compose config and docker build{{#if dockerTagged}},{{/if}}{{/if}}{{#if dockerTagged}}
-//   the docker tests if env.RUN_DOCKER_TESTS is true{{/if}}; the agents need Docker{{#if (or has.docker has.podman)}} with the compose plugin{{/if}}
+// - Docker: every night at 04:00 (server time) and on "Run...":
+//   {{#if (or has.docker has.podman)}}docker compose config and docker build{{#if dockerTagged}}, {{/if}}{{/if}}{{#if dockerTagged}}the docker tests if env.RUN_DOCKER_TESTS is true{{/if}}; the agents need Docker{{#if (or has.docker has.podman)}} with the compose plugin{{/if}}
 {{/if}}
 import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
@@ -418,14 +418,20 @@ object Docker : BuildType({
 {{#if dockerTagged}}
         script {
             name = "Run the docker tests"
+{{#if has.qase}}
+            // Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{/if}}
             // Kotlin reads a dollar sign before a name itself; ${'$'} passes a literal one to the shell.
             scriptContent = """
-                case "$(printf '%s' "${'$'}RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+                case "$(echo "${'$'}RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
                   true | 1 | yes) ;;
                   *) echo "The docker tests are skipped: set env.RUN_DOCKER_TESTS to true to run them."; exit 0 ;;
                 esac
                 set -e
             """.trimIndent() + "\n" + {{py.pm.ci.teamcityObject}}.INSTALL.trimIndent() + "\n" + """
+{{#if has.qase}}
+                export QASE_MODE=off
+{{/if}}
                 {{py.pm.agentRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml
             """.trimIndent()
         }

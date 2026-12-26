@@ -206,7 +206,7 @@ show the value, so tests check token lengths or claims, never the text. HashiCor
 Secrets Manager (boto3 1.45.0, the pin of the `aws-sdk` option) implement one `SecretStore` protocol; the Vault
 address follows the same URL rules, also without a query or fragment (`VAULT_ALLOW_HTTP=1` allows http to a test
 server). Smoke tests run against in-process stubs; Keycloak, Vault and the moto emulator run in Docker under
-`pytest -m docker`, real cloud services only under `pytest -m cloud`, and neither runs in the generated CI. With any
+`pytest -m docker`, which the generated CI runs only when `RUN_DOCKER_TESTS` is true, and real cloud services only under `pytest -m cloud`, which it never runs. With any
 of these options the conftest hook of `infra/redact.py` masks `AUTH_CLIENT_SECRET`, `AUTH_PASSWORD`, `VAULT_TOKEN`
 and the AWS secret keys with `***` in the terminal, junit.xml and the HTML report, also without a remote browser.
 
@@ -569,7 +569,7 @@ What the generated project can use:
   pushes (not on the nightly run).
 - **Infrastructure** (step 24, multi-select, optional; Docker is preselected in a fresh wizard). Containers: Docker or
   Podman get a `Dockerfile` whose image runs the smoke tests (the Playwright image or the Selenium standalone image of the
-  default browser with the Temurin JDK copied in, otherwise `eclipse-temurin`; tags pinned, Selenium images amd64 only),
+  default browser with the Temurin JDK copied in, otherwise `eclipse-temurin`; tags pinned; the Selenium images of Edge are amd64 only),
   `.dockerignore` and a `docker-compose.yml` with the `tests` service and, behind compose profiles, the services the
   selection needs (Selenium Grid, Playwright server, Keycloak, Vault, Kafka, RabbitMQ, SonarQube). Remote browsers:
   Selenium Grid 4.54.0 (Selenium, Selenide) or the Playwright 1.66.0 server, switched on by `browser.remote.url`

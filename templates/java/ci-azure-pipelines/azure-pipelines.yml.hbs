@@ -4,6 +4,9 @@
 #   branch policy on the main branch)
 # - nightly at 02:00 UTC on main: regression suite
 # - "Run pipeline": the chosen suite against the chosen environment
+{{#if (or has.containers has.dockerTagged)}}
+# - nightly and "Run pipeline": {{#if has.containers}}docker compose config and docker build (the docker job){{/if}}{{#if (and has.containers has.dockerTagged)}}, {{/if}}{{#if has.dockerTagged}}the tests tagged docker when RUN_DOCKER_TESTS is true (the docker_tests job){{/if}}
+{{/if}}
 trigger: none
 
 pr:
@@ -401,7 +404,7 @@ jobs:
       - bash: docker compose config -q
         displayName: Validate docker-compose.yml
 
-      - bash: docker build -t {{project.artifactId}}:ci .
+      - bash: docker build -t {{project.artifactId}}-tests:ci .
         displayName: Build the image of the Dockerfile
 {{/if}}
 {{#if has.dockerTagged}}
@@ -437,7 +440,10 @@ jobs:
         displayName: Install the OS libraries for the Playwright browser
 {{/if}}
 
-      - bash: docker info >/dev/null && ./mvnw -B test -Pdocker -Denv='$\{{ parameters.env }}'
+{{#if has.qase}}
+      # Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{/if}}
+      - bash: {{#if has.qase}}export QASE_MODE=off; {{/if}}docker info >/dev/null && ./mvnw -B test -Pdocker -Denv='$\{{ parameters.env }}'
         displayName: Run the docker tests
 
       - task: PublishTestResults@2

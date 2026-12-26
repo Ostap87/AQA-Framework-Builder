@@ -119,6 +119,24 @@ describe.each(LANGUAGES)('Docker checks in the CI of a %s project', (language) =
     for (const name of ['Docker', 'Docker tests']) {
       expect(stage(name), name).toContain("triggeredBy 'TimerTrigger'");
       expect(stage(name), name).toContain("triggeredBy cause: 'UserIdCause'");
+      // "Build with Parameters" of a pull request also has the UserIdCause.
+      expect(stage(name), name).toMatch(/when \{\s+allOf \{\s+not \{ changeRequest\(\) \}/);
+    }
+    // A failed test must not skip the later Docker stages.
+    expect(stage('Tests')).toContain("catchError(buildResult: 'FAILURE', stageResult: 'FAILURE')");
+    if (language === 'java') {
+      const docker = stage('Docker tests');
+      expect(docker.indexOf('junit testResults:')).toBeGreaterThan(-1);
+      expect(docker.indexOf('junit testResults:')).toBeLessThan(docker.indexOf('-delete'));
+      expect(docker.indexOf('-delete')).toBeLessThan(docker.indexOf(TESTS[language]));
+    }
+    if (language === 'typescript') {
+      // test:docker writes the same report files: the results of the main run move away first and are still published.
+      const docker = stage('Docker tests');
+      expect(docker.indexOf('mv "$d" main-run/')).toBeGreaterThan(-1);
+      expect(docker.indexOf('mv "$d" main-run/')).toBeLessThan(docker.indexOf(TESTS[language]));
+      expect(source).toContain("junit testResults: 'test-results/junit.xml, main-run/test-results/junit.xml'");
+      expect(source).toMatch(/archiveArtifacts artifacts: '[^']*main-run\/\*\*/);
     }
     expect(stage('Docker')).toContain('docker compose config -q');
     expect(stage('Docker')).not.toContain('RUN_DOCKER_TESTS');
@@ -133,6 +151,8 @@ describe.each(LANGUAGES)('Docker checks in the CI of a %s project', (language) =
     expect(build).toContain('schedulingPolicy = daily');
     expect(build.slice(build.indexOf('triggers {'))).not.toContain('vcs {');
     expect(build).toContain('text("env.RUN_DOCKER_TESTS", ""');
+    // Two % in one script would be a parameter reference.
+    expect(build.slice(build.indexOf('RUN_DOCKER_TESTS" |')).split('"""')[0]).not.toContain('%');
     expect(build.indexOf('exit 0')).toBeGreaterThan(-1);
     expect(build.indexOf('exit 0')).toBeLessThan(build.indexOf(TESTS[language]));
   });
@@ -140,6 +160,7 @@ describe.each(LANGUAGES)('Docker checks in the CI of a %s project', (language) =
   it('bitbucket-pipelines: a custom pipeline with the checks only', () => {
     const config = yamlOf(language, 'bitbucket-pipelines', BOTH);
     const step = config['pipelines']['custom']['docker'][0]['step'] as Yaml;
+    expect(config['definitions']['services']['docker']).toEqual({ memory: 2048 });
     expect(step['script']).toEqual(['docker compose config -q', expect.stringMatching(/^docker build -t \S+:ci \.$/)]);
     expect(JSON.stringify(config['pipelines']['pull-requests'] ?? {})).not.toContain('docker compose');
   });
@@ -149,6 +170,37 @@ describe.each(LANGUAGES)('Docker checks in the CI of a %s project', (language) =
       const source = configOf(language, ci, BOTH, { includeExamples: false });
       expect(source, ci).toContain('docker compose config -q');
       expect(source, ci).not.toContain('RUN_DOCKER_TESTS');
+    }
+  });
+
+  it.each(Object.keys(FILES).filter((ci) => ci !== 'bitbucket-pipelines'))('%s: the docker tests send nothing to Qase', (ci) => {
+    const source = configOf(language, ci, BOTH, { choices: { tms: ['qase'] } });
+    if (ci === 'circleci') {
+      // The container of the tests gets only the variables named here.
+      const names = [...source.slice(source.indexOf('\n  docker-tests:')).split('infinity')[0]!.matchAll(/ -e (\w+)=/g)].map((m) => m[1]);
+      expect(names).toContain('CI');
+      expect(names.filter((name) => name!.startsWith('QASE'))).toEqual([]);
+      return;
+    }
+    const at = source.indexOf(TESTS[language]);
+    expect(source.lastIndexOf('export QASE_MODE=off', at)).toBeGreaterThan(at - 200);
+    expect(configOf(language, ci, BOTH)).not.toContain('QASE_MODE');
+  });
+
+  it.each(['gitlab-ci', 'azure-pipelines', 'circleci', 'jenkins'])('%s: the header of the file names the Docker jobs', (ci) => {
+    const header = (infrastructure: string[]): string => configOf(language, ci, infrastructure).split(/\n(?!#|\/\/)/)[0]!;
+    expect(header([])).not.toMatch(/docker compose|RUN_DOCKER_TESTS/);
+    expect(header(IMAGE)).toContain('docker compose config and docker build');
+    expect(header(TAGGED)).toContain('when RUN_DOCKER_TESTS is true');
+  });
+
+  it('has no blank-line pairs in the README and no trailing spaces in the CI files', () => {
+    for (const ci of Object.keys(FILES)) {
+      for (const infrastructure of [IMAGE, TAGGED, BOTH]) {
+        const tree = treeOf(language, ci, infrastructure);
+        expect(text(tree, 'README.md'), `${ci} ${infrastructure}`).not.toMatch(/\n\n\n/);
+        expect(text(tree, FILES[ci]!), `${ci} ${infrastructure}`).not.toMatch(/[ \t]\n/);
+      }
     }
   });
 

@@ -3,6 +3,9 @@
 # - every push: the smoke suite{{#if has.qualityChecks}}, the code checks{{/if}}{{#if has.sonar}}{{#if has.gitleaks}},{{else}} and{{/if}} Sonar{{/if}}{{#if has.gitleaks}} and the secret scan{{/if}} as parallel jobs
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite{{#if has.qase}}, env and qase (on: send the results){{else}} and env{{/if}}
 # - nightly regression: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
+{{#if (or has.containers has.dockerTagged)}}
+# - the nightly pipeline also runs {{#if has.containers}}docker compose config and docker build (the docker job){{/if}}{{#if (and has.containers has.dockerTagged)}}, {{/if}}{{#if has.dockerTagged}}the tests tagged docker when RUN_DOCKER_TESTS is true (the docker-tests job){{/if}}
+{{/if}}
 version: 2.1
 
 parameters:
@@ -222,7 +225,7 @@ jobs:
           command: docker compose config -q
       - run:
           name: Build the image of the Dockerfile
-          command: docker build -t {{project.artifactId}}:ci .
+          command: docker build -t {{project.artifactId}}-tests:ci .
 {{/if}}
 {{#if has.dockerTagged}}
 

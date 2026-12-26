@@ -20,8 +20,8 @@ details:
     rejects a duplicate with that database's error; MongoDB and Redis have their own. Their fixtures call
     require_docker() of docker/docker_runtime.py: it skips the tests when Docker does not answer, and fails them on
     CI or with REQUIRE_DOCKER=1. pyproject.toml adds -m "not docker" to the default options; pytest -m docker runs
-    them. The first run pulls the images (Oracle and SQL Server about 1 GB each). The CI runs the docker tests
-    only when the variable RUN_DOCKER_TESTS is true (Bitbucket Pipelines does not run them).
+    them. The first run pulls the images (Oracle and SQL Server about 1 GB each). A generated CI configuration
+    runs the docker tests only when the variable RUN_DOCKER_TESTS is true (Bitbucket Pipelines does not run them).
     Apache-2.0. When not: your database is only ever SQLite, or Docker is not allowed on your machines and CI
     agents.
   uk: >-
@@ -33,7 +33,8 @@ details:
     відхиляє дублікат з помилкою саме цієї БД; MongoDB і Redis мають власні. Їхні фікстури викликають
     require_docker() з docker/docker_runtime.py: він пропускає тести, коли Docker не відповідає, і провалює їх на CI
     або з REQUIRE_DOCKER=1. pyproject.toml додає -m "not docker" до типових параметрів; pytest -m docker запускає їх.
-    Перший запуск завантажує образи (Oracle і SQL Server — близько 1 ГБ кожен). CI запускає тести docker, лише
+    Перший запуск завантажує образи (Oracle і SQL Server — близько 1 ГБ кожен). Згенерована конфігурація
+    CI запускає тести docker, лише
     коли змінна RUN_DOCKER_TESTS має значення true (у Bitbucket Pipelines — не запускає).
     Apache-2.0. Коли не підходить: ваша БД — лише SQLite або Docker заборонений на ваших машинах і CI-агентах.
 status: active

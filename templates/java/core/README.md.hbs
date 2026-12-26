@@ -2411,7 +2411,7 @@ analysis when the `SONAR_TOKEN` environment variable exists (project settings or
 {{#if (or has.containers has.dockerTagged)}}
 
 {{#if (or has.containers (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci))}}
-The Docker checks in {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} run nightly{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity)}} and on manual runs{{/if}}, never for a pull request.
+The Docker checks in {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" (and has.bitbucketPipelines has.containers) "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} run nightly{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity)}} and on manual runs{{#if has.circleci}} (CircleCI: nightly only){{/if}}{{/if}}, never for a pull request.
 {{/if}}
 {{#if has.containers}}
 `docker compose config -q` checks `docker-compose.yml`, and `docker build` builds the `Dockerfile` under a local tag, never
@@ -2423,7 +2423,9 @@ The tests tagged `docker` (`./mvnw test -Pdocker`) start their own containers an
 only when the variable `RUN_DOCKER_TESTS` is `true` (or `1`, `yes`, in any case).
 {{/if}}
 {{/if}}
+{{#if (or has.containers has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci)}}
 
+{{/if}}
 {{#if has.jenkins}}
 - Jenkins: {{#if has.containers}}{{#if has.dockerTagged}}the stages `Docker` and `Docker tests`{{else}}the stage `Docker`{{/if}}{{else}}the stage `Docker tests`{{/if}}; the agent needs Docker{{#if has.containers}} with the compose plugin{{/if}}.{{#if has.dockerTagged}}
   Set the variable in Manage Jenkins > System > Global properties.{{/if}}

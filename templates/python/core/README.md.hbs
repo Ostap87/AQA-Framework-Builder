@@ -1548,7 +1548,7 @@ containers and pull their images; otherwise the job says in its summary how to e
 {{#if (or has.docker has.podman dockerTagged)}}
 
 {{#if (or (or has.docker has.podman) (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci))}}
-The Docker checks in {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} run nightly{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity)}} and on manual runs{{/if}}, never for a pull request.
+The Docker checks in {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" (and has.bitbucketPipelines (or has.docker has.podman)) "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} run nightly{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity)}} and on manual runs{{#if has.circleci}} (CircleCI: nightly only){{/if}}{{/if}}, never for a pull request.
 {{/if}}
 {{#if (or has.docker has.podman)}}
 `docker compose config -q` checks `compose.yaml`, and `docker build` builds the `Dockerfile` under a local tag, never
@@ -1560,7 +1560,9 @@ The `docker` tests (`{{py.pm.ciRun}}pytest -m docker`) start their own container
 only when the variable `RUN_DOCKER_TESTS` is `true` (or `1`, `yes`, in any case).
 {{/if}}
 {{/if}}
+{{#if (or (or has.docker has.podman) has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci)}}
 
+{{/if}}
 {{#if has.jenkins}}
 - Jenkins: {{#if (or has.docker has.podman)}}{{#if dockerTagged}}the stages `Docker` and `Docker tests`{{else}}the stage `Docker`{{/if}}{{else}}the stage `Docker tests`{{/if}}; the agent needs Docker{{#if (or has.docker has.podman)}} with the compose plugin{{/if}}.{{#if dockerTagged}}
   Set the variable in Manage Jenkins > System > Global properties.{{/if}}

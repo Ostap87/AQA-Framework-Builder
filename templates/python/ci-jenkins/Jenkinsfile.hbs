@@ -2,6 +2,9 @@
 // - every build of a branch or pull request (Multibranch Pipeline): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the chosen suite, smoke by default
 // - nightly around 02:00 on the main branch (timer trigger): the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
 // - "Build with Parameters": the chosen suite against the chosen environment
+{{#if (or has.docker has.podman dockerTagged)}}
+// - the nightly build and "Build with Parameters", never a pull request: {{#if (or has.docker has.podman)}}docker compose config and docker build (stage Docker){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the docker tests when RUN_DOCKER_TESTS is true (stage Docker tests){{/if}}
+{{/if}}
 {{#if (or ciTaggedRuns.length has.pipAudit)}}
 // - the nightly build and "Build with Parameters": the non-functional checks (stage Non-functional)
 {{/if}}
@@ -127,6 +130,20 @@ pipeline {
 
     stage('Tests') {
       steps {
+{{#if (or has.docker has.podman dockerTagged)}}
+        // A failed test marks the build failed but lets the Docker stages run.
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+{{#if py.openapiCheck}}
+          // The committed client of users.yaml must match a fresh generation (regenerate.py).
+          sh '{{py.pm.agentRun}}{{py.openapiCheck}}'
+{{/if}}
+          sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'
+{{#if py.propertyRun}}
+          // The property-based tests (marked property) are a tagged run of their own, with the full suite.
+          sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}{{py.propertyRun}}; fi'
+{{/if}}
+        }
+{{else}}
 {{#if py.openapiCheck}}
         // The committed client of users.yaml must match a fresh generation (regenerate.py).
         sh '{{py.pm.agentRun}}{{py.openapiCheck}}'
@@ -135,6 +152,7 @@ pipeline {
 {{#if py.propertyRun}}
         // The property-based tests (marked property) are a tagged run of their own, with the full suite.
         sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}{{py.propertyRun}}; fi'
+{{/if}}
 {{/if}}
       }
     }
@@ -215,11 +233,15 @@ pipeline {
 
     stage('Docker') {
       // docker compose config validates compose.yaml, docker build builds the image of the Dockerfile under a local
-      // tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. The nightly build and manual builds run it; the agent needs Docker with the compose plugin.
+      // tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. The nightly build and manual builds run it, a
+      // pull request build never does; the agent needs Docker with the compose plugin.
       when {
-        anyOf {
-          triggeredBy 'TimerTrigger'
-          triggeredBy cause: 'UserIdCause'
+        allOf {
+          not { changeRequest() }
+          anyOf {
+            triggeredBy 'TimerTrigger'
+            triggeredBy cause: 'UserIdCause'
+          }
         }
       }
       steps {
@@ -237,9 +259,10 @@ pipeline {
     stage('Docker tests') {
       // The docker tests start their own containers (Testcontainers), so the nightly build and
       // manual builds run them only when the environment variable RUN_DOCKER_TESTS is true (or 1, yes; Manage Jenkins >
-      // System > Global properties). The agent needs Docker.
+      // System > Global properties), never for a pull request. The agent needs Docker.
       when {
         allOf {
+          not { changeRequest() }
           anyOf {
             triggeredBy 'TimerTrigger'
             triggeredBy cause: 'UserIdCause'
@@ -253,7 +276,10 @@ pipeline {
       }
       steps {
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '{{py.pm.agentRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml'
+{{#if has.qase}}
+          // Only the main run sends its results to Qase, whatever QASE_MODE the CI system sets.
+{{/if}}
+          sh '{{#if has.qase}}export QASE_MODE=off; {{/if}}{{py.pm.agentRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml'
         }
       }
     }

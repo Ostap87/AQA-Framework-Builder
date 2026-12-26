@@ -2,6 +2,9 @@
 # - every push: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}}{{#if has.sonar}}, Sonar{{/if}}{{#if has.gitleaks}}, the secret scan{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke){{#if (or has.sonar has.gitleaks)}} as parallel jobs{{/if}}
 # - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite{{#if has.qase}}, env and qase (on: send the results){{else}} and env{{/if}}
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
+{{#if (or has.docker has.podman dockerTagged)}}
+# - the nightly pipeline also runs {{#if (or has.docker has.podman)}}docker compose config and docker build (the docker job){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the @docker tests when RUN_DOCKER_TESTS is true (the docker-tests job){{/if}}
+{{/if}}
 {{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
 #   (the nightly workflow also runs the non-functional checks, job nonfunctional{{#if has.dependencyAudit}}, and osv-scanner{{/if}})
 {{/if}}version: 2.1
@@ -228,7 +231,7 @@ jobs:
           command: docker compose config -q
       - run:
           name: Build the image of the Dockerfile
-          command: docker build -t {{project.artifactId}}:ci .
+          command: docker build -t {{project.artifactId}}-tests:ci .
 {{/if}}
 {{#if dockerTagged}}
 
@@ -268,6 +271,11 @@ jobs:
           command: docker exec tests sh -c '{{@root.pm.run}} test:docker'
       - store_test_results:
           path: test-results
+{{#if has.playwrightTest}}
+      - store_artifacts:
+          path: playwright-report
+          destination: playwright-report
+{{/if}}
       - store_artifacts:
           path: test-results
           destination: test-results
