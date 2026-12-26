@@ -29,6 +29,10 @@
           <LogFileName>{assembly}.junit.xml</LogFileName>
         </Configuration>
       </Logger>
+{{#if (and has.reportportal (or cs.xunit cs.mstest))}}
+      <!-- ReportPortal.VSTest.TestLogger: ReportPortal.json keeps it off until RP_ENABLED=true. -->
+      <Logger friendlyName="ReportPortal" />
+{{/if}}
     </Loggers>
   </LoggerRunSettings>
 {{#if cs.playwright}}

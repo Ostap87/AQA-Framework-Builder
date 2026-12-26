@@ -94,11 +94,19 @@ public abstract class BaseTest : PageTest
         }
         if (File.Exists(screenshot))
         {
+{{#if has.reportportal}}
+            ResultFiles.Add(TestContext, screenshot);
+{{else}}
             TestContext.AddResultFile(screenshot);
+{{/if}}
         }
         if (File.Exists(trace))
         {
+{{#if has.reportportal}}
+            ResultFiles.Add(TestContext, trace);
+{{else}}
             TestContext.AddResultFile(trace);
+{{/if}}
         }
     }
 

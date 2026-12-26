@@ -5,7 +5,7 @@
  *
  * - `RootNamespace` is the C# name of the project, so the namespaces follow the folders (`<Name>.Pages`) in every project.
  * - A test project: global usings of its runner (`NUnit.Framework`, `Xunit` or `Microsoft.VisualStudio.TestTools.UnitTesting`)
- *   and, with AwesomeAssertions, `AwesomeAssertions`; `RunSettingsFilePath` points `dotnet test` and the IDEs to
+ *   and, with AwesomeAssertions or Shouldly, `AwesomeAssertions` / `Shouldly`; `RunSettingsFilePath` points `dotnet test` and the IDEs to
  *   `.runsettings` next to the project file; xUnit v3 test projects are executables (`OutputType` Exe).
  * - `multi`: the framework library gets the packages of the framework code, every test project the packages of the
  *   tests ({@link isTestPackage}) and a reference to the framework library; the analyzers go to every project.
@@ -16,6 +16,7 @@
  *   test projects use through the project reference. A `.proto` without a `service` compiles to messages only
  *   (`GrpcServices="None"`); one with a service gets the client stub, and the server base classes too only in the
  *   project that hosts the example stub server (`Protocols/GrpcStubServer.cs`, R-C41).
+ *   The Snapshooter snapshots (`__snapshots__/`) stay next to their tests, where Snapshooter reads them.
  * - The project that hosts an in-process HTTP server (the demo application, the protocol stub server) references the
  *   ASP.NET Core shared framework for Kestrel (R-C37); there it does not reference the packages that framework already
  *   contains for the target framework (NU1510, as R-C29 for the .NET shared framework).
@@ -105,9 +106,9 @@ const RUNNER_USINGS: Record<string, string> = {
   mstest: 'Microsoft.VisualStudio.TestTools.UnitTesting',
 };
 
-/** The packages only the tests use (the runners, their Playwright adapters, Allure, assertions, test doubles); `multi` splits on it. */
+/** The packages only the tests use (the runners, their Playwright adapters, the reporters, assertions, test doubles); `multi` splits on it. */
 const TEST_PACKAGES =
-  /^(nunit|nunit3testadapter|nunit\.analyzers|microsoft\.net\.test\.sdk|junitxml\.testlogger|xunit\..+|xretry\..+|mstest\..+|microsoft\.playwright\.(nunit|xunit\.v3|mstest\.v4)|allure\.nunit|awesomeassertions|nsubstitute(\..+)?|microsoft\.extensions\.timeprovider\.testing)$/i;
+  /^(nunit|nunit3testadapter|nunit\.analyzers|microsoft\.net\.test\.sdk|junitxml\.testlogger|xunit\..+|xretry\..+|mstest\..+|microsoft\.playwright\.(nunit|xunit\.v3|mstest\.v4)|allure\.nunit|awesomeassertions|shouldly|snapshooter\..+|reportportal\..+|qase\..+|nsubstitute(\..+)?|microsoft\.extensions\.timeprovider\.testing)$/i;
 
 export const isTestPackage = (id: string): boolean => TEST_PACKAGES.test(id);
 
@@ -123,7 +124,7 @@ export function csContentFiles(project: CsProject, paths: Iterable<string>): str
   return [...paths]
     .filter((p) => p.startsWith(prefix))
     .map((p) => p.slice(prefix.length))
-    .filter((p) => !p.endsWith('.cs') && !p.endsWith('.proto') && !skip.has(p))
+    .filter((p) => !p.endsWith('.cs') && !p.endsWith('.proto') && !skip.has(p) && !p.split('/').includes('__snapshots__'))
     .sort(byPath);
 }
 
@@ -207,6 +208,7 @@ export function buildCsproj(input: CsprojInput, project: CsProject, runner: stri
     // `[RetryFact]` / `[RetryTheory]` of the xUnit retries.
     if (references.some((p) => /^xretry\./i.test(p.id))) lines.push('    <Using Include="xRetry.v3" />');
     if (has['awesome-assertions']) lines.push('    <Using Include="AwesomeAssertions" />');
+    if (has['shouldly']) lines.push('    <Using Include="Shouldly" />');
     lines.push('  </ItemGroup>');
   }
   const protos = csProtoFiles(project, paths);
@@ -217,7 +219,10 @@ export function buildCsproj(input: CsprojInput, project: CsProject, runner: stri
     }
     lines.push('  </ItemGroup>');
   }
-  const content = csContentFiles(project, paths);
+  // The file helpers read any file a user adds to TestData/, so the whole folder is copied, not only the generated files.
+  const dataFolder = project.dir === layout.frameworkDir && (has['data-csv'] || has['data-yaml'] || has['data-excel']);
+  const content = csContentFiles(project, paths).filter((file) => !dataFolder || !file.startsWith('TestData/'));
+  if (dataFolder) content.push('TestData/**');
   if (content.length > 0) {
     lines.push('  <ItemGroup>');
     for (const file of content) lines.push(`    <None Update="${file}" CopyToOutputDirectory="PreserveNewest" />`);

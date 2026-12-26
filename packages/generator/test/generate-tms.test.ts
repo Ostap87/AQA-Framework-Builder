@@ -134,7 +134,7 @@ describe('Qase', () => {
 
   it('the workflow keeps Qase off without the secret', () => {
     const workflow = text(treeOf({ tms: ['qase'], ...CI }), WORKFLOW);
-    expect(workflow).toContain("QASE_MODE: ${{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}");
+    expect(workflow).toContain("QASE_MODE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}");
     expect(() => parseYaml(workflow)).not.toThrow();
   });
 });
@@ -158,7 +158,7 @@ describe('Xray', () => {
     expect(reason?.alternatives).toEqual(['zephyr-scale', 'testrail']);
   });
 
-  it('registers the enhanced report listener and imports the reports in CI by plugin coordinates', () => {
+  it('registers the enhanced report listener and imports the reports in CI through the REST API', () => {
     const tree = treeOf({ runner: ['junit6'], tms: ['xray'], ...CI });
     expect(text(tree, 'src/test/resources/META-INF/services/org.junit.platform.launcher.TestExecutionListener').trim()).toBe(
       'app.getxray.xray.junit.customjunitxml.EnhancedLegacyXmlReportGeneratingListener',
@@ -167,8 +167,9 @@ describe('Xray', () => {
     expect(text(tree, `${TESTS}/reporting/XrayLinkedTest.java`)).toContain('@XrayTest(key = "DEMO-1")');
     expect(text(tree, 'pom.xml')).not.toContain('xray-maven-plugin');
     const workflow = text(tree, WORKFLOW);
-    expect(workflow).toContain('app.getxray:xray-maven-plugin:0.11.3:import-results');
-    expect(workflow).toContain("if: always() && env.HAS_XRAY_CLIENT_ID == 'true'");
+    expect(workflow).not.toContain('xray-maven-plugin');
+    expect(workflow).toContain('https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY');
+    expect(workflow).toContain("if: always() && github.event_name != 'pull_request' && env.HAS_XRAY_CLIENT_ID == 'true'");
     expect(() => parseYaml(workflow)).not.toThrow();
   });
 });
@@ -177,8 +178,8 @@ describe('Upload-only test management systems', () => {
   it('add no artifacts and no templates, only README commands and guarded workflow steps', () => {
     const plain = treeOf(CI);
     for (const [id, guard, marker] of [
-      ['zephyr-scale', "if: always() && env.HAS_ZEPHYR_TOKEN == 'true'", 'api.zephyrscale.smartbear.com/v2/automations/executions/junit'],
-      ['testrail', "if: always() && env.HAS_TESTRAIL_API_KEY == 'true'", 'pip install trcli==1.16.0'],
+      ['zephyr-scale', "if: always() && github.event_name != 'pull_request' && env.HAS_ZEPHYR_TOKEN == 'true'", 'api.zephyrscale.smartbear.com/v2/automations/executions/junit'],
+      ['testrail', "if: always() && github.event_name != 'pull_request' && env.HAS_TESTRAIL_API_KEY == 'true'", 'pip install trcli==1.16.0'],
       ['allure-testops', "if: env.HAS_ALLURE_TOKEN == 'true'", 'allurectl/releases/download/2.24.3/allurectl_linux_amd64'],
     ] as const) {
       const r = resolved({ tms: [id] }).options.find((o) => o.option.id === id);

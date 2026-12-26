@@ -1,0 +1,62 @@
+id: zephyr-scale
+step: tms
+name: Zephyr Scale
+summary:
+  en: >-
+    Sends the JUnit XML report of every run to Zephyr Scale Cloud. A test is linked to its test case by the case key at
+    the start of its name: [TestCase(TestName = "PROJ_T1_...")] in NUnit, [TestMethod(DisplayName = "PROJ_T1_...")] in
+    MSTest, or a method named PROJ_T1_... in xUnit v3. The project gets no extra dependency, and with GitHub Actions the
+    workflow uploads the report of the nightly and manual runs (never of a pull request) once the ZEPHYR_TOKEN secret
+    exists.
+  uk: >-
+    Надсилає звіт JUnit XML кожного запуску в Zephyr Scale Cloud. Тест пов'язується з тест-кейсом ключем кейсу на
+    початку його назви: [TestCase(TestName = "PROJ_T1_...")] в NUnit, [TestMethod(DisplayName = "PROJ_T1_...")] в MSTest
+    або метод з назвою PROJ_T1_... в xUnit v3. Проєкт не отримує додаткових залежностей, а з GitHub Actions workflow
+    завантажує звіт нічних і ручних запусків (ніколи — pull request), щойно з'явиться секрет ZEPHYR_TOKEN.
+details:
+  en: >-
+    Why chosen: Zephyr Scale is a widely used test management app of Jira. Its JUnit endpoint
+    (automations/executions/junit) matches a result to a test case by the case key at the start of the test name
+    (PROJ_T12_..., the - of the key written as _) and can create the cases that do not exist yet. A runner names a test
+    after its method; [TestCase(TestName = "PROJ_T1_...")] of NUnit, or DisplayName of [TestMethod] (MSTest), gives a
+    test that name without an underscore in the method name. JunitXml.TestLogger writes it as the name of the test case;
+    for xUnit v3 it writes the method name, not the DisplayName, so there the method itself starts with the key. The
+    README shows the upload (zip the report, then POST it with curl), and the GitHub Actions workflow runs it in a
+    separate job after the nightly and manual runs (never for a pull request), with the ZEPHYR_TOKEN secret in that step
+    only. Pricing: Zephyr Scale is a paid Jira app, priced by the number of Jira users. When not: your team does not use
+    Jira, or uses Zephyr Scale Server/Data Center (other endpoints).
+  uk: >-
+    Чому обирають: Zephyr Scale — поширений застосунок керування тестами в Jira. Його JUnit-адреса
+    (automations/executions/junit) зіставляє результат із тест-кейсом за ключем кейсу на початку назви тесту
+    (PROJ_T12_..., - ключа записано як _) і може створити кейси, яких ще немає. Runner називає тест за його методом;
+    [TestCase(TestName = "PROJ_T1_...")] з NUnit або DisplayName атрибута [TestMethod] (MSTest) дає тесту таку назву без
+    підкреслення в назві методу. JunitXml.TestLogger записує її як назву тест-кейсу; для xUnit v3 він пише назву методу,
+    а не DisplayName, тож там із ключа починається сам метод. README показує завантаження (zip звіту, потім POST через
+    curl), а workflow GitHub Actions виконує його в окремому job після нічних і ручних запусків (ніколи — для pull
+    request), і секрет ZEPHYR_TOKEN доступний лише цьому кроку. Ціна: Zephyr Scale — платний застосунок Jira, ціна
+    залежить від кількості користувачів Jira. Коли не підходить: команда не працює з Jira або використовує Zephyr Scale
+    Server/Data Center (інші адреси API).
+status: active
+pricing:
+  model: paid
+  note:
+    en: Paid Jira app, priced by the number of Jira users; the generated upload step is part of your project.
+    uk: Платний застосунок Jira, ціна залежить від кількості користувачів Jira; згенерований крок завантаження — частина вашого проєкту.
+license:
+  spdx: LicenseRef-Proprietary-Service
+  note:
+    en: Hosted SmartBear service; the project only calls its REST API.
+    uk: Хмарний сервіс SmartBear; проєкт лише викликає його REST API.
+depth: wired
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://support.smartbear.com/zephyr-scale-cloud/api-docs/
+  - https://support.smartbear.com/zephyr-scale-cloud/docs/en/test-automation/test-automation-with-junit.html
+  - https://docs.nunit.org/articles/nunit/writing-tests/attributes/testcase.html
+docsUrl: https://support.smartbear.com/zephyr-scale-cloud/api-docs/

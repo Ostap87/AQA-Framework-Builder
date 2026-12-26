@@ -1,4 +1,4 @@
-# Bitbucket Pipelines for {{project.name}}; the steps run in the .NET {{runtimeVersion}} SDK image (global.json).
+# Bitbucket Pipelines for {{commentText project.name}}; the steps run in the .NET {{runtimeVersion}} SDK image (global.json).
 # - pull requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter {{cs.attrs.smokeFilter}})
 # - custom pipeline "run-tests" (Pipelines > Run pipeline): the chosen suite (SUITE) against the chosen environment (ENV)
 # - custom pipeline "nightly-full": the full suite (dotnet test{{#if has.dotnetFormat}}, without the format check{{/if}}); schedule it in Pipelines > Schedules (for example daily)
@@ -50,7 +50,7 @@ definitions:
           # Google Chrome for the WebDriver tests (Selenium Manager downloads its driver; the image runs as root).
           - {{cs.ci.chrome}}
 {{/if}}
-          # A test that hangs for 5 minutes fails with its name (and a dump in TestResults/) instead of blocking the step.
+          # A test that hangs for 5 minutes fails with its name (and no dump, which could hold secrets) instead of blocking the step.
           - |
 {{#each cs.ci.containerRun}}
             {{this}}
@@ -66,6 +66,8 @@ definitions:
     # .gitleaks.toml holds the rules). Git is told to trust the clone first, whoever owns it.
     - step: &secrets
         name: Secret scan
+        # A hung scan stops here instead of after Bitbucket's 120 minutes.
+        max-time: 10
         clone:
           depth: full
         script:

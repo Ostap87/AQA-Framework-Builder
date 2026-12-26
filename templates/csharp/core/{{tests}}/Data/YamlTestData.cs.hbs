@@ -1,0 +1,22 @@
+{{#if has.dataYaml}}
+using YamlDotNet.Serialization;
+using YamlDotNet.Serialization.NamingConventions;
+
+namespace {{cs.name}}.Data;
+
+/// <summary>
+/// Reads test data from the YAML files of TestData/ (copied next to the test assembly by the project file), for
+/// example <c>YamlTestData.Load&lt;List&lt;User&gt;&gt;("users.yaml")</c>. The keys are camelCase (username, email).
+/// </summary>
+public static class YamlTestData
+{
+    public static T Load<T>(string file)
+    {
+        var deserializer = new DeserializerBuilder()
+            .WithNamingConvention(CamelCaseNamingConvention.Instance)
+            .Build();
+        return deserializer.Deserialize<T>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "TestData", file)))
+            ?? throw new InvalidDataException($"TestData/{file} is empty.");
+    }
+}
+{{/if}}

@@ -264,10 +264,12 @@ JSON test data, Microsoft.Extensions.Configuration, DotNetEnv, Serilog, Allure, 
 Docker, the English and Ukrainian tutorials, ADRs, `AGENTS.md`, and GitHub with GitHub Actions; 10b adds .NET 11, xUnit.net v3,
 MSTest, Selenium WebDriver, retries of failed tests, Dependabot and gitleaks (both on by default), GitLab, Bitbucket and
 Azure DevOps Repos, and GitLab CI/CD, Azure Pipelines, Bitbucket Pipelines, CircleCI, Jenkins and TeamCity, with the
-starters `minimal` and `web-api`; 10f adds utilities (cloud storage SDKs, mail, SSH, PDF, HTML, JWT, mapping, test
-doubles), hardware clients with simulators, non-functional checks (axe-core, k6, OWASP ZAP, Toxiproxy, visual comparison,
-NuGet audit), StyleCop, Roslynator, .NET analyzers, Renovate, SonarQube, Object Mother and Loadable Component; only
-packages that pass the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
+starters `minimal` and `web-api`; 10e adds CSV, YAML and Excel test data, AutoFixture, dependency injection, NLog, Shouldly,
+Snapshooter, Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps and
+Azure Test Plans); 10f adds utilities (cloud storage SDKs, mail, SSH, PDF, HTML, JWT, mapping, test doubles), hardware
+clients with simulators, non-functional checks (axe-core, k6, OWASP ZAP, Toxiproxy, visual comparison, NuGet audit),
+StyleCop, Roslynator, .NET analyzers, Renovate, SonarQube, Object Mother and Loadable Component; only packages that pass
+the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
 are offered, and the harness audits the licence of every resolved package. `fb freshness`, `fb metrics`, `fb status`
 and `fb upgrade` do not support C# yet (plan 10i adds NuGet).
 
@@ -431,7 +433,8 @@ What the generated project can use:
 - **Database** (step "Database", multi-select, optional; nothing is preselected). Access: JDBC, Spring JDBC 7.1.0
   (without Spring Boot), Jdbi 3.55.0, MyBatis 3.6.0, Hibernate (7.4.17.Final or 6.6.59.Final; 6.6 is LGPL) and a hidden
   HikariCP 7.1.0 pool that the access options bring. Drivers: PostgreSQL, MySQL (GPL-2.0 with the Universal FOSS Exception,
-  marked restrictive), MariaDB, Oracle (`ojdbc17`, Oracle FUTC, marked restrictive), SQL Server, SQLite and H2. Migrations:
+  marked restrictive), MariaDB, Oracle (`ojdbc17`, Oracle Free Distribution, Hosting, and Use Terms and Conditions,
+  marked restrictive), SQL Server, SQLite and H2. Migrations:
   Flyway 13.13.0 (or 12.11.0) or Liquibase 5.0.4 (FSL-1.1-ALv2, marked restrictive; 4.33.0 is Apache-2.0); one tool per
   project. Containers: Testcontainers 2.0.5 (or 1.21.4). NoSQL: MongoDB, Jedis (8.1.0 with `RedisClient`, 7.5.3 with
   `JedisPooled`) and Lettuce; one Redis client per project. A database project keeps the DB code in the one module (single-module) or gets the modules
@@ -506,13 +509,15 @@ What the generated project can use:
   (Lombok, MapStruct, Manifold, Mockito). Java 25 combinations run only in CI.
 - **Test management** (step 18, single choice, optional; none by default). Qase (reporter 4.1.67 for JUnit 5/6 and TestNG;
   off unless `QASE_MODE=testops`, settings only from `QASE_*` environment variables; not with Cucumber or Serenity), Xray
-  (JUnit extensions 1.1.0 with JUnit 6, 0.12.0 with JUnit 5; the report is imported with `xray-maven-plugin` 0.11.3, run by
-  its coordinates), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
+  (JUnit extensions 1.1.0 with JUnit 6, 0.12.0 with JUnit 5; the report is imported through the Xray Cloud
+  REST API), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
   TestOps (`allurectl watch`; needs Allure Report 2). The last three add nothing to the build. `@QaseId` / `@XrayTest`
-  example tests, a README section with the upload command and, with GitHub Actions, an upload step that runs only when its
-  secret is set. ⚠ The uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines):
-  the pipeline always publishes the JUnit results (`PublishTestResults@2`) for association with test cases, and the
-  runtime parameter `testPlan` runs a plan's automated tests with `AzureTestPlan@0`. Zephyr Essential is not offered.
+  example tests, a README section with the upload command and, with GitHub Actions, an upload that runs only when its
+  secret is set and never for a pull request. In the other CI systems Qase is switched off for pull requests too
+  (CircleCI and TeamCity: for every push). ⚠ The uploads were not run against live services. Azure DevOps Test Plans
+  (only with Azure Pipelines): the pipeline always publishes the JUnit results (`PublishTestResults@2`) for
+  association with test cases, and the runtime parameter `testPlan` runs a plan's automated tests with
+  `AzureTestPlan@0`. Zephyr Essential is not offered.
 - **Non-functional testing** (step 19, multi-select, optional; nothing is preselected). Accessibility with axe-core
   4.14.1 (Deque) for Selenium / Selenide or Playwright: `AccessibilityChecker` and a text report in `target/a11y/` (and
   Allure); a smoke check that the login page has no critical or serious violation, a WCAG 2.2 AA scan of every demo page
@@ -877,11 +882,11 @@ younger than `--min-age-days` (G11). Options that use one artifact move together
 validates the catalog before writing and lists prose that still names an old version as review notes.
 
 `.github/workflows/catalog-freshness.yml` runs it every Monday (and by hand) with `--apply`. When the catalog
-changes, it runs typecheck, unit tests and the harness on Linux (every combo after a Java bump, otherwise the combos of the
-languages that changed), then opens or updates one pull request
-from `bot/catalog-freshness`. A failed check makes the pull request a draft. The checks, bumps and gates run in a
-read-only job without stored credentials; it uploads the catalog changes as a patch and seals the patch and the
-reports with their hashes before the gates. A second job checks the hashes, and that the patch touches only
+changes, it runs typecheck, unit tests and the harness on Linux, in up to three shards (every combo after a Java bump,
+otherwise the combos of the languages that changed), then opens or updates one pull request from `bot/catalog-freshness`.
+A failed check makes the pull request a draft. The checks, bumps and gates run in read-only jobs without stored
+credentials; the first uploads the catalog changes as a patch and seals the patch and the
+reports with their hashes before the gates. Another job checks the hashes, and that the patch touches only
 `.yaml`, `.json` and `.md` files under `catalog/java`, `catalog/typescript` and `catalog/python`, then opens the pull
 request. It runs no repository script or package (plan 9i, security review RN3-1). The bot covers the "current
 versions" part of the G9 check; compatibility and "most used today" are still checked by a person in that
@@ -999,9 +1004,11 @@ run.
 
 ### Publishing to GitHub Pages
 
-The `pages` workflow builds the app and deploys it to GitHub Pages on every push to `main` (it can also
-be started by hand). One-time step for the repository owner: **Settings → Pages → Source: GitHub
-Actions**. Until then the workflow cannot publish the site; the other workflows are not affected.
+The `pages` job of the `ci` workflow publishes the app to GitHub Pages after every push to `main`, once the typecheck,
+the unit tests and the E2E run of that commit have passed; it does not wait for the harness. It publishes the build the
+E2E run tested, and only while the commit is still the newest one of `main`. To publish again, run `ci` by hand on `main`.
+One-time step for the repository owner: **Settings → Pages → Source: GitHub Actions**. Until then the job fails; the
+other jobs are not affected.
 
 ## License
 

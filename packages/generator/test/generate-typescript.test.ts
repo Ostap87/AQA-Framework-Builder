@@ -986,7 +986,7 @@ describe('ReportPortal, Qase and Allure TestOps (plan 7e3)', () => {
     expect(text(files, 'tests/tms/qase.spec.ts')).toContain("annotation: { type: 'QaseID', description: '1' }");
     expect(text(files, '.gitignore')).toContain('build/qase-report/');
     expect(text(files, '.github/workflows/tests.yml')).toContain(
-      "QASE_MODE: ${{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}",
+      "QASE_MODE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}",
     );
     expect(text(files, 'README.md')).toContain('## Test management');
     const noExamples = tree({ tms: ['qase'] }, { includeExamples: false });
@@ -1029,21 +1029,27 @@ describe('ReportPortal, Qase and Allure TestOps (plan 7e3)', () => {
   });
 
   it('the CI secrets reach only the test step: not the job env, the install or the allurectl download', () => {
-    const testStep = (workflow: string, secrets: string[]) => {
+    // The TMS secrets come with a condition: a pull request run gets an empty value (R-T780).
+    const testStep = (workflow: string, secrets: Record<string, string>) => {
       const runStep = workflow.indexOf('      - name: Run the ${{ env.SUITE }} suite');
       expect(runStep).toBeGreaterThan(0);
       const beforeRun = workflow.slice(0, runStep);
-      expect(beforeRun).not.toMatch(/: \$\{\{ secrets\.[A-Z_]+ \}\}/);
+      expect(beforeRun).not.toMatch(/secrets\.[A-Z_]+( \|\| '')? \}\}/);
       const runEnv = workflow.slice(runStep, workflow.indexOf('        run:', runStep));
-      for (const secret of secrets) expect(runEnv).toContain(`          ${secret}: \${{ secrets.${secret} }}`);
-      expect(workflow.match(/secrets\.[A-Z_]+ \}\}/g)).toHaveLength(secrets.length);
+      for (const [secret, value] of Object.entries(secrets)) expect(runEnv).toContain(`          ${secret}: \${{ ${value} }}\n`);
+      expect(workflow.match(/secrets\.[A-Z_]+( \|\| '')? \}\}/g)).toHaveLength(Object.keys(secrets).length);
       return beforeRun;
     };
     const rpAllure = text(tree({ reports: ['allure-playwright', 'reportportal'], tms: ['allure-testops'] }), '.github/workflows/tests.yml');
-    const beforeRun = testStep(rpAllure, ['RP_API_KEY', 'ALLURE_TOKEN']);
-    expect(beforeRun).toContain("HAS_ALLURE_TOKEN: ${{ secrets.ALLURE_TOKEN != '' }}");
+    const beforeRun = testStep(rpAllure, {
+      RP_API_KEY: 'secrets.RP_API_KEY',
+      ALLURE_TOKEN: "env.HAS_ALLURE_TOKEN == 'true' && secrets.ALLURE_TOKEN || ''",
+    });
+    expect(beforeRun).toContain("HAS_ALLURE_TOKEN: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.ALLURE_TOKEN != '' }}");
     expect(beforeRun).toContain("if: env.HAS_ALLURE_TOKEN == 'true'");
-    testStep(text(tree({ tms: ['qase'] }), '.github/workflows/tests.yml'), ['QASE_TESTOPS_API_TOKEN']);
+    testStep(text(tree({ tms: ['qase'] }), '.github/workflows/tests.yml'), {
+      QASE_TESTOPS_API_TOKEN: "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.QASE_TESTOPS_API_TOKEN || ''",
+    });
   });
 
   it('README has no triple blank lines with Allure TestOps and a CI other than GitHub Actions', () => {
@@ -1090,7 +1096,7 @@ describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
     const workflow = text(files, '.github/workflows/tests.yml');
     expect(workflow).toContain("HAS_XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID != '' }}");
     const upload = step(workflow, 'Import the results into Xray');
-    expect(upload).toContain("if: always() && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''");
+    expect(upload).toContain("if: always() && github.event_name != 'pull_request' && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''");
     expect(upload).toContain('https://xray.cloud.getxray.app/api/v2/authenticate');
     expect(upload).toContain('"https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"');
     expect(upload).toContain('XRAY_PROJECT_KEY: ${{ vars.XRAY_PROJECT_KEY }}');
@@ -2373,10 +2379,15 @@ describe('browsers (plan 7b)', () => {
     expect(playwright).toContain("use: { ...devices['Desktop Edge'], channel: 'msedge' },");
     expect(playwright).toContain("use: { ...devices['Desktop Firefox'] },");
     expect(playwright).toContain("use: { ...devices['Desktop Safari'] },");
-    // msedge last: an installed Edge without CI set ends `playwright install` before the browsers after it.
-    expect(text(tree, '.github/workflows/tests.yml')).toContain('npx playwright install --with-deps chromium firefox webkit msedge\n');
+    // GitHub Actions (fix round 1, decision a): the hosted runner has Edge, so msedge is installed only where it is missing.
+    expect(text(tree, '.github/workflows/tests.yml')).toContain(
+      'run: |\n          npx playwright install --with-deps chromium firefox webkit\n' +
+        '          command -v microsoft-edge-stable >/dev/null || npx playwright install --with-deps msedge\n',
+    );
     const azure = text(config(['edge', 'firefox'], { ci: ['azure-pipelines'] }), 'azure-pipelines.yml');
-    expect(azure).toContain('playwright install --with-deps firefox msedge');
+    // Azure Pipelines (R-6): the hosted image has Edge, so msedge is installed only where it is missing.
+    expect(azure).toContain('bash: npx playwright install --with-deps firefox\n');
+    expect(azure).toContain('bash: command -v microsoft-edge-stable >/dev/null || npx playwright install --with-deps msedge\n');
     const readme = text(tree, 'README.md');
     expect(readme).toContain('Chromium, Microsoft Edge, Firefox and WebKit');
     expect(readme).toContain('npx playwright install chromium firefox webkit\n');

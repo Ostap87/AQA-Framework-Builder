@@ -8,5 +8,5 @@
 *.jpg binary
 *.zip binary
 
-# Approved snapshots (Verify): byte for byte, on every OS.
-*.verified.* text eol=lf
+# Approved snapshots (Snapshooter, __snapshots__/*.snap): byte for byte, on every OS.
+*.snap text eol=lf

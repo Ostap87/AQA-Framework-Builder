@@ -1,6 +1,6 @@
 // Jenkins declarative pipeline for {{commentText project.name}} (Linux agents).
 // - every build of a branch or pull request (Multibranch Pipeline): type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}} and the chosen suite, smoke by default
-// - nightly around 02:00 (timer trigger): the full suite ({{@root.pm.test}})
+// - nightly around 02:00 on the main branch (timer trigger): the full suite ({{@root.pm.test}})
 // - "Build with Parameters": the chosen suite against the chosen environment
 {{#if has.gitleaks}}
 // - every build except the nightly one first runs the secret scan (gitleaks)
@@ -45,7 +45,9 @@ pipeline {
   }
 
   triggers {
-    cron('H 2 * * *')
+    // Only main builds nightly: a Multibranch Pipeline gives the other branches and pull requests no timer (it registers
+    // the timer of main after the first build of main). A single-branch Pipeline job has no BRANCH_NAME and builds nightly.
+    cron((env.BRANCH_NAME ?: 'main') == 'main' ? 'H 2 * * *' : '')
   }
 
   parameters {
@@ -58,7 +60,10 @@ pipeline {
     stage('Secret scan') {
       // Reads the git history of the checkout (all of it unless the job clones shallow) with gitleaks: the pinned release
       // binary, checksum checked; .gitleaks.toml holds the rules. Skipped on the nightly run; a finding stops the build
-      // before the tests. The agent needs curl, tar and sha256sum.
+      // before the tests. The agent needs curl, tar and sha256sum. A hung scan stops after 10 minutes.
+      options {
+        timeout(time: 10, unit: 'MINUTES')
+      }
       when {
         not { triggeredBy 'TimerTrigger' }
       }
@@ -118,10 +123,16 @@ pipeline {
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
         // A failed test marks the build failed but lets the non-functional stage run.
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh 'if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
+{{#if has.qase}}
+          // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{/if}}
+          sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
         }
 {{else}}
-        sh 'if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
+{{#if has.qase}}
+        // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{/if}}
+        sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
 {{/if}}
       }
     }
@@ -142,7 +153,8 @@ pipeline {
       }
 {{/if}}
       steps {
-        // Each check runs even when an earlier one failed; the stage fails if any did.
+        // Each check runs even when an earlier one failed; the stage fails if any did.{{#if has.qase}} Every sh step is its own
+        // shell, so each one switches Qase off for a pull request again.{{/if}}
 {{#if has.dependencyAudit}}
         // OSV-Scanner checks {{@root.pm.lockFile}} against the OSV database and fails on any known vulnerability.
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
@@ -152,7 +164,7 @@ pipeline {
 {{#each taggedRuns}}
 {{#unless (eq this "docker")}}
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '{{#if (eq this "visual")}}{{#if (or @root.has.lighthouse @root.has.artillery)}}env -u PW_CHANNEL {{/if}}{{/if}}{{@root.pm.run}} test:{{this}}'
+          sh '{{#if @root.has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}{{#if (eq this "visual")}}{{#if (or @root.has.lighthouse @root.has.artillery)}}env -u PW_CHANNEL {{/if}}{{/if}}{{@root.pm.run}} test:{{this}}'
         }
 {{/unless}}
 {{/each}}

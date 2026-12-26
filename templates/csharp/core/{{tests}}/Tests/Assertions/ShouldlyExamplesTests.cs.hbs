@@ -1,0 +1,60 @@
+{{#if (and has.shouldly project.includeExamples)}}
+using System.Globalization;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Tests.Assertions;
+
+/// <summary>
+/// Shouldly assertions (a global using of the project): <c>actual.ShouldBe(expected)</c> names the checked expression
+/// in its failure message, for example "user.Username should be "alice" but was "bob"".
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class ShouldlyExamplesTests
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void ChecksSeveralFieldsAtOnce()
+    {
+        var user = new UserBuilder().WithUsername("alice").Build();
+
+        user.ShouldSatisfyAllConditions(
+            () => user.Username.ShouldBe("alice"),
+            () => user.Email.ShouldContain("@"),
+            () => user.Password.ShouldNotBeNullOrWhiteSpace());
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void ChecksACollection()
+    {
+        string[] roles = ["viewer", "editor"];
+
+        roles.ShouldContain("editor");
+        roles.ShouldBeUnique();
+        roles.Length.ShouldBe(2);
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void ChecksAnException()
+    {
+        var exception = Should.Throw<FormatException>(() => int.Parse("not a number", CultureInfo.InvariantCulture));
+
+        exception.Message.ShouldNotBeNullOrWhiteSpace();
+    }
+}
+{{/if}}

@@ -134,7 +134,7 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     // the same without the options of plan 10c (several CI systems, retries); the web-api starter stays moderate.
     const all: Record<string, string[]> = {};
     for (const o of c.options) (all[o.step] ??= []).push(o.id);
-    Object.assign(all, { build: ['dotnet-10'], runner: ['nunit'], vcs: ['github'], learning: ['tutorial-en'] });
+    Object.assign(all, { build: ['dotnet-10'], runner: ['nunit'], vcs: ['github'], logging: ['serilog'], tms: ['xray'], learning: ['tutorial-en'] });
     all['web'] = all['web']!.filter((id) => id !== 'selenium');
     all['ci'] = all['ci']!.filter((id) => id !== 'gitlab-ci' && id !== 'bitbucket-pipelines');
     // 10h: Podman conflicts with Docker, Selenium Grid needs Selenium.

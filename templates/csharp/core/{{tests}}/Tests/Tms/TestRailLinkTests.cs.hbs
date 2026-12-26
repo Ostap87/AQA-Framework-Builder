@@ -1,0 +1,41 @@
+{{#if (and has.testrail project.includeExamples)}}
+{{#if has.allure}}
+using Allure.NUnit;
+
+{{/if}}
+namespace {{cs.name}}.Tests.Tms;
+
+/// <summary>
+/// A test linked to a TestRail case: the JUnit logger writes its property test_id (replace C1 with your case) into the
+/// JUnit report, which <c>trcli parse_junit --case-matcher property</c> reads.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class TestRailLinkTests
+{
+{{#if cs.attrs.contextProperty}}
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    [{{cs.attrs.property}}("test_id", "C1")]
+    public void IsLinkedToItsTestRailCase()
+    {
+{{#if cs.xunit}}
+        Assert.Equal(["C1"], TestContext.Current.Test!.Traits["test_id"]);
+{{else if cs.mstest}}
+        Assert.AreEqual("C1", TestContext.Properties["test_id"]);
+{{else}}
+        Assert.That(TestContext.CurrentContext.Test.Properties.Get("test_id"), Is.EqualTo("C1"));
+{{/if}}
+    }
+}
+{{/if}}

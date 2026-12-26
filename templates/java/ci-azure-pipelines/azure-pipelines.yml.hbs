@@ -53,7 +53,7 @@ parameters:
 {{/if}}
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: ubuntu-24.04
 
 variables:
 {{#if has.gradle}}
@@ -119,6 +119,10 @@ jobs:
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=regression; fi
           echo "##vso[task.setvariable variable=SUITE]$SUITE"
+{{#if has.qase}}
+          # A pull request sends nothing to Qase, even with QASE_MODE=testops in the pipeline variables.
+          if [ "$BUILD_REASON" = "PullRequest" ]; then export QASE_MODE=off; fi
+{{/if}}
           ./mvnw -B test -P"$SUITE" -Denv='$\{{ parameters.env }}'
         displayName: Run the tests
 
@@ -297,6 +301,8 @@ jobs:
   - job: secrets
     displayName: Secret scan
     condition: ne(variables['Build.Reason'], 'Schedule')
+    # A hung scan stops here instead of after the default 60 minutes.
+    timeoutInMinutes: 10
     steps:
       - checkout: self
         fetchDepth: 0

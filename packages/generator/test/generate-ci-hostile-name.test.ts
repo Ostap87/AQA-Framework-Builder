@@ -12,10 +12,10 @@ import type { FileTree } from '../src/generate.ts';
 import { renderTemplate } from '../src/render.ts';
 
 // Plan z1, finding 1: a free-text project field (the name, the description) never reaches a script line of a generated
-// CI file. Java, TypeScript and Python; C# is outside this plan.
+// CI file. C# joined with the CI backlog (its templates came from plans 10b and 10h).
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
-const LANGUAGES = ['java', 'typescript', 'python'] as const;
+const LANGUAGES = ['java', 'typescript', 'python', 'csharp'] as const;
 type Lang = (typeof LANGUAGES)[number];
 const META = { generatorVersion: '0.1.0' };
 
@@ -80,7 +80,7 @@ function problems(path: string, content: string): string[] {
 }
 
 describe('CI templates and free-text project fields (plan z1, finding 1)', () => {
-  it('no CI template of Java, TypeScript or Python uses the name or the description outside a comment or ghaString', () => {
+  it('no CI template uses the name or the description outside a comment or ghaString', () => {
     const offenders: string[] = [];
     for (const language of LANGUAGES) {
       const base = join(ROOT, 'templates', language);
@@ -153,13 +153,8 @@ describe('CI templates and free-text project fields (plan z1, finding 1)', () =>
         // No key on the command line and no GitHub expression pasted into the script.
         expect(testrail.run).not.toMatch(/ -k |--key| -h | -u |\$\{\{/);
         const run = stepsOf('xray', buildtool).find((step) => step.name === 'Import the results into Xray')!.run!;
-        // The Maven build of Java imports with the Xray Maven plugin and never holds a token in the script.
-        if (language === 'java' && buildtool.length === 0) {
-          expect(run).not.toContain('token');
-        } else {
-          expect(run).toContain('echo "::add-mask::$token"');
-          expect(run.indexOf('echo "::add-mask::$token"')).toBeLessThan(run.indexOf('Bearer $token'));
-        }
+        expect(run).toContain('echo "::add-mask::$token"');
+        expect(run.indexOf('echo "::add-mask::$token"')).toBeLessThan(run.indexOf('Bearer %s'));
       }
     },
   );

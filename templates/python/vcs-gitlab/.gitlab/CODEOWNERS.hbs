@@ -1,0 +1,29 @@
+# Code owners: Code Owners is a GitLab Premium/Ultimate feature; on GitLab Free this file has no effect. GitLab shows
+# the owners of the paths a merge request changes and can require their approval. Replace the placeholders with your
+# users or groups, then remove the "#" in front of the rules.
+# The last matching line wins. https://docs.gitlab.com/user/project/codeowners/
+#
+# *                          @your-group/qa-team
+# /.gitlab/                  @your-group/qa-leads
+{{#if has.gitlabCi}}
+# /.gitlab-ci.yml            @your-group/qa-leads
+{{/if}}
+{{#if has.bitbucketPipelines}}
+# /bitbucket-pipelines.yml   @your-group/qa-leads
+{{/if}}
+{{#if has.azurePipelines}}
+# /azure-pipelines.yml       @your-group/qa-leads
+{{/if}}
+{{#if has.jenkins}}
+# /Jenkinsfile               @your-group/qa-leads
+{{/if}}
+{{#if has.teamcity}}
+# /.teamcity/                @your-group/qa-leads
+{{/if}}
+{{#if has.circleci}}
+# /.circleci/                @your-group/qa-leads
+{{/if}}
+{{#if has.gitleaks}}
+# /.gitleaks.toml            @your-group/qa-leads
+{{/if}}
+# pyproject.toml             @your-group/qa-leads

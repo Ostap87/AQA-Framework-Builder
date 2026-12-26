@@ -3,13 +3,13 @@ step: tms
 name: Allure TestOps
 summary:
   en: >-
-    Streams the Allure results of every run to Allure TestOps with allurectl. The project gets no extra dependency; with
-    GitHub Actions the workflow wraps the test run in allurectl watch once the ALLURE_TOKEN secret exists, and the README
-    shows the same command for any other CI.
+    Streams the Allure results of a test run to Allure TestOps with allurectl. The project gets no extra dependency; with
+    GitHub Actions the workflow wraps the nightly and manual test runs (never a pull request) in allurectl watch once
+    the ALLURE_TOKEN secret exists, and the README shows the same command for any other CI.
   uk: >-
-    Передає Allure-результати кожного запуску в Allure TestOps за допомогою allurectl. Проєкт не отримує додаткових
-    залежностей; з GitHub Actions workflow обгортає запуск тестів в allurectl watch, щойно з'явиться секрет
-    ALLURE_TOKEN, а README показує ту саму команду для будь-якого іншого CI.
+    Передає Allure-результати запуску тестів в Allure TestOps за допомогою allurectl. Проєкт не отримує додаткових
+    залежностей; з GitHub Actions workflow обгортає нічні й ручні запуски тестів (ніколи — pull request) в allurectl
+    watch, щойно з'явиться секрет ALLURE_TOKEN, а README показує ту саму команду для будь-якого іншого CI.
 details:
   en: >-
     Why chosen: Allure TestOps is the test management system built on Allure results, so a project that already writes
