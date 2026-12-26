@@ -489,6 +489,18 @@ stops the run at start when one of these variables is missing, and sets `AGENT_N
 client sends no usage statistics. Without `RP_ENABLE=true` the agent stays off and the tests need no server.{{#if has.githubActions}}
 The GitHub Actions workflow sets `RP_ENABLE=true` on the nightly and manual runs once the RP_API_KEY secret exists
 (RP_ENDPOINT and RP_PROJECT are variables); a pull request run sends nothing and gets no key.{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `RP_ENABLE=true`, `RP_ENDPOINT`, `RP_PROJECT` and `RP_API_KEY` as
+variables of the project (`RP_API_KEY` as a secret). The results of a pull request are never sent: the generated
+configuration sets `RP_ENABLE=false` for it.{{#if (or has.teamcity has.circleci)}} {{listOf has.teamcity "TeamCity" has.circleci "CircleCI"}} build{{#unless (and has.teamcity has.circleci)}}s{{/unless}} every push, so there only the nightly run sends
+the results, and a run started by hand with {{#if has.teamcity}}`env.RP_ENABLE` = `true` (TeamCity){{/if}}{{#if (and has.teamcity has.circleci)}} or {{/if}}{{#if has.circleci}}the parameter `reportportal` = `on` (CircleCI){{/if}}.{{#if has.teamcity}} The nightly
+builds of TeamCity{{#if (or ciTaggedRuns.length has.pipAudit)}} and `Non-functional checks`{{/if}} always use the variables of the project, so start them by hand
+only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}{{#if has.azurePipelines}} Azure
+Pipelines gives a secret variable only to a step that names it: add `RP_API_KEY: $(RP_API_KEY)` to the
+`env:` of the step `Run the tests` and of
+every other step that runs pytest.{{/if}}
+{{/if}}
 {{/if}}
 {{#unless (or has.playwrightWeb has.selenium has.seleniumbase has.ci has.pytestHtml has.allurePytest has.reportportal has.xray has.testrail has.zephyrScale)}}
 pytest prints the results in the terminal; add pytest-html or allure-pytest (Reports step) for a report file.
@@ -820,6 +832,18 @@ record for each new decision and list it in `docs/adr/README.md`.
   that project while the tests run.{{#if has.githubActions}} The GitHub Actions workflow sets `QASE_MODE=testops` once the
   QASE_TESTOPS_API_TOKEN secret exists, on the nightly and manual runs only (never for a pull request; the project code is the QASE_TESTOPS_PROJECT variable).{{/if}}{{#if has.mypy}} qase-pytest has no
   type hints, so under mypy strict the `@qase.id(...)` line carries `# type: ignore[untyped-decorator]`.{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+  In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` and `QASE_TESTOPS_API_TOKEN` as
+  variables of the project (`QASE_TESTOPS_API_TOKEN` as a secret). The results of a pull request are never sent: the generated
+  configuration sets `QASE_MODE=off` for it.{{#if (or has.teamcity has.circleci)}} {{listOf has.teamcity "TeamCity" has.circleci "CircleCI"}} build{{#unless (and has.teamcity has.circleci)}}s{{/unless}} every push, so there only the nightly run sends
+  the results, and a run started by hand with {{#if has.teamcity}}`env.QASE_MODE` = `testops` (TeamCity){{/if}}{{#if (and has.teamcity has.circleci)}} or {{/if}}{{#if has.circleci}}the parameter `qase` = `on` (CircleCI){{/if}}.{{#if has.teamcity}} The nightly
+  builds of TeamCity{{#if (or ciTaggedRuns.length has.pipAudit)}} and `Non-functional checks`{{/if}} always use the variables of the project, so start them by hand
+  only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}{{#if has.azurePipelines}} Azure
+  Pipelines gives a secret variable only to a step that names it: add `QASE_TESTOPS_API_TOKEN: $(QASE_TESTOPS_API_TOKEN)` to the
+  `env:` of the step `Run the tests` and of
+  every other step that runs pytest.{{/if}}
+{{/if}}
 {{/if}}
 {{#if has.allureTestops}}
 - **Allure TestOps**: `allurectl watch -- {{py.pm.run}}pytest` (allurectl {{py.tools.allurectl}} from
@@ -1524,7 +1548,7 @@ Python {{py.version}} is also written in {{py.ciPythonPinText}}: change it there
 {{#if (or ciTaggedRuns.length has.pipAudit)}}
 
 Nightly and on manual runs, never on {{#if has.gitlabCi}}merge{{else}}pull{{/if}} requests, a separate non-functional job runs{{#each ciTaggedRuns}} `{{@root.py.pm.ciRun}}pytest -m {{this}}`{{#unless @last}},{{/unless}}{{/each}}{{#if has.pipAudit}}{{#if ciTaggedRuns.length}} and{{/if}} `{{py.pm.ciRun}}pip-audit --skip-editable`{{/if}},
-each after a failed one too{{#if ciTaggedRuns.length}} (a tagged run writes its JUnit results to `test-results/junit-<tag>.xml`){{/if}}, and keeps `nonfunctional-reports/`.{{#if has.githubActions}}{{#if has.visualComparator}} The `visual` tests run only
+each after a failed one too{{#if ciTaggedRuns.length}} (a tagged run writes its JUnit results to `test-results/junit-<tag>.xml`){{/if}}, and keeps `nonfunctional-reports/`.{{#if (or has.githubActions has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci)}}{{#if has.visualComparator}} The `visual` tests run only
 locally (screenshots differ between machines).{{/if}}{{else}}{{#if (or has.toxiproxy has.visualComparator)}} The{{#if has.toxiproxy}} `docker`{{/if}}{{#if has.toxiproxy}}{{#if has.visualComparator}} and{{/if}}{{/if}}{{#if has.visualComparator}} `visual`{{/if}} tests run only
 locally{{#if has.visualComparator}} (screenshots differ between machines){{/if}}.{{/if}}{{/if}}{{#if ciWithoutDocker}}{{#each ciDockerOnlyRuns}} The `{{this}}` tests
 need the docker CLI, so they run only on the CIs whose job has Docker (GitHub Actions, Azure Pipelines, Jenkins,
@@ -1542,6 +1566,52 @@ job checks them with Docker; Podman reads the same files){{/if}}{{#if dockerTagg
 (`{{py.pm.ciRun}}pytest -m docker`) only when the repository or organisation variable `RUN_DOCKER_TESTS` is `true` (or
 `1`, `yes`, in any case; Settings > Secrets and variables > Actions > Variables), because they start their own
 containers and pull their images; otherwise the job says in its summary how to enable them{{/if}}.
+{{/if}}
+{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci has.bitbucketPipelines)}}
+{{#if (or has.docker has.podman dockerTagged)}}
+
+{{#if (or (or has.docker has.podman) (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci))}}
+The Docker checks in {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" (and has.bitbucketPipelines (or has.docker has.podman)) "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} run nightly{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity)}} and on manual runs{{#if has.circleci}} (CircleCI: nightly only){{/if}}{{/if}}, never for a pull request.
+{{/if}}
+{{#if (or has.docker has.podman)}}
+`docker compose config -q` checks `compose.yaml`, and `docker build` builds the `Dockerfile` under a local tag, never
+pushed{{#if has.podman}} (Podman reads the same files){{/if}}.
+{{/if}}
+{{#if dockerTagged}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci)}}
+The `docker` tests (`{{py.pm.ciRun}}pytest -m docker`) start their own containers and pull their images, so they run
+only when the variable `RUN_DOCKER_TESTS` is `true` (or `1`, `yes`, in any case).
+{{/if}}
+{{/if}}
+{{#if (or (or has.docker has.podman) has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci)}}
+
+{{/if}}
+{{#if has.jenkins}}
+- Jenkins: {{#if (or has.docker has.podman)}}{{#if dockerTagged}}the stages `Docker` and `Docker tests`{{else}}the stage `Docker`{{/if}}{{else}}the stage `Docker tests`{{/if}}; the agent needs Docker{{#if (or has.docker has.podman)}} with the compose plugin{{/if}}.{{#if dockerTagged}}
+  Set the variable in Manage Jenkins > System > Global properties.{{/if}}
+{{/if}}
+{{#if has.gitlabCi}}
+- GitLab CI/CD: Docker-in-Docker in {{#if (or has.docker has.podman)}}{{#if dockerTagged}}the jobs `docker` and `docker-tests`{{else}}the job `docker`{{/if}}{{else}}the job `docker-tests`{{/if}}, so the runner must be in
+  privileged mode, as the instance runners of GitLab.com are.{{#if dockerTagged}} Set the variable in Settings > CI/CD > Variables.{{/if}}
+{{/if}}
+{{#if has.azurePipelines}}
+- Azure Pipelines: {{#if (or has.docker has.podman)}}{{#if dockerTagged}}the jobs `docker` and `docker_tests`{{else}}the job `docker`{{/if}}{{else}}the job `docker_tests`{{/if}} on the Microsoft-hosted agent.{{#if dockerTagged}}
+  Set the variable in Edit > Variables of the pipeline.{{/if}}
+{{/if}}
+{{#if has.teamcity}}
+- TeamCity: the build `Docker` at 04:00 (server time); the agents need Docker{{#if (or has.docker has.podman)}} with the compose plugin{{/if}}.{{#if dockerTagged}}
+  The variable is the parameter `env.RUN_DOCKER_TESTS` of the build.{{/if}}
+{{/if}}
+{{#if has.circleci}}
+- CircleCI: {{#if (or has.docker has.podman)}}{{#if dockerTagged}}the jobs `docker` and `docker-tests`{{else}}the job `docker`{{/if}}{{else}}the job `docker-tests`{{/if}} on a virtual machine (`machine` executor), only in the nightly pipeline
+  (`nightly` = `true`).{{#if dockerTagged}} Set the variable in Project Settings > Environment Variables.{{/if}}
+{{/if}}
+{{#if has.bitbucketPipelines}}
+- Bitbucket Pipelines: {{#if (or has.docker has.podman)}}the custom pipeline `docker`; schedule it in Pipelines > Schedules.{{#if dockerTagged}}
+  The {{/if}}{{else}}the {{/if}}{{#if dockerTagged}}configuration does not run the `docker` tests:
+  run `{{py.pm.ciRun}}pytest -m docker` on a machine with Docker.{{/if}}
+{{/if}}
 {{/if}}
 {{/if}}
 {{#if has.sonar}}

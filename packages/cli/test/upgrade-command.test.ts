@@ -8,7 +8,7 @@ import { MAX_GIT_CANDIDATES } from '../src/upgrade/base.ts';
 import { upgradeCommand } from '../src/upgrade/command.ts';
 import { safeTarget } from '../src/upgrade/disk.ts';
 import { removeWorkspace } from '../src/upgrade/git-source.ts';
-import { hasCommit } from './history.ts';
+import { hasCommit, isolatedRepository } from './history.ts';
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
 const COMBO = join(REPO, 'harness', 'combos', 'api-only-multi.json');
@@ -268,10 +268,17 @@ describe('fb upgrade with BASE rebuilt from git history', () => {
   const OLD = '0bd43e5';
   const hasHistory = hasCommit(REPO, OLD);
 
+  let isolated: string;
+  let unlink: (() => void) | undefined;
+  beforeAll(() => {
+    if (hasHistory) ({ dir: isolated, unlink } = isolatedRepository(REPO, join(tmp, 'repo')));
+  });
+  afterAll(() => unlink?.());
+
   it.skipIf(!hasHistory)('finds the commit of the stamped catalog version and merges with it', { timeout: 180_000 }, async () => {
     const { generateAtCommit } = await import('../src/upgrade/git-source.ts');
     const combo = JSON.parse(readFileSync(COMBO, 'utf8'));
-    const tree = await generateAtCommit(REPO, OLD, 'java', combo.selection ?? combo);
+    const tree = await generateAtCommit(isolated, OLD, 'java', combo.selection ?? combo);
     const dir = join(tmp, 'from-git');
     for (const [path, file] of tree) {
       const target = join(dir, ...path.split('/'));
@@ -279,19 +286,20 @@ describe('fb upgrade with BASE rebuilt from git history', () => {
       writeFileSync(target, file.content);
     }
     write(dir, 'README.md', `${read(dir, 'README.md')}\nOur note.\n`);
-    const result = await upgrade([dir], REPO, MAX_GIT_CANDIDATES);
+    const sources = ['--catalog', join(REPO, 'catalog', 'java'), '--templates', join(REPO, 'templates', 'java')];
+    const result = await upgrade([dir, ...sources], isolated, MAX_GIT_CANDIDATES);
     expect(result.code, result.err).toBe(0);
     const report = read(dir, 'UPGRADE.md');
     // The newest commit stamped 2026.12.23 is the merge base: 0bd43e5 on main, or a later branch commit with the same
     // catalogVersion and the same Java output (e.g. plan 7a before its main merge).
     const base = /git commit ([0-9a-f]{7,40})/.exec(report)?.[1];
     expect(base, report).toBeDefined();
-    const stamped = execFileSync('git', ['show', `${base}:catalog/java/catalog.json`], { cwd: REPO, encoding: 'utf8' });
+    const stamped = execFileSync('git', ['show', `${base}:catalog/java/catalog.json`], { cwd: isolated, encoding: 'utf8' });
     expect(JSON.parse(stamped).catalogVersion).toBe('2026.12.23');
     expect(report).toContain('2026.12.23 → ');
     expect(read(dir, 'README.md')).toContain('Our note.');
     expect(read(dir, 'README.md')).not.toContain('catalog 2026.12.23');
-    expect(existsSync(join(REPO, '.fb-upgrade'))).toBe(false);
+    expect(existsSync(join(isolated, '.fb-upgrade'))).toBe(false);
   });
 });
 

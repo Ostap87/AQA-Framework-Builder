@@ -2,6 +2,9 @@
 // - every build of a branch or pull request (Multibranch Pipeline): {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the chosen suite, smoke by default
 // - nightly around 02:00 on the main branch (timer trigger): the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
 // - "Build with Parameters": the chosen suite against the chosen environment
+{{#if (or has.docker has.podman dockerTagged)}}
+// - the nightly build and "Build with Parameters", never a pull request: {{#if (or has.docker has.podman)}}docker compose config and docker build (stage Docker){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the docker tests when RUN_DOCKER_TESTS is true (stage Docker tests){{/if}}
+{{/if}}
 {{#if (or ciTaggedRuns.length has.pipAudit)}}
 // - the nightly build and "Build with Parameters": the non-functional checks (stage Non-functional)
 {{/if}}
@@ -127,14 +130,37 @@ pipeline {
 
     stage('Tests') {
       steps {
+{{#if (or has.docker has.podman dockerTagged)}}
+        // A failed test marks the build failed but lets the Docker stages run.
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+{{#if py.openapiCheck}}
+          // The committed client of users.yaml must match a fresh generation (regenerate.py).
+          sh '{{py.pm.agentRun}}{{py.openapiCheck}}'
+{{/if}}
+{{#if (or has.qase has.reportportal)}}
+          // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the environment of the job say.
+          // Every sh step is its own shell, so each one has the check.
+{{/if}}
+          sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'
+{{#if py.propertyRun}}
+          // The property-based tests (marked property) are a tagged run of their own, with the full suite.
+          sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{py.pm.agentRun}}{{py.propertyRun}}; fi'
+{{/if}}
+        }
+{{else}}
 {{#if py.openapiCheck}}
         // The committed client of users.yaml must match a fresh generation (regenerate.py).
         sh '{{py.pm.agentRun}}{{py.openapiCheck}}'
 {{/if}}
-        sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'
+{{#if (or has.qase has.reportportal)}}
+        // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the environment of the job say.
+        // Every sh step is its own shell, so each one has the check.
+{{/if}}
+        sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'
 {{#if py.propertyRun}}
         // The property-based tests (marked property) are a tagged run of their own, with the full suite.
-        sh 'if [ "$SUITE" = full ]; then {{py.pm.agentRun}}{{py.propertyRun}}; fi'
+        sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{py.pm.agentRun}}{{py.propertyRun}}; fi'
+{{/if}}
 {{/if}}
       }
     }
@@ -178,7 +204,7 @@ pipeline {
       // without Docker instead of skipping it.
 {{/if}}
 {{#if has.toxiproxy}}
-      // The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
+      // The Toxiproxy tests have the docker marker: the stage "Docker tests" runs them if RUN_DOCKER_TESTS is true.
 {{/if}}
 {{#if has.visualComparator}}
       // The visual comparison (the visual marker) stays local: the baselines depend on the machine that renders them.
@@ -205,9 +231,64 @@ pipeline {
 {{/if}}
 {{#each ciTaggedRuns}}
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '{{@root.py.pm.agentRun}}pytest -m {{this}} --junitxml=test-results/junit-{{this}}.xml'
+          sh '{{#if (or @root.has.qase @root.has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if @root.has.qase}} QASE_MODE=off{{/if}}{{#if @root.has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}{{@root.py.pm.agentRun}}pytest -m {{this}} --junitxml=test-results/junit-{{this}}.xml'
         }
 {{/each}}
+      }
+    }
+{{/if}}
+{{#if (or has.docker has.podman)}}
+
+    stage('Docker') {
+      // docker compose config validates compose.yaml, docker build builds the image of the Dockerfile under a local
+      // tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. The nightly build and manual builds run it, a
+      // pull request build never does; the agent needs Docker with the compose plugin.
+      when {
+        allOf {
+          not { changeRequest() }
+          anyOf {
+            triggeredBy 'TimerTrigger'
+            triggeredBy cause: 'UserIdCause'
+          }
+        }
+      }
+      steps {
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker compose config -q'
+        }
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker build -t {{py.imageName}}:ci .'
+        }
+      }
+    }
+{{/if}}
+{{#if dockerTagged}}
+
+    stage('Docker tests') {
+      // The docker tests start their own containers (Testcontainers), so the nightly build and
+      // manual builds run them only when the environment variable RUN_DOCKER_TESTS is true (or 1, yes; Manage Jenkins >
+      // System > Global properties), never for a pull request. The agent needs Docker.
+      when {
+        allOf {
+          not { changeRequest() }
+          anyOf {
+            triggeredBy 'TimerTrigger'
+            triggeredBy cause: 'UserIdCause'
+          }
+          expression { (env.RUN_DOCKER_TESTS ?: '').trim().toLowerCase() in ['true', '1', 'yes'] }
+        }
+      }
+      environment {
+        // Jenkins does not set CI: without Docker the tests fail instead of skipping.
+        REQUIRE_DOCKER = '1'
+      }
+      steps {
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+{{#if (or has.qase has.reportportal)}}
+          // Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
+{{/if}}
+          sh '{{#if (or has.qase has.reportportal)}}export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; {{/if}}{{py.pm.agentRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}}{{#if has.pytestHtml}} --html=reports/report-docker.html{{/if}} --junitxml=test-results/junit-docker.xml'
+        }
       }
     }
 {{/if}}
@@ -215,7 +296,7 @@ pipeline {
 
   post {
     always {
-      junit testResults: 'test-results/junit{{#if (or py.propertyRun ciTaggedRuns.length)}}*{{/if}}.xml', allowEmptyResults: true
+      junit testResults: 'test-results/junit{{#if (or py.propertyRun ciTaggedRuns.length dockerTagged)}}*{{/if}}.xml', allowEmptyResults: true
       archiveArtifacts artifacts: 'test-results/**{{#if has.pytestHtml}}, reports/**{{/if}}{{#if has.allurePytest}}, allure-results/**{{/if}}{{#if (or ciTaggedRuns.length has.pipAudit)}}, nonfunctional-reports/**{{/if}}{{#if has.seleniumbase}}, latest_logs/**{{/if}}', allowEmptyArchive: true
       cleanWs()
     }

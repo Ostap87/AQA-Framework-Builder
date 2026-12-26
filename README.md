@@ -141,7 +141,8 @@ structlog as the alternative to loguru. Reports: ReportPortal (off until `RP_ENA
 (`npx allure@<version> … --host 127.0.0.1`). The new test management step: Xray, Zephyr Scale and TestRail import the
 JUnit XML in a separate GitHub Actions job; Qase (`QASE_MODE` off by default) and Allure TestOps (`allurectl watch`,
 the binary checked by SHA-256) report while the tests run; Azure Test Plans publishes runs in Azure Pipelines. Uploads
-and ReportPortal run only on nightly and manual runs, so pull-request runs never receive their secrets. All of them work
+and ReportPortal run only on nightly and manual runs, so pull-request runs never receive their secrets; in the other CI
+systems Qase and ReportPortal are switched off for pull requests too (CircleCI and TeamCity: for every push). All of them work
 with uv, Poetry and pip, single and multi-module.
 
 **Python plan 9f.** Four new steps mirror Java and TypeScript. Hardware (QAT): Modbus (pymodbus), MQTT (paho-mqtt),
@@ -206,7 +207,7 @@ show the value, so tests check token lengths or claims, never the text. HashiCor
 Secrets Manager (boto3 1.45.0, the pin of the `aws-sdk` option) implement one `SecretStore` protocol; the Vault
 address follows the same URL rules, also without a query or fragment (`VAULT_ALLOW_HTTP=1` allows http to a test
 server). Smoke tests run against in-process stubs; Keycloak, Vault and the moto emulator run in Docker under
-`pytest -m docker`, real cloud services only under `pytest -m cloud`, and neither runs in the generated CI. With any
+`pytest -m docker`, which the generated CI runs only when `RUN_DOCKER_TESTS` is true, and real cloud services only under `pytest -m cloud`, which it never runs. With any
 of these options the conftest hook of `infra/redact.py` masks `AUTH_CLIENT_SECRET`, `AUTH_PASSWORD`, `VAULT_TOKEN`
 and the AWS secret keys with `***` in the terminal, junit.xml and the HTML report, also without a remote browser.
 
@@ -515,7 +516,7 @@ What the generated project can use:
   REST API), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
   TestOps (`allurectl watch`; needs Allure Report 2). The last three add nothing to the build. `@QaseId` / `@XrayTest`
   example tests, a README section with the upload command and, with GitHub Actions, an upload that runs only when its
-  secret is set and never for a pull request. In the other CI systems Qase is switched off for pull requests too
+  secret is set and never for a pull request. In the other CI systems Qase and ReportPortal are switched off for pull requests too
   (CircleCI and TeamCity: for every push). ⚠ The uploads were not run against live services. Azure DevOps Test Plans
   (only with Azure Pipelines): the pipeline always publishes the JUnit results (`PublishTestResults@2`) for
   association with test cases, and the runtime parameter `testPlan` runs a plan's automated tests with
@@ -575,7 +576,7 @@ What the generated project can use:
   pushes (not on the nightly run).
 - **Infrastructure** (step 24, multi-select, optional; Docker is preselected in a fresh wizard). Containers: Docker or
   Podman get a `Dockerfile` whose image runs the smoke tests (the Playwright image or the Selenium standalone image of the
-  default browser with the Temurin JDK copied in, otherwise `eclipse-temurin`; tags pinned, Selenium images amd64 only),
+  default browser with the Temurin JDK copied in, otherwise `eclipse-temurin`; tags pinned; the Selenium images of Edge are amd64 only),
   `.dockerignore` and a `docker-compose.yml` with the `tests` service and, behind compose profiles, the services the
   selection needs (Selenium Grid, Playwright server, Keycloak, Vault, Kafka, RabbitMQ, SonarQube). Remote browsers:
   Selenium Grid 4.54.0 (Selenium, Selenide) or the Playwright 1.66.0 server, switched on by `browser.remote.url`

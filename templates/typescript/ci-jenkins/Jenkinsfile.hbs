@@ -2,6 +2,9 @@
 // - every build of a branch or pull request (Multibranch Pipeline): type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}} and the chosen suite, smoke by default
 // - nightly around 02:00 on the main branch (timer trigger): the full suite ({{@root.pm.test}})
 // - "Build with Parameters": the chosen suite against the chosen environment
+{{#if (or has.docker has.podman dockerTagged)}}
+// - the nightly build and "Build with Parameters", never a pull request: {{#if (or has.docker has.podman)}}docker compose config and docker build (stage Docker){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the @docker tests when RUN_DOCKER_TESTS is true (stage Docker tests){{/if}}
+{{/if}}
 {{#if has.gitleaks}}
 // - every build except the nightly one first runs the secret scan (gitleaks)
 {{/if}}
@@ -120,19 +123,19 @@ pipeline {
 
     stage('Tests') {
       steps {
-{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
-        // A failed test marks the build failed but lets the non-functional stage run.
+{{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual has.docker has.podman dockerTagged)}}
+        // A failed test marks the build failed but lets the {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}non-functional stage{{else}}Docker stages{{/if}} run.
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-{{#if has.qase}}
-          // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+          // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever the variables in the environment of the job say.
 {{/if}}
-          sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
+          sh '{{#if (or has.qase has.reportportal has.azureTestPlans)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
         }
 {{else}}
-{{#if has.qase}}
-        // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+        // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever the variables in the environment of the job say.
 {{/if}}
-        sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
+        sh '{{#if (or has.qase has.reportportal has.azureTestPlans)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
 {{/if}}
       }
     }
@@ -153,8 +156,8 @@ pipeline {
       }
 {{/if}}
       steps {
-        // Each check runs even when an earlier one failed; the stage fails if any did.{{#if has.qase}} Every sh step is its own
-        // shell, so each one switches Qase off for a pull request again.{{/if}}
+        // Each check runs even when an earlier one failed; the stage fails if any did.{{#if (or has.qase has.reportportal has.azureTestPlans)}} Every sh step is its own
+        // shell, so each one switches {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}} off for a pull request again.{{/if}}
 {{#if has.dependencyAudit}}
         // OSV-Scanner checks {{@root.pm.lockFile}} against the OSV database and fails on any known vulnerability.
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
@@ -164,7 +167,7 @@ pipeline {
 {{#each taggedRuns}}
 {{#unless (eq this "docker")}}
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-          sh '{{#if @root.has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}{{#if (eq this "visual")}}{{#if (or @root.has.lighthouse @root.has.artillery)}}env -u PW_CHANNEL {{/if}}{{/if}}{{@root.pm.run}} test:{{this}}'
+          sh '{{#if (or @root.has.qase @root.has.reportportal @root.has.azureTestPlans)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if @root.has.qase}} QASE_MODE=off{{/if}}{{#if @root.has.reportportal}} RP_ENABLE=false{{/if}}{{#if @root.has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; fi; {{/if}}{{#if (eq this "visual")}}{{#if (or @root.has.lighthouse @root.has.artillery)}}env -u PW_CHANNEL {{/if}}{{/if}}{{@root.pm.run}} test:{{this}}'
         }
 {{/unless}}
 {{/each}}
@@ -202,12 +205,65 @@ pipeline {
       }
     }
 {{/if}}
+{{#if (or has.docker has.podman)}}
+
+    stage('Docker') {
+      // docker compose config validates compose.yaml, docker build builds the image of the Dockerfile under a local
+      // tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. The nightly build and manual builds run it, a
+      // pull request build never does; the agent needs Docker with the compose plugin.
+      when {
+        allOf {
+          not { changeRequest() }
+          anyOf {
+            triggeredBy 'TimerTrigger'
+            triggeredBy cause: 'UserIdCause'
+          }
+        }
+      }
+      steps {
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker compose config -q'
+        }
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker build -t {{project.artifactId}}-tests:ci .'
+        }
+      }
+    }
+{{/if}}
+{{#if dockerTagged}}
+
+    stage('Docker tests') {
+      // The @docker tests start their own containers (Testcontainers), so the nightly build and
+      // manual builds run them only when the environment variable RUN_DOCKER_TESTS is true (or 1, yes; Manage Jenkins >
+      // System > Global properties), never for a pull request. The agent needs Docker.
+      when {
+        allOf {
+          not { changeRequest() }
+          anyOf {
+            triggeredBy 'TimerTrigger'
+            triggeredBy cause: 'UserIdCause'
+          }
+          expression { (env.RUN_DOCKER_TESTS ?: '').trim().toLowerCase() in ['true', '1', 'yes'] }
+        }
+      }
+      steps {
+        // The run below writes the same report files, so the results of the earlier stages move to main-run/ first.
+        sh 'rm -rf main-run && mkdir main-run && for d in test-results{{#if has.playwrightTest}} playwright-report{{/if}}{{#if has.monocartReporter}} monocart-report{{/if}}; do if [ -e "$d" ]; then mv "$d" main-run/; fi; done'
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+          // Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever variables the CI system sets.
+{{/if}}
+          sh '{{#if (or has.qase has.reportportal has.azureTestPlans)}}export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; {{/if}}{{@root.pm.run}} test:docker'
+        }
+      }
+    }
+{{/if}}
   }
 
   post {
     always {
-      junit testResults: 'test-results/junit.xml', allowEmptyResults: true
-      archiveArtifacts artifacts: '{{#if has.playwrightTest}}playwright-report/**, {{/if}}test-results/**{{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap)}}, nonfunctional-reports/**{{/if}}{{#if has.allurePlaywright}}, allure-results/**{{/if}}{{#if has.monocartReporter}}, monocart-report/**{{/if}}', allowEmptyArchive: true
+      junit testResults: 'test-results/junit.xml{{#if dockerTagged}}, main-run/test-results/junit.xml{{/if}}', allowEmptyResults: true
+      archiveArtifacts artifacts: '{{#if has.playwrightTest}}playwright-report/**, {{/if}}test-results/**{{#if dockerTagged}}, main-run/**{{/if}}{{#if (or has.k6 has.gatlingJs has.artillery has.lighthouse has.zap)}}, nonfunctional-reports/**{{/if}}{{#if has.allurePlaywright}}, allure-results/**{{/if}}{{#if has.monocartReporter}}, monocart-report/**{{/if}}', allowEmptyArchive: true
       cleanWs()
     }
   }

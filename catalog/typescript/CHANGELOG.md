@@ -12,6 +12,22 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.40 - 2026-12-26
+
+Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket Pipelines configurations check the container files (docker compose config, docker build) nightly and on manual runs, and all but Bitbucket run the docker tests when RUN_DOCKER_TESTS is true, never for a pull request. The results of a pull request no longer go to ReportPortal or Azure Test Plans in any CI system. _(plan v5: Docker checks in the other CI systems, results of pull requests)_
+
+### Changed
+
+- **Azure Pipelines** (`azure-pipelines`): generated output changed (see the notes).
+- **Azure Test Plans** (`azure-test-plans`): generated output changed (see the notes).
+- **Bitbucket Pipelines** (`bitbucket-pipelines`): generated output changed (see the notes).
+- **CircleCI** (`circleci`): generated output changed (see the notes).
+- **GitHub Actions** (`github-actions`): generated output changed (see the notes).
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **ReportPortal** (`reportportal`): generated output changed (see the notes).
+- **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
+
 ## 2026.12.39 - 2026-12-25
 
 Generated CI: a run started by a pull request no longer sends results to Qase or Allure TestOps. In GitHub Actions their tokens reach only the nightly and the manual runs, as already with TestRail, Xray and Zephyr Scale. _(plan v5: Qase and Allure TestOps on pull requests)_

@@ -6,12 +6,14 @@ summary:
     The Azure DevOps reporter for Playwright (@alex_neo/playwright-azure-reporter 1.23.0) publishes the result of
     every test linked to a test case to the test points of an Azure Test Plans plan. It is added only when
     AZURE_TEST_PLAN_ID is set, so by default every test runs without Azure DevOps; Azure Pipelines passes the job
-    access token, any other CI a personal access token.
+    access token, any other CI a personal access token. The generated CI never sends the
+    results of a pull request.
   uk: >-
     Репортер Azure DevOps для Playwright (@alex_neo/playwright-azure-reporter 1.23.0) публікує результат кожного
     тесту, пов'язаного з тест-кейсом, у тестові точки плану Azure Test Plans. Він додається лише за заданого
     AZURE_TEST_PLAN_ID, тож за замовчуванням тести працюють без Azure DevOps; Azure Pipelines передає токен доступу
-    задачі, будь-який інший CI — персональний токен доступу.
+    задачі, будь-який інший CI — персональний токен доступу. Згенерований CI ніколи не
+    надсилає результатів pull request.
 details:
   en: >-
     Why chosen: Azure Test Plans is the test management of Azure DevOps. The AzureTestPlan task that the Java catalog

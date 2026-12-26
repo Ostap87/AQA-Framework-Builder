@@ -970,7 +970,7 @@ describe('ReportPortal, Qase and Allure TestOps (plan 7e3)', () => {
     expect(env).not.toContain('qaseMode');
     expect(text(files, '.env.example')).toContain('REPORTPORTAL_CLIENT_JS_NO_ANALYTICS=');
     const workflow = text(files, '.github/workflows/tests.yml');
-    expect(workflow).toContain("RP_ENABLE: ${{ secrets.RP_API_KEY != '' && 'true' || 'false' }}");
+    expect(workflow).toContain("RP_ENABLE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.RP_API_KEY != '' && 'true' || 'false' }}");
     expect(workflow).not.toMatch(/QASE_|ALLURE_/);
     expect(text(files, 'README.md')).toContain('ReportPortal: with `RP_ENABLE=true`');
     expect(text(files, 'tests/reporting/reportportal.spec.ts')).toContain("from '../../src/reporting/reportPortal.ts';");
@@ -1042,7 +1042,7 @@ describe('ReportPortal, Qase and Allure TestOps (plan 7e3)', () => {
     };
     const rpAllure = text(tree({ reports: ['allure-playwright', 'reportportal'], tms: ['allure-testops'] }), '.github/workflows/tests.yml');
     const beforeRun = testStep(rpAllure, {
-      RP_API_KEY: 'secrets.RP_API_KEY',
+      RP_API_KEY: "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.RP_API_KEY || ''",
       ALLURE_TOKEN: "env.HAS_ALLURE_TOKEN == 'true' && secrets.ALLURE_TOKEN || ''",
     });
     expect(beforeRun).toContain("HAS_ALLURE_TOKEN: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.ALLURE_TOKEN != '' }}");
@@ -1149,14 +1149,17 @@ describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
     expect(reporter).toContain("if (settings.planId === '') return [];");
     expect(reporter).toContain("testCaseIdZone: 'annotation',");
     const env = text(files, 'src/config/env.ts');
-    expect(env).toContain("planId: read('AZURE_TEST_PLAN_ID', ''),");
+    expect(env).toContain("planId: read('AZURE_TEST_PLAN_ID', '').replace(/^none$/i, ''),");
     expect(env).toContain("token: process.env['AZURE_DEVOPS_TOKEN']?.trim() || '',");
     expect(text(files, '.env.example')).toContain('AZURE_TEST_PLAN_ID=');
     expect(text(files, 'tests/tms/azureTestPlans.spec.ts')).toContain("annotation: { type: 'TestCase', description: '1' }");
     const workflow = text(files, '.github/workflows/tests.yml');
-    secretsOnlyIn(workflow, 'Run the ${{ env.SUITE }} suite', ['AZURE_DEVOPS_TOKEN']);
+    const run = step(workflow, 'Run the ${{ env.SUITE }} suite');
+    expect(run).toContain("          AZURE_DEVOPS_TOKEN: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.AZURE_DEVOPS_TOKEN || '' }}");
+    expect(workflow.replace(run, '')).not.toContain('secrets.AZURE_DEVOPS_TOKEN');
+    expect(workflow.match(/secrets\.[A-Z_]+/g)).toEqual(['secrets.AZURE_DEVOPS_TOKEN', 'secrets.AZURE_DEVOPS_TOKEN']);
     // Without the secret (a pull request from a fork) the plan stays empty, so the reporter is off instead of failing the run.
-    expect(workflow).toContain("AZURE_TEST_PLAN_ID: ${{ secrets.AZURE_DEVOPS_TOKEN != '' && vars.AZURE_TEST_PLAN_ID || '' }}");
+    expect(workflow).toContain("AZURE_TEST_PLAN_ID: ${{ !((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.AZURE_DEVOPS_TOKEN != '') && 'none' || vars.AZURE_TEST_PLAN_ID }}");
     expect(text(files, 'README.md')).toContain('AZURE_TEST_PLAN_ID');
     expect(tree({ tms: ['azure-test-plans'] }, { includeExamples: false }).has('tests/tms/azureTestPlans.spec.ts')).toBe(false);
   });

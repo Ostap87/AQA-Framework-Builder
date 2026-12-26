@@ -208,8 +208,10 @@ describe('browser matrix in CI (plan 3e3)', () => {
     const jenkins = text(ciTree('jenkins', ['chrome', 'firefox']), CI_FILES.jenkins!);
     expect(jenkins).toContain('  agent none\n');
     expect(jenkins).toContain("name 'BROWSER_NAME'\n            values 'chrome', 'firefox'");
-    expect(jenkins.match(/agent any/g)).toHaveLength(3);
-    expect(jenkins.match(/cleanWs\(\)/g)).toHaveLength(3);
+    // The three earlier stages and Docker: with "agent none" every stage has an agent and a clean-up of its own.
+    expect(jenkins).toContain("stage('Docker') {\n      agent any\n");
+    expect(jenkins.match(/agent any/g)).toHaveLength(4);
+    expect(jenkins.match(/cleanWs\(\)/g)).toHaveLength(4);
     expect(jenkins.match(/sonar:sonar/g)).toHaveLength(1);
     expect(jenkins.match(/\{/g)?.length).toBe(jenkins.match(/\}/g)?.length);
     expect(jenkins).toContain("TEST_ENV = \"${params.ENV ?: 'dev'}\"");

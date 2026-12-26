@@ -157,10 +157,11 @@ jobs:
 {{#if (or has.reportportal has.qase has.allureTestops has.azureTestPlans)}}
         env:
 {{#if has.reportportal}}
-          # ReportPortal stays off until the RP_API_KEY secret exists (Settings > Secrets and variables > Actions); the
-          # server and project are the repository variables RP_ENDPOINT and RP_PROJECT.
-          RP_ENABLE: $\{{ secrets.RP_API_KEY != '' && 'true' || 'false' }}
-          RP_API_KEY: $\{{ secrets.RP_API_KEY }}
+          # ReportPortal receives the results of the nightly and manual runs once the RP_API_KEY secret exists (Settings >
+          # Secrets and variables > Actions); a pull request run sends nothing and gets no key. The server and project are the
+          # repository variables RP_ENDPOINT and RP_PROJECT.
+          RP_ENABLE: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.RP_API_KEY != '' && 'true' || 'false' }}
+          RP_API_KEY: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.RP_API_KEY || '' }}
           RP_ENDPOINT: $\{{ vars.RP_ENDPOINT }}
           RP_PROJECT: $\{{ vars.RP_PROJECT }}
 {{/if}}
@@ -181,13 +182,13 @@ jobs:
           ALLURE_RESULTS: allure-results
 {{/if}}
 {{#if has.azureTestPlans}}
-          # Azure Test Plans receives the results only when the repository variable AZURE_TEST_PLAN_ID and the
-          # AZURE_DEVOPS_TOKEN secret are set (a pull request from a fork gets no secrets, so the reporter stays off); the
-          # secret is a personal access token with the Test Management (read and write) scope.
+          # Azure Test Plans receives the results of the nightly and manual runs once the repository variable
+          # AZURE_TEST_PLAN_ID and the AZURE_DEVOPS_TOKEN secret are set; a pull request run sends nothing and gets no token.
+          # The secret is a personal access token with the Test Management (read and write) scope.
           AZURE_DEVOPS_ORG_URL: $\{{ vars.AZURE_DEVOPS_ORG_URL }}
           AZURE_DEVOPS_PROJECT: $\{{ vars.AZURE_DEVOPS_PROJECT }}
-          AZURE_TEST_PLAN_ID: $\{{ secrets.AZURE_DEVOPS_TOKEN != '' && vars.AZURE_TEST_PLAN_ID || '' }}
-          AZURE_DEVOPS_TOKEN: $\{{ secrets.AZURE_DEVOPS_TOKEN }}
+          AZURE_TEST_PLAN_ID: $\{{ !((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.AZURE_DEVOPS_TOKEN != '') && 'none' || vars.AZURE_TEST_PLAN_ID }}
+          AZURE_DEVOPS_TOKEN: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.AZURE_DEVOPS_TOKEN || '' }}
 {{/if}}
 {{/if}}
 {{#if has.allureTestops}}
