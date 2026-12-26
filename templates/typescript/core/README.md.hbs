@@ -647,7 +647,7 @@ variables; the workflow sends the results after the nightly and manual runs (nev
 {{/if}}
 Azure Test Plans: [`@alex_neo/playwright-azure-reporter`](https://github.com/alex-neo-projects/playwright-azure-reporter)
 creates a test run in a test plan and publishes the results of the test cases linked to the tests. It is added only
-when `AZURE_TEST_PLAN_ID` is set; set also `AZURE_DEVOPS_ORG_URL` (`https://dev.azure.com/<organization>`),
+when `AZURE_TEST_PLAN_ID` is set (`none` switches it off); set also `AZURE_DEVOPS_ORG_URL` (`https://dev.azure.com/<organization>`),
 `AZURE_DEVOPS_PROJECT` and `AZURE_DEVOPS_TOKEN`, a personal access token with the Test Management (read and write)
 scope; keep it in a secret. Link a test to a test case with the annotation `{ type: 'TestCase', description: '<test case id>' }`{{#if project.includeExamples}},
 as in `{{pathOf "tests/tms/azureTestPlans.spec.ts"}}`{{/if}}; the other tests are not published. The run is named
@@ -666,7 +666,7 @@ of a pull request.
 
 In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `AZURE_DEVOPS_ORG_URL`, `AZURE_DEVOPS_PROJECT`, `AZURE_TEST_PLAN_ID` and `AZURE_DEVOPS_TOKEN` as
 variables of the project (`AZURE_DEVOPS_TOKEN` as a secret). The results of a pull request are never sent: the generated
-configuration leaves `AZURE_TEST_PLAN_ID` empty for it.{{#if (or has.teamcity has.circleci)}} {{listOf has.teamcity "TeamCity" has.circleci "CircleCI"}} build{{#unless (and has.teamcity has.circleci)}}s{{/unless}} every push, so there only the nightly run sends
+configuration sets `AZURE_TEST_PLAN_ID=none` for it.{{#if (or has.teamcity has.circleci)}} {{listOf has.teamcity "TeamCity" has.circleci "CircleCI"}} build{{#unless (and has.teamcity has.circleci)}}s{{/unless}} every push, so there only the nightly run sends
 the results, and a run started by hand with {{#if has.teamcity}}a plan in `env.AZURE_TEST_PLAN_ID` (TeamCity){{/if}}{{#if (and has.teamcity has.circleci)}} or {{/if}}{{#if has.circleci}}the parameter `test_plans` = `on` (CircleCI){{/if}}.{{/if}}
 {{/if}}
 {{/if}}

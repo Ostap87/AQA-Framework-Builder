@@ -110,7 +110,7 @@ object Tests : BuildType({
 {{#if has.azureTestPlans}}
         // Every commit starts this build, pull requests included: it sends nothing to Azure Test Plans unless "Run..." names a
         // plan. The value hides the env.AZURE_TEST_PLAN_ID of the project, which the nightly build uses.
-        text("env.AZURE_TEST_PLAN_ID", "", label = "Azure Test Plans: id of the plan", description = "Empty: nothing is sent", allowEmpty = true)
+        text("env.AZURE_TEST_PLAN_ID", "none", label = "Azure Test Plans: id of the plan", description = "none: nothing is sent", allowEmpty = false)
 {{/if}}
         select(
             "env.ENV", "{{defaultEnv}}", label = "Environment (ENV)",
@@ -387,7 +387,7 @@ object Docker : BuildType({
                 set -e
             """.trimIndent() + "\n" + Npm.INSTALL.trimIndent() + "\n" + """
 {{#if (or has.qase has.reportportal has.azureTestPlans)}}
-                export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID={{/if}}
+                export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}
 {{/if}}
                 {{@root.pm.run}} test:docker
             """.trimIndent()

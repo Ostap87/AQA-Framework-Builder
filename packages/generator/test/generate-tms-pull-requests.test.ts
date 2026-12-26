@@ -1,3 +1,4 @@
+import { stripTypeScriptTypes } from 'node:module';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -159,7 +160,7 @@ interface Service { choice: Record<string, string[]>; off: string; param: string
 const SERVICES = {
   qase: { choice: { tms: ['qase'], reports: [] }, off: 'QASE_MODE=off', param: 'qase', team: /select\("env\.QASE_MODE", "off", .*options = listOf\("off", "testops"\)\)/ },
   reportportal: { choice: { reports: ['reportportal'], tms: [] }, off: 'RP_ENABLE=false', param: 'reportportal', team: /select\("env\.RP_ENABLE", "false", .*options = listOf\("false", "true"\)\)/ },
-  'azure-test-plans': { choice: { tms: ['azure-test-plans'], reports: [] }, off: 'AZURE_TEST_PLAN_ID=', param: 'test_plans', team: /text\("env\.AZURE_TEST_PLAN_ID", "", .*allowEmpty = true\)/ },
+  'azure-test-plans': { choice: { tms: ['azure-test-plans'], reports: [] }, off: 'AZURE_TEST_PLAN_ID=none', param: 'test_plans', team: /text\("env\.AZURE_TEST_PLAN_ID", "none", .*allowEmpty = false\)/ },
 } satisfies Record<string, Service>;
 const SERVICE_CASES: [Lang, keyof typeof SERVICES][] = [
   ['java', 'reportportal'],
@@ -223,4 +224,15 @@ it('Python: the property run has the guard in every step of its own', () => {
     expect(source.split(qaseGuard.replace('QASE_MODE=off', both)).length - 1, ci).toBe(2);
   }
   expect(text(treeOf('python', 'circleci', choice), '.circleci/config.yml').split('then export RP_ENABLE=false; fi').length - 1).toBe(2);
+});
+
+it.each([['none', ''], ['NONE', ''], ['', '42'], ['7', '7']])('TypeScript: AZURE_TEST_PLAN_ID "%s" with the plan 42 in the settings file gives "%s"', (value, expected) => {
+  // The rule of the generated src/config/env.ts itself: "none" beats the file, a blank variable does not (.env.example has one).
+  for (const config of ['node-config', 'convict']) {
+    const source = text(treeOf('typescript', 'jenkins', { tms: ['azure-test-plans'], config: [config] }), 'src/config/env.ts');
+    const reader = /^function read\([\s\S]*?^}/m.exec(source)![0];
+    const plan = /planId: (.*),\n/.exec(source)![1]!;
+    const run = new Function('process', 'fileSetting', `${stripTypeScriptTypes(reader)}; return ${plan};`) as (process: unknown, fileSetting: (key: string) => string) => string;
+    expect(run({ env: { AZURE_TEST_PLAN_ID: value } }, (key) => (key === 'azureTestPlanId' ? '42' : '')), config).toBe(expected);
+  }
 });

@@ -124,7 +124,7 @@ jobs:
             if [ "<< parameters.reportportal >>" != "on" ]; then export RP_ENABLE=false; fi
 {{/if}}
 {{#if has.azureTestPlans}}
-            if [ "<< parameters.test_plans >>" != "on" ]; then export AZURE_TEST_PLAN_ID=; fi
+            if [ "<< parameters.test_plans >>" != "on" ]; then export AZURE_TEST_PLAN_ID=none; fi
 {{/if}}
             if [ "<< parameters.suite >>" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
 {{else}}

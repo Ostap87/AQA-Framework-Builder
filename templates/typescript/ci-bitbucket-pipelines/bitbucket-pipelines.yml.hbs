@@ -42,7 +42,7 @@ definitions:
 {{/if}}
 {{#if (or has.qase has.reportportal has.azureTestPlans)}}
           # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, even when the settings in the repository variables switch it on.
-          - if [ -n "${BITBUCKET_PR_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID={{/if}}; fi
+          - if [ -n "${BITBUCKET_PR_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; fi
 {{/if}}
           # SUITE and ENV come from the custom pipeline run-tests; pull requests use the defaults.
           - if [ -z "$ENV" ]; then export ENV={{defaultEnv}}; fi

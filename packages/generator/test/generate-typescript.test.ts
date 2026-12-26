@@ -1149,7 +1149,7 @@ describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
     expect(reporter).toContain("if (settings.planId === '') return [];");
     expect(reporter).toContain("testCaseIdZone: 'annotation',");
     const env = text(files, 'src/config/env.ts');
-    expect(env).toContain("planId: read('AZURE_TEST_PLAN_ID', ''),");
+    expect(env).toContain("planId: read('AZURE_TEST_PLAN_ID', '').replace(/^none$/i, ''),");
     expect(env).toContain("token: process.env['AZURE_DEVOPS_TOKEN']?.trim() || '',");
     expect(text(files, '.env.example')).toContain('AZURE_TEST_PLAN_ID=');
     expect(text(files, 'tests/tms/azureTestPlans.spec.ts')).toContain("annotation: { type: 'TestCase', description: '1' }");
@@ -1159,7 +1159,7 @@ describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
     expect(workflow.replace(run, '')).not.toContain('secrets.AZURE_DEVOPS_TOKEN');
     expect(workflow.match(/secrets\.[A-Z_]+/g)).toEqual(['secrets.AZURE_DEVOPS_TOKEN', 'secrets.AZURE_DEVOPS_TOKEN']);
     // Without the secret (a pull request from a fork) the plan stays empty, so the reporter is off instead of failing the run.
-    expect(workflow).toContain("AZURE_TEST_PLAN_ID: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.AZURE_DEVOPS_TOKEN != '' && vars.AZURE_TEST_PLAN_ID || '' }}");
+    expect(workflow).toContain("AZURE_TEST_PLAN_ID: ${{ !((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.AZURE_DEVOPS_TOKEN != '') && 'none' || vars.AZURE_TEST_PLAN_ID }}");
     expect(text(files, 'README.md')).toContain('AZURE_TEST_PLAN_ID');
     expect(tree({ tms: ['azure-test-plans'] }, { includeExamples: false }).has('tests/tms/azureTestPlans.spec.ts')).toBe(false);
   });

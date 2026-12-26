@@ -7,5 +7,4 @@
 ## Відкладені відомі обмеження (план v5, PR 1)
 
 - **Allure TestOps поза GitHub Actions:** згенеровані конфігурації не запускають `allurectl`; README просить запускати його лише в нічних і ручних збірках.
-- **ReportPortal і Azure Test Plans у TypeScript (GitHub Actions):** досі отримують результати й токени також у запусках pull request (у Python ReportPortal — ні). Рішення власника їх не називає; потрібне окреме рішення.
-- **Python поза GitHub Actions:** `QASE_MODE=testops` у змінних CI-системи діє й для pull request. Рішення власника стосується Java і TypeScript.
+- ReportPortal, Azure Test Plans і Qase у Python: закрито рішеннями R-T789, R-P883 і R-J665.

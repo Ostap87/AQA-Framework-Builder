@@ -187,7 +187,7 @@ jobs:
           # The secret is a personal access token with the Test Management (read and write) scope.
           AZURE_DEVOPS_ORG_URL: $\{{ vars.AZURE_DEVOPS_ORG_URL }}
           AZURE_DEVOPS_PROJECT: $\{{ vars.AZURE_DEVOPS_PROJECT }}
-          AZURE_TEST_PLAN_ID: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.AZURE_DEVOPS_TOKEN != '' && vars.AZURE_TEST_PLAN_ID || '' }}
+          AZURE_TEST_PLAN_ID: $\{{ !((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.AZURE_DEVOPS_TOKEN != '') && 'none' || vars.AZURE_TEST_PLAN_ID }}
           AZURE_DEVOPS_TOKEN: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.AZURE_DEVOPS_TOKEN || '' }}
 {{/if}}
 {{/if}}
