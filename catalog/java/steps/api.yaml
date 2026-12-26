@@ -12,4 +12,5 @@ learn:
     JSON-тіло). API-тести швидкі й стабільні, тож більшість перевірок бізнес-правил краще робити тут, а не через UI.
 select: multi
 required: false
+simple: true
 overloadAt: 3

@@ -219,7 +219,9 @@ describe('Log4j 2 backend', () => {
     expect(xml).toContain('target/logs/run.log');
     expect(xml).toContain('append="false"');
     expect(xml).toContain('<Routing');
-    expect(xml).toContain('${ctx:testLogFile}');
+    // Without the default the lines logged outside a test had no file: the name stayed unresolved.
+    expect(xml).toContain('fileName="${ctx:testLogFile:-target/logs/outside-tests.log}"');
+    expect(xml).not.toContain('${ctx:testLogFile}');
     expect(xml).toContain('IdlePurgePolicy');
     expect(xml).toContain('com.example.demo');
   });

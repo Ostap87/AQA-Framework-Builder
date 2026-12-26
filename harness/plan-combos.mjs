@@ -35,7 +35,7 @@ import { readCombo } from './combo.mjs';
 import { compareTrees, listFiles } from './compare-trees.mjs';
 
 /** The operating systems of the harness job. */
-export const OSES = ['ubuntu-latest', 'windows-latest'];
+export const OSES = ['ubuntu-26.04', 'windows-2025'];
 /** Combos per shard of a partial run: about 1.2 min per combo on the slowest runner plus the set-up of the job. */
 export const COMBOS_PER_SHARD = 30;
 /** The shards per operating system of a full run (plan 10a), and the most a partial run uses. */

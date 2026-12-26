@@ -3,8 +3,10 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { OSES } from '../../../harness/plan-combos.mjs';
 
 interface Job {
   if?: string;
@@ -118,10 +120,31 @@ describe('publishing the wizard to GitHub Pages', () => {
   }, 60_000);
 });
 
+describe('runner images (R-U293)', () => {
+  const dir = fileURLToPath(new URL('../../../.github/workflows/', import.meta.url));
+  const files = readdirSync(dir).filter((name) => /\.ya?ml$/.test(name));
+
+  it.each(files)('%s names no floating -latest image', (name) => {
+    const code = readFileSync(join(dir, name), 'utf8').replace(/^\s*#.*$/gm, '');
+    expect(code).not.toMatch(/\b(ubuntu|windows|macos)-latest\b/);
+  });
+
+  it('the matrix.os conditions of ci.yml name the images of the harness matrix, or a check switches off in silence', () => {
+    const named = [...readFileSync(join(dir, 'ci.yml'), 'utf8').matchAll(/matrix\.os == '([^']+)'/g)].map((m) => m[1]!);
+    expect(named.length).toBeGreaterThan(0);
+    for (const os of named) expect(OSES).toContain(os);
+  });
+
+  it('the upgrade workflow runs on the images of the harness', () => {
+    const upgrade = workflow('upgrade.yml').jobs['upgrade'] as unknown as { strategy: { matrix: { os: string[] } } };
+    expect(upgrade.strategy.matrix.os).toEqual(OSES);
+  });
+});
+
 describe('ci workflow', () => {
   it('runs the TypeScript combos of the harness with Chrome on ubuntu and Edge on windows (plan 7a R-T8)', () => {
     const harness = workflow('ci.yml').jobs['harness']!.steps.find(runsHarness) as { env?: Record<string, string> };
-    expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}");
+    expect(harness.env?.['PW_CHANNEL']).toBe("${{ matrix.os == 'windows-2025' && 'msedge' || 'chrome' }}");
   });
 
   it('runs the harness in the shards of the plan job, each with its own name, limits and logs (plan 9i R-P642, R-P671; plan 10a; Z3-10)', () => {
@@ -146,7 +169,7 @@ describe('ci workflow', () => {
     expect(harness.env?.['HARNESS_COMBO_TIMEOUT_MINUTES']).toBe('20');
     // A combo the runner cannot run FAILs instead of being skipped, and the Docker checks run where Docker is (QA W5).
     expect(harness.env?.['HARNESS_REQUIRE_ALL']).toBe('1');
-    expect(harness.env?.['HARNESS_DOCKER']).toBe("${{ matrix.os == 'ubuntu-latest' && '1' || '' }}");
+    expect(harness.env?.['HARNESS_DOCKER']).toBe("${{ matrix.os == 'ubuntu-26.04' && '1' || '' }}");
     // The step stops before the job, so a hung harness FAILs and still uploads its logs.
     expect(harness['timeout-minutes']).toBe(225);
     const logs = job.steps.find((s) => String(s.with?.['name']).startsWith('harness-logs-'))!;

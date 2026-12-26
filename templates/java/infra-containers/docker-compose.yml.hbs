@@ -60,7 +60,7 @@ services:
       - DB_URL
       - DB_USER
       - DB_PASSWORD
-{{#if (or has.flyway has.liquibase)}}
+{{#if (and project.includeExamples (or has.flyway has.liquibase))}}
       - DB_MIGRATE
 {{/if}}
 {{/if}}

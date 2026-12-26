@@ -4,6 +4,21 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.19
+    date: 2026-12-26
+    source: "plan v5: leftovers"
+    summary:
+      en: "Python: the Xray and Zephyr Scale commands of the README run in a subshell, so set -e does not stay in the terminal."
+      uk: "Python: команди Xray і Zephyr Scale у README виконуються в підоболонці, тож set -e не лишається в терміналі."
+    changes:
+      options:
+        changed:
+          - id: xray
+            name: Xray
+            output: true
+          - id: zephyr-scale
+            name: Zephyr Scale
+            output: true
   - catalogVersion: 2026.12.18
     date: 2026-12-26
     source: "plan v5: Docker checks in the other CI systems, results of pull requests"

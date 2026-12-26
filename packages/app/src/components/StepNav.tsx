@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { SelectionIssue } from '@fb/engine';
 import { useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
@@ -26,6 +27,10 @@ export interface StepNavProps {
   visited: readonly string[];
   issues: SelectionIssue[];
   onGo: (index: number) => void;
+  /** Controls of the list, above it. They are not in the header: a row more there hides content on narrow screens. */
+  before?: ReactNode;
+  /** Simple mode (plan v5): how many steps the list leaves out, and how to list them all. */
+  hidden?: { count: number; onShowAll: () => void } | undefined;
 }
 
 function StatusText({ status }: { status: StepStatus }) {
@@ -65,7 +70,7 @@ function reveal(list: HTMLElement, item = list.querySelector('[aria-current="ste
  * The wide list scrolls on its own inside the window and keeps the current step in view (plan y4a).
  * The toggle already names the current step, so it adds a status only for a problem (plan y4a).
  */
-export function StepNav({ items, current, visited, issues, onGo }: StepNavProps) {
+export function StepNav({ items, current, visited, issues, onGo, before, hidden }: StepNavProps) {
   const t = useT();
   const navId = useId();
   const [open, setOpen] = useState(false);
@@ -111,6 +116,7 @@ export function StepNav({ items, current, visited, issues, onGo }: StepNavProps)
         </button>
       )}
       <nav className="step-nav" ref={listRef} id={navId} aria-label={t('nav.steps')}>
+        {before}
         <ol>
           {items.map((item, index) => {
             const status = statuses[index]!;
@@ -140,6 +146,21 @@ export function StepNav({ items, current, visited, issues, onGo }: StepNavProps)
             );
           })}
         </ol>
+        {hidden !== undefined && hidden.count > 0 && (
+          <div className="step-nav-hidden">
+            <p>{t('simple.hidden', { count: hidden.count })}</p>
+            <button
+              type="button"
+              onClick={() => {
+                // The button goes away with the short list; the focus stays in the list.
+                listRef.current?.querySelector<HTMLElement>('[aria-current="step"]')?.focus();
+                hidden.onShowAll();
+              }}
+            >
+              {t('simple.showAll')}
+            </button>
+          </div>
+        )}
       </nav>
     </div>
   );

@@ -59,7 +59,7 @@ jobs:
       # Only whether the secrets of the test management tools exist; each secret reaches its own upload step alone.
 {{/if}}
 {{#if has.xray}}
-      HAS_XRAY_CLIENT_ID: $\{{ secrets.XRAY_CLIENT_ID != '' }}
+      HAS_XRAY: $\{{ secrets.XRAY_CLIENT_ID != '' && secrets.XRAY_CLIENT_SECRET != '' }}
 {{/if}}
 {{#if has.zephyrScale}}
       HAS_ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN != '' }}
@@ -156,10 +156,10 @@ jobs:
       # Every test module writes target/xray-reports/TEST-xray.xml; they are copied into one folder under unique names
       # and imported one by one through the Xray Cloud REST API (one test execution per report). The client secret and the
       # token go to curl on stdin, never on its command line.
-      # The import runs only when the XRAY_CLIENT_ID secret exists (Xray Cloud API key: client id and secret), and never for a
+      # The import runs only when the XRAY_CLIENT_ID and XRAY_CLIENT_SECRET secrets exist (Xray Cloud API key), and never for a
       # pull request: its results are not the branch's. The Jira project key is the repository variable XRAY_PROJECT_KEY.
       - name: Import the results into Xray
-        if: always() && github.event_name != 'pull_request' && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('**/target/xray-reports/*.xml') != ''
+        if: always() && github.event_name != 'pull_request' && env.HAS_XRAY == 'true' && hashFiles('**/target/xray-reports/*.xml') != ''
         shell: bash
         env:
           XRAY_PROJECT_KEY: $\{{ vars.XRAY_PROJECT_KEY }}
