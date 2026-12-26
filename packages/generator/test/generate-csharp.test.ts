@@ -789,6 +789,19 @@ describe('databases (plan 10d)', () => {
     expect(both).toMatch(/option mssql[^]*The option jwt needs the pin too[^\n]*-->\n {4}<PackageVersion Include="Microsoft\.Bcl\.Cryptography"/);
   });
 
+  it('promises the database tests of the container run only where the TEST_* variables configure them', () => {
+    const base = combo('cs-db-infra-docker-cloud-xunit-single');
+    const readme = (db: string[], infrastructure: string[]): string =>
+      text(gen({ ...base, choices: { ...base.choices, web: ['playwright'], db, infrastructure } }), 'README.md');
+    const promise = 'The smoke run leaves out the tests that need a database server';
+    expect(readme(['postgresql', 'dapper'], ['docker'])).toContain(promise);
+    expect(readme(['mongodb'], ['docker'])).toContain(promise);
+    // Testcontainers: the tests are of the category Docker and start their own server.
+    expect(readme(['postgresql', 'dapper', 'testcontainers'], ['docker'])).not.toContain(promise);
+    // SQLite needs no server.
+    expect(readme(['sqlite', 'dapper'], ['docker'])).not.toContain(promise);
+  });
+
   it('passes the database settings through compose.yaml and pulls the images of DbContainers.cs in the docker job', () => {
     const base = combo('cs-db-infra-docker-cloud-xunit-single');
     const withDocker = (db: string[], structure: 'single' | 'multi' = 'single'): FileTree =>
