@@ -74,7 +74,10 @@ export function buildPackagesProps(packages: NuGetPackage[]): string {
     '  <ItemGroup>',
     ...packages.flatMap((p) => {
       const known = PACKAGE_COMMENTS[p.id.toLowerCase()];
-      const comment = known && ids.has(known.with) ? known.lines : [];
+      const comment = known && ids.has(known.with) ? [...known.lines] : [];
+      if (comment.length > 0 && ids.has('microsoft.identitymodel.jsonwebtokens')) {
+        comment.push('The option jwt needs the pin too: keep it while Microsoft.IdentityModel.JsonWebTokens asks for a vulnerable version.');
+      }
       return [
         ...comment.map((line, i) => `    ${i === 0 ? '<!-- ' : '     '}${line}${i === comment.length - 1 ? ' -->' : ''}`),
         `    <PackageVersion Include="${p.id}" Version="${p.version}" />`,

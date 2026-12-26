@@ -783,6 +783,10 @@ describe('databases (plan 10d)', () => {
     const jwt = text(gen(combo('cs-utilities-offline-single')), 'Directory.Packages.props');
     expect(jwt).toContain('Include="Microsoft.Bcl.Cryptography"');
     expect(jwt).not.toContain('Microsoft.Data.SqlClient');
+    expect(props).not.toContain('The option jwt');
+    const mssql = combo('cs-db-mariadb-mssql-dapper-dbup-tc-single');
+    const both = text(gen({ ...mssql, choices: { ...mssql.choices, utilities: ['jwt'] } }), 'Directory.Packages.props');
+    expect(both).toMatch(/option mssql[^]*The option jwt needs the pin too[^\n]*-->\n {4}<PackageVersion Include="Microsoft\.Bcl\.Cryptography"/);
   });
 
   it('passes the database settings through compose.yaml and pulls the images of DbContainers.cs in the docker job', () => {

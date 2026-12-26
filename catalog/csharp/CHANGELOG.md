@@ -19,7 +19,7 @@ Databases: ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL, MySQ
 - The tests that start a database container carry the Docker category, like the other Docker tests: dotnet test skips them, dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. The containers publish their ports on 127.0.0.1; TESTCONTAINERS_BIND_ADDRESS changes the address.
 - SQL Server, Oracle and the MongoDB server image come under vendor terms or licences that are not OSI-approved; the option texts name them. Entity Framework Core cannot be chosen with MySQL or MariaDB: no provider with an allowed licence supports EF Core 10 yet.
 - The type names of the database code are reserved only in a project with a database option: there an artifact id such as database or migration gets the suffix Framework.
-- AGENTS.md of a project with Docker or cloud tests now says that dotnet test leaves their categories out; nothing else in the output of existing selections changes.
+- Existing selections with Docker or cloud tests: AGENTS.md and the tutorials now say that dotnet test leaves those categories out, and with a CI other than GitHub Actions the README says that no run of the pipeline includes the Docker tests and how to add one. Nothing else in the output of existing selections changes.
 
 ### Added
 
@@ -63,6 +63,8 @@ Databases: ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL, MySQ
 ### Changed
 
 - **AGENTS.md (instructions for AI coding agents)** (`agents-md`): generated output changed (see the notes).
+- **Tutorial in English** (`tutorial-en`): generated output changed (see the notes).
+- **Tutorial in Ukrainian** (`tutorial-uk`): generated output changed (see the notes).
 
 ## 2026.12.7 - 2026-12-26
 

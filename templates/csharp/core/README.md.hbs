@@ -993,7 +993,7 @@ clone, run that command once. Without gitleaks on the PATH the hook warns and le
 `Dockerfile` builds the tests on the .NET SDK image with the Playwright browsers; `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` runs the
 smoke tests in it (the reports land in `./TestResults`). The demo application runs inside the container.
 {{#if (or cs.db.sql has.mongodb has.redis)}}
-The database tests are not smoke tests: `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests dotnet test --no-build` runs them too, against the
+The smoke run leaves out the tests that need a database server: `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests dotnet test --no-build` runs them too, against the
 databases of the `TEST_*` variables of your shell (see "Databases"). `localhost` is the container itself there: name the
 host of the database.
 {{/if}}
