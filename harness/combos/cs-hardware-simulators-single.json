@@ -64,7 +64,7 @@
     "smokeTestsMin": 1,
     "smokeTestsMax": 1,
     "fullTestsMin": 13,
-    "fullTestsMax": 12,
+    "fullTestsMax": 13,
     "fullRunExceedsSmoke": true
   }
 }

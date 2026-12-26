@@ -17,6 +17,7 @@ exports[`a selection made before the utilities step grew (3d era) > generates th
     "groupId=org.slf4j artifactId=slf4j-api version=\${slf4j-api.version}",
     "groupId=ch.qos.logback artifactId=logback-classic version=\${slf4j-logback.version}",
     "groupId=io.qameta.allure artifactId=allure-jupiter version=\${allure.version}",
+    "groupId=org.freemarker artifactId=freemarker version=\${freemarker.version}",
     "groupId=org.aspectj artifactId=aspectjweaver version=\${aspectj.version}",
     "groupId=org.junit-pioneer artifactId=junit-pioneer version=\${junit-pioneer.version}",
     "groupId=org.junit.jupiter artifactId=junit-jupiter scope=test",
