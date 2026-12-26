@@ -19,17 +19,17 @@ details:
     Temurin JDK of the project's Java version is copied in; the dependencies are downloaded while the image is built),
     .dockerignore, docker-compose.yml (docker compose run --rm tests; docker compose --profile grid up -d and so on),
     and a README section. The services of the Kafka, RabbitMQ and SonarQube options go into this one file. The
-    Selenium images are published for amd64 only. Docker Engine is Apache-2.0; Docker Desktop needs a paid subscription
-    in larger companies. When not: the tests run only on build agents that already have the JDK and browsers, or
-    containers are not allowed.
+    Selenium images of Chrome and Firefox are published for amd64 and arm64, those of Edge for amd64 only. Docker Engine
+    is Apache-2.0; Docker Desktop needs a paid subscription in larger companies. When not: the tests run only on build
+    agents that already have the JDK and browsers, or containers are not allowed.
   uk: >-
     Чому обирають: той самий образ запускає тести на ноутбуці й у будь-якому CI, а Compose однією командою піднімає
     сервіси, потрібні тестам. Що генерується: Dockerfile (Playwright-проєкти будуються на mcr.microsoft.com/playwright із
     попередньо встановленими браузерами, Selenium і Selenide — на selenium/standalone-chrome, решта — на eclipse-temurin;
     у образ копіюється Temurin JDK версії Java проєкту; залежності завантажуються під час збирання образу), .dockerignore,
     docker-compose.yml (docker compose run --rm tests; docker compose --profile grid up -d тощо) і розділ README. Сервіси
-    варіантів Kafka, RabbitMQ і SonarQube потрапляють у цей один файл. Образи Selenium публікуються лише для amd64.
-    Docker Engine — Apache-2.0; Docker Desktop у великих компаніях потребує платної підписки. Коли не підходить: тести
+    варіантів Kafka, RabbitMQ і SonarQube потрапляють у цей один файл. Образи Selenium із Chrome і Firefox
+    публікуються для amd64 і arm64, з Edge — лише для amd64. Docker Engine — Apache-2.0; Docker Desktop у великих компаніях потребує платної підписки. Коли не підходить: тести
     запускаються лише на агентах збирання, де вже є JDK і браузери, або контейнери заборонені.
 textsWith:
   gradle:

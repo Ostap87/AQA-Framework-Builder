@@ -18,8 +18,9 @@ details:
     container tests share tests/db/usersSuite.ts: each starts its container in beforeAll, creates the users table,
     finds a user, misses an unknown one and checks that the unique key rejects a duplicate with that database's error;
     MongoDB and Redis have their own. docker/dockerRuntime.ts fails test:docker when no container runtime answers (Docker
-    Desktop, Docker Engine, Podman); REQUIRE_DOCKER=0 skips the tests instead (not under Jest). The first run pulls the images (Oracle and SQL Server about 1 GB each). The CI
-    does not run test:docker. License MIT. When not: your database is only ever SQLite, or Docker is not allowed on
+    Desktop, Docker Engine, Podman); REQUIRE_DOCKER=0 skips the tests instead (not under Jest). The first run pulls the images (Oracle and SQL Server about 1 GB each). A generated CI configuration runs
+    test:docker only when the variable RUN_DOCKER_TESTS is true (Bitbucket Pipelines does not run it).
+    License MIT. When not: your database is only ever SQLite, or Docker is not allowed on
     your machines and CI agents.
   uk: >-
     Чому обирають: тести виконуються на справжньому рушії БД (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle Database
@@ -29,7 +30,9 @@ details:
     користувача, не знаходить невідомого й перевіряє, що унікальний ключ відхиляє дублікат з помилкою саме цієї БД;
     MongoDB і Redis мають власні. docker/dockerRuntime.ts завершує test:docker помилкою, коли жодне середовище
     контейнерів не відповідає (Docker Desktop, Docker Engine, Podman); з REQUIRE_DOCKER=0 тести пропускаються (крім Jest). Перший запуск завантажує образи (Oracle і SQL Server — близько
-    1 ГБ кожен). CI не запускає test:docker. Ліцензія MIT. Коли не підходить: ваша БД — лише SQLite або Docker
+    1 ГБ кожен). Згенерована конфігурація CI запускає test:docker, лише коли змінна RUN_DOCKER_TESTS
+    має значення true (у Bitbucket Pipelines — не запускає).
+    Ліцензія MIT. Коли не підходить: ваша БД — лише SQLite або Docker
     заборонений на ваших машинах і CI-агентах.
 status: active
 pricing:

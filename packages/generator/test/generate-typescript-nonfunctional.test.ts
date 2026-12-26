@@ -8,6 +8,7 @@ import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { coreSelection, readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
+import { splitDockerTestsJob } from './fixtures/docker-gate.ts';
 
 // Plan 7f2: the nonfunctional step of the TypeScript catalog (axe, screenshot comparison, k6, Gatling JS, Artillery,
 // Lighthouse, ZAP, the dependency audit, Toxiproxy).
@@ -169,9 +170,10 @@ describe('TypeScript nonfunctional step (plan 7f2)', () => {
         for (const run of ['perf:k6', 'security:zap']) {
           expect(content.includes(`npm run ${run}`), `${ci}: ${run}`).toBe(docker);
         }
-        // Only the docker job of GitHub Actions runs test:docker (behind RUN_DOCKER_TESTS), never the non-functional job.
-        const beforeDockerJob = ci === 'github-actions' ? content.split('\n  docker:\n')[0]! : content;
-        expect(beforeDockerJob, ci).not.toContain('npm run test:docker');
+        // Only the job of the docker tests runs test:docker (behind RUN_DOCKER_TESTS; none on Bitbucket), never the non-functional job.
+        const dockerTests = splitDockerTestsJob(ci, content);
+        expect(dockerTests.rest, ci).not.toContain('npm run test:docker');
+        expect(dockerTests.job.includes('npm run test:docker'), ci).toBe(ci !== 'bitbucket-pipelines');
         expect(content, ci).toContain('nonfunctional-reports');
         expect(content, ci).toMatch(/osv-scanner(-action)?:v2\.7\.1|osv-scanner-action@v2\.7\.1/);
         expect(content, ci).toContain('--lockfile=package-lock.json');

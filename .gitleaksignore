@@ -1,0 +1,4 @@
+# Reviewed false positives of gitleaks in the git history of this repository, one fingerprint per line. A finding in the
+# current files is fixed in the file instead.
+# docs/decisions.md quoted a README example with the placeholder <token>, not a token.
+d1f6d33f0c29ad091b1568f6cbe336524b8fecd9:docs/decisions.md:generic-api-key:1341

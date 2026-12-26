@@ -18,10 +18,9 @@ export function hasCommit(repo: string, commit: string, ci = Boolean(process.env
 
 /**
  * An empty git repository at `dir` with the HEAD of `repo`, which borrows its objects (alternates) and node_modules (a
- * link). Old commits are rebuilt in `<repository>/.fb-upgrade`; test files run in parallel, and upgrade-command.test.ts
- * checks that the folder of this repository is gone after its own rebuild, so every other file rebuilds, or looks for
- * a commit to rebuild, in a repository of its own (integration QA QI-1). Call `unlink` before removing `dir`: the
- * removal can then never reach node_modules.
+ * link). Old commits are rebuilt in `<repository>/.fb-upgrade`; test files run in parallel, and a rebuild removes that
+ * folder at its end, so every file rebuilds, or looks for a commit to rebuild, in a repository of its own (integration QA
+ * QI-1). Call `unlink` before removing `dir`: the removal can then never reach node_modules.
  */
 export function isolatedRepository(repo: string, dir: string): { dir: string; unlink: () => void } {
   const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();

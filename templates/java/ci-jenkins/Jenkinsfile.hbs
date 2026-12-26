@@ -3,6 +3,9 @@
 // - every build of a branch or pull request (Multibranch Pipeline): the chosen suite, smoke by default
 // - nightly around 02:00 on the main branch (timer trigger): regression suite
 // - "Build with Parameters": chosen suite against the chosen environment
+{{#if (or has.containers has.dockerTagged)}}
+// - the nightly build and "Build with Parameters", never a pull request: {{#if has.containers}}docker compose config and docker build (stage Docker){{/if}}{{#if (and has.containers has.dockerTagged)}}, {{/if}}{{#if has.dockerTagged}}the tests tagged docker when RUN_DOCKER_TESTS is true (stage Docker tests){{/if}}
+{{/if}}
 {{#if has.gitleaks}}
 // - every build except the nightly one first runs the secret scan (gitleaks)
 {{/if}}
@@ -101,10 +104,17 @@ pipeline {
                 env.SUITE = nightly ? 'regression' : (params.SUITE ?: 'smoke')
               }
               sh 'chmod +x mvnw'
-{{#if has.qase}}
-              // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{#if (or has.qase has.reportportal)}}
+              // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the environment of the job say.
 {{/if}}
-              sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+{{#if (or has.containers has.dockerTagged)}}
+              // A failed test marks the build failed but lets the Docker stages run.
+              catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+              }
+{{else}}
+              sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+{{/if}}
             }
             post {
               always {
@@ -130,10 +140,17 @@ pipeline {
           env.TEST_ENV = params.ENV ?: '{{defaultEnv}}'
         }
         sh 'chmod +x mvnw'
-{{#if has.qase}}
-        // A pull request (CHANGE_ID) sends nothing to Qase, even with QASE_MODE=testops in the environment of the job.
+{{#if (or has.qase has.reportportal)}}
+        // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the environment of the job say.
 {{/if}}
-        sh '{{#if has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+{{#if (or has.containers has.dockerTagged)}}
+        // A failed test marks the build failed but lets the Docker stages run.
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+        }
+{{else}}
+        sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"'
+{{/if}}
       }
     }
 {{/if}}
@@ -231,12 +248,12 @@ pipeline {
         sh 'chmod +x mvnw'
 {{/if}}
         script {
-          // Each check runs even when an earlier one failed; the stage fails if any did.{{#if has.qase}} Every sh step is its own
-          // shell, so each one switches Qase off for a pull request again.{{/if}}
+          // Each check runs even when an earlier one failed; the stage fails if any did.{{#if (or has.qase has.reportportal)}} Every sh step is its own
+          // shell, so each one switches {{listOf has.qase "Qase" has.reportportal "ReportPortal"}} off for a pull request again.{{/if}}
           def runChecks = {
 {{#each nonfunctionalRuns}}
             catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
-              sh '{{#if @root.has.qase}}if [ -n "${CHANGE_ID:-}" ]; then export QASE_MODE=off; fi; {{/if}}./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}}'
+              sh '{{#if (or @root.has.qase @root.has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if @root.has.qase}} QASE_MODE=off{{/if}}{{#if @root.has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}./mvnw -B {{goal}} -P{{profile}} -Denv={{@root.defaultEnv}}{{#if nvd}} $([ -n "$NVD_API_KEY" ] || echo -Ddependency-check.skip=true){{/if}}'
             }
 {{/each}}
           }
@@ -261,6 +278,94 @@ pipeline {
 {{/if}}
         }
       }
+    }
+{{/if}}
+{{#if has.containers}}
+
+    stage('Docker') {
+{{#if has.browserMatrix}}
+      agent any
+{{/if}}
+      // docker compose config validates docker-compose.yml, docker build builds the image of the Dockerfile under a local
+      // tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. The nightly build and manual builds run it, a
+      // pull request build never does; the agent needs Docker with the compose plugin.
+      when {
+{{#if has.browserMatrix}}
+        beforeAgent true
+{{/if}}
+        allOf {
+          not { changeRequest() }
+          anyOf {
+            triggeredBy 'TimerTrigger'
+            triggeredBy cause: 'UserIdCause'
+          }
+        }
+      }
+      steps {
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker compose config -q'
+        }
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'docker build -t {{project.artifactId}}-tests:ci .'
+        }
+      }
+{{#if has.browserMatrix}}
+      post {
+        always {
+          cleanWs()
+        }
+      }
+{{/if}}
+    }
+{{/if}}
+{{#if has.dockerTagged}}
+
+    stage('Docker tests') {
+{{#if has.browserMatrix}}
+      agent any
+{{/if}}
+      // The tests tagged docker start their own containers (Testcontainers), so the nightly build and
+      // manual builds run them only when the environment variable RUN_DOCKER_TESTS is true (or 1, yes; Manage Jenkins >
+      // System > Global properties), never for a pull request. The agent needs Docker.
+      when {
+{{#if has.browserMatrix}}
+        beforeAgent true
+{{/if}}
+        allOf {
+          not { changeRequest() }
+          anyOf {
+            triggeredBy 'TimerTrigger'
+            triggeredBy cause: 'UserIdCause'
+          }
+          expression { (env.RUN_DOCKER_TESTS ?: '').trim().toLowerCase() in ['true', '1', 'yes'] }
+        }
+      }
+      steps {
+{{#if has.browserMatrix}}
+        sh 'chmod +x mvnw'
+{{else}}
+        // The run below writes to the same files: the results of the earlier stages are published first, their logs and
+        // reports move to main-run/.
+        junit testResults: '**/target/surefire-reports/*.xml', allowEmptyResults: true
+        sh 'find . -path "*/target/surefire-reports/*.xml" -delete'
+        sh 'rm -rf main-run && find . -type d \\( -path "*/target/logs"{{#if has.extentreports}} -o -path "*/target/extent"{{/if}}{{#if has.chaintest}} -o -path "*/target/chaintest"{{/if}} \\) -prune | while read -r dir; do mkdir -p "main-run/$(dirname "$dir")" && mv "$dir" "main-run/$dir"; done'
+{{/if}}
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+{{#if (or has.qase has.reportportal)}}
+          // Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
+{{/if}}
+          sh '{{#if (or has.qase has.reportportal)}}export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; {{/if}}docker info >/dev/null && ./mvnw -B test -Pdocker -Denv={{defaultEnv}}'
+        }
+      }
+{{#if has.browserMatrix}}
+      post {
+        always {
+          junit testResults: '**/target/surefire-reports/*.xml', allowEmptyResults: true
+          archiveArtifacts artifacts: '**/target/logs/**', allowEmptyArchive: true
+          cleanWs()
+        }
+      }
+{{/if}}
     }
 {{/if}}
   }
