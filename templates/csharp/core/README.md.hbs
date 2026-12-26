@@ -659,17 +659,18 @@ test assembly (`allureConfig.json`). Show the report with the Allure command lin
 Allure (Allure.Reqnroll): every scenario reports its steps, tables, doc strings, examples and errors, and every run writes
 `allure-results/` next to the test assembly. Show the report with the Allure command line (a separate install, Java 8+):
 `allure serve {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/allure-results`. The test classes next to the scenarios are not in it: see
-their TRX and JUnit XML results. Tags set the labels: `@critical`, `@allure.label.owner:qa`, `@allure.issue:PROJ-1`.
+their TRX and JUnit XML results. Tags set the labels: `@critical`, `@allure.label.owner:qa`.
 
 The adapter writes to `allure-raw/` (`allureConfig.json`), and at the end of the run `Hooks/AllureResults.cs` moves the
-results to `allure-results/` with `***` for the secrets: the values of environment variables, table columns, two-column
-table rows and example columns whose names say password, secret, token, key and the like, passwords in URLs and
-connection strings, authorization headers and JSON web tokens. A secret no name gives away (from a settings file or a
-secret store) needs `AllureResults.Hide(value)` once the test has it; a value shorter than four characters is hidden only
-as an example. A run that is killed leaves `allure-raw/` unmasked in the build output and publishes nothing: do not
-share that folder.{{#if has.web}} A failed browser scenario attaches its screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}}; no text rule masks {{#if cs.selenium}}the
+results to `allure-results/` with `***` for the secrets. A name gives a secret away: password, pwd, secret, token, credential,
+authorization, cookie, API key, private key, connection string and the like, as an environment variable, an example or
+table column, the first cell of a two-column row, or a field in JSON, XML, form data, a connection string or a header.
+Passwords in URLs, bearer tokens and JSON web tokens are hidden too. Every other secret needs `AllureResults.Hide(value)`
+once the test has it: one from a settings file or a secret store, or one written in the text of a step. Values shorter than four
+characters are hidden only next to their name. Keep `allure-raw` as the folder of the adapter: a run that is killed
+leaves it unmasked in the build output and publishes nothing, so do not share it, and Allure TestOps gets no result of that run.{{#if has.web}} A failed browser scenario attaches its screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}}; no text rule masks {{#if cs.selenium}}the
 screenshot{{else}}them. With `ALLURE_TOKEN` set (the results go to Allure TestOps) the trace, which records the values typed into the page, is left out unless
-`SEND_PLAYWRIGHT_TRACES=true`{{/if}}.{{/if}}
+`SEND_PLAYWRIGHT_TRACES=true`; a separate `allurectl upload` after a run without the token sends it{{/if}}.{{/if}}
 {{/if}}
 {{#if has.allure3}}
 

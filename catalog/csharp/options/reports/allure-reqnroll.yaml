@@ -13,8 +13,9 @@ details:
     Why chosen: the Allure report of a BDD project shows the scenarios step by step, as they are written, next to their
     history. What is generated: the package (a Reqnroll plugin, so the bindings need no attribute), allureConfig.json
     and Hooks/AllureResults.cs. The adapter copies tables, doc strings, examples and errors as they are, so it writes to
-    allure-raw/, and after the run the hook publishes them to allure-results/ with *** for the values of variables,
-    columns and parameters named password, token, secret or key; AllureResults.Hide(value) hides any other value. A
+    allure-raw/, and after the run the hook publishes them to allure-results/ with *** for the values that a variable,
+    a column, a parameter or a JSON field named password, token, secret, API key or the like gives away;
+    AllureResults.Hide(value) hides any other value. A
     failed browser scenario attaches its screenshot and Playwright trace or page source; with ALLURE_TOKEN (Allure
     TestOps) the trace is left out unless SEND_PLAYWRIGHT_TRACES=true. Tags such as @allure.label.owner:qa set the
     labels. The report shows the scenarios only: the test classes next to them are in the TRX and JUnit XML results. The
@@ -24,8 +25,9 @@ details:
     Чому обирають: звіт Allure проєкту BDD показує сценарії крок за кроком, як їх написано, поруч з їхньою історією. Що
     генерується: пакет (плагін Reqnroll, тож прив'язкам не потрібен атрибут), allureConfig.json і
     Hooks/AllureResults.cs. Адаптер копіює таблиці, багаторядкові тексти, приклади й помилки як є, тому пише їх в
-    allure-raw/, а після прогону хук публікує їх в allure-results/ з *** замість значень змінних, стовпців і параметрів
-    з назвами password, token, secret чи key; AllureResults.Hide(value) приховує будь-яке інше значення. Упалий
+    allure-raw/, а після прогону хук публікує їх в allure-results/ з *** замість значень, які видає назва змінної, стовпця,
+    параметра чи поля JSON: password, token, secret, API key тощо; AllureResults.Hide(value) приховує будь-яке інше
+    значення. Упалий
     браузерний сценарій додає знімок екрана й трасу Playwright або код сторінки; з ALLURE_TOKEN (Allure TestOps) траса не
     додається, якщо не задано SEND_PLAYWRIGHT_TRACES=true. Теги на зразок @allure.label.owner:qa задають мітки. Звіт
     показує лише сценарії: тестові класи поруч із ними є в результатах TRX і JUnit XML. HTML-звіт будує інструмент

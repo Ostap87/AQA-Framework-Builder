@@ -14,7 +14,8 @@ details:
   en: >-
     Why chosen: Allure TestOps keeps the test cases and the history of the Allure results of every run, and links a
     result to its case by the Allure id ([AllureId(123)] of Allure.NUnit, the tag @allure.label.ALLURE_ID:123 of Allure.Reqnroll) or creates the case. allurectl watch runs the
-    tests and uploads the allure-results folder of the tests project while they run. The README shows the command, and
+    tests and uploads the allure-results folder of the tests project while they run (with Allure.Reqnroll at the end of
+    the run, when the secrets are hidden). The README shows the command, and
     the GitHub Actions workflow downloads allurectl (checked by its SHA-256) and runs the tests under it on the nightly
     and manual runs (never for a pull request) once the ALLURE_TOKEN secret exists; the server and project are
     repository variables. Pricing: Allure TestOps is paid per user (cloud or on-premises); allurectl is free. When not:
@@ -22,7 +23,8 @@ details:
   uk: >-
     Чому обирають: Allure TestOps зберігає тест-кейси та історію результатів Allure кожного запуску й пов'язує результат
     із кейсом за Allure id ([AllureId(123)] з Allure.NUnit, тег @allure.label.ALLURE_ID:123 з Allure.Reqnroll) або створює кейс. allurectl watch запускає тести й під час
-    виконання завантажує теку allure-results тестового проєкту. README показує команду, а workflow GitHub Actions
+    виконання завантажує теку allure-results тестового проєкту (з Allure.Reqnroll — наприкінці запуску, коли секрети
+    приховано). README показує команду, а workflow GitHub Actions
     завантажує allurectl (перевіряючи його SHA-256) і запускає під ним тести нічних і ручних запусків (ніколи — для
     pull request), щойно з'явиться секрет ALLURE_TOKEN; сервер і проєкт — змінні репозиторію. Ціна: Allure TestOps
     платний за користувача (хмара або власне розгортання); allurectl безкоштовний. Коли не підходить: ви не

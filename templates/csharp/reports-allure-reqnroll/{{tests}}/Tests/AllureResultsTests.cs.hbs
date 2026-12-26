@@ -1,4 +1,8 @@
 {{#if project.includeExamples}}
+using System.Net;
+using System.Security;
+using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using {{cs.name}}.Hooks;
 
@@ -48,6 +52,7 @@ public sealed class AllureResultsTests
                     new { name = "api key", value = $"\"{shortExample}\"" },
                     new { name = "user", value = "\"ada\"" },
                 },
+                labels = new[] { new { name = "feature", value = "Login" }, new { name = "owner", value = fromCode } },
                 steps = new[] { new { name = $"When the user logs in with {fromColumn}", attachments = new[] { new { source = "table-attachment.csv" } } } },
             };
             File.WriteAllText(Path.Combine(raw, "1-result.json"), JsonSerializer.Serialize(result));
@@ -76,12 +81,116 @@ public sealed class AllureResultsTests
             }
             var parsed = JsonDocument.Parse(json).RootElement;
             Holds(parsed.GetProperty("status").GetString() == "failed", "the status stays");
+            Holds(parsed.GetProperty("labels")[0].GetProperty("name").GetString() == "feature", "the label names stay");
             Holds(parsed.GetProperty("parameters")[2].GetProperty("value").GetString() == "\"ada\"", "the other parameters stay");
             Holds(text.Contains("ada,***,kept", StringComparison.Ordinal), "the other columns stay");
         }
         finally
         {
             Environment.SetEnvironmentVariable(Variable, null);
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    /// <summary>What Allure.Reqnroll may attach or quote, and what allure-results/ holds of it.</summary>
+    private static readonly (string File, string Raw, string Published)[] Texts =
+    [
+        ("body.txt", """{"user":"ada","password":"a\"b","access_token": "x1"}""", """{"user":"ada","password":"***","access_token": "***"}"""),
+        ("nested.txt", """{\"password\":\"x1\",\"id\":7}""", """{\"password\":\"***\",\"id\":7}"""),
+        ("soap.xml", "<user>ada</user><ns:Password>x1</ns:Password>", "<user>ada</user><ns:Password>***</ns:Password>"),
+        ("form.txt", "user=ada&password=x1&page=2", "user=ada&password=***&page=2"),
+        ("quoted.txt", "Host=db;Password=\"a;b\";Port=1", "Host=db;Password=***;Port=1"),
+        ("spaced.txt", "Host=db;Pwd=a b c;Port=1", "Host=db;Pwd=***;Port=1"),
+        ("headers.txt", "Accept: */*\nAuthorization: Token x1\nX-Api-Key: x2\nCookie: a=1; b=2\nAge: 5", "Accept: */*\nAuthorization: ***\nX-Api-Key: ***\nCookie: ***\nAge: 5"),
+        ("url.txt", "https://ada:x1@example.com/a", "https://ada:***@example.com/a"),
+        ("bearer.txt", "sent Bearer abcdef123456 twice", "sent Bearer *** twice"),
+        ("jwt.txt", "got eyJhbGciOiJub25l.eyJzdWIiOiIxIn0.c2ln back", "got *** back"),
+        ("trace.txt", "at App.Token.Read() in Token.cs:line 5", "at App.Token.Read() in Token.cs:line 5"),
+        ("header.csv", "password,username\nx1,ada\n", "password,***\nx1,ada\n"),
+        ("row.csv", "password,x1\nfeature,payments\n", "password,***\nfeature,payments\n"),
+        ("request.csv", "name,value\nAuthorization,Bearer x1\nAccept,json\n", "name,value\nAuthorization,***\nAccept,json\n"),
+    ];
+
+    {{{cs.attrs.test}}}
+    public void HidesTheValuesOfSecretNamesAndNothingElse()
+    {
+        InFolders((raw, published) =>
+        {
+            foreach (var (file, text, _) in Texts)
+            {
+                File.WriteAllText(Path.Combine(raw, file), text);
+            }
+
+            AllureResults.Publish(raw, published);
+
+            foreach (var (file, _, expected) in Texts)
+            {
+                var text = File.ReadAllText(Path.Combine(published, file));
+                Holds(text == expected, $"{file}: {text}");
+            }
+        });
+    }
+
+    {{{cs.attrs.test}}}
+    public void HidesASecretInEveryFormAndEncoding()
+    {
+        const string secret = "Fake pass&<ї'\"9";
+        AllureResults.Hide(secret);
+        AllureResults.Hide("fake-line-one\r\nfake-line-two");
+        AllureResults.Hide("FAKEABCD");
+        AllureResults.Hide("ABCDFAKE");
+        string[] forms =
+        [
+            secret, Uri.EscapeDataString(secret), WebUtility.UrlEncode(secret), WebUtility.UrlEncode(secret).ToLowerInvariant().Replace("fake", "Fake", StringComparison.Ordinal),
+            WebUtility.HtmlEncode(secret), HtmlEncoder.Default.Encode(secret), SecurityElement.Escape(secret), JsonSerializer.Serialize(secret).Trim('"'),
+            secret.Replace("\"", "\"\"", StringComparison.Ordinal), "FAKEABCDFAKE",
+        ];
+        Encoding[] encodings = [new UTF8Encoding(false), Encoding.UTF8, Encoding.Unicode];
+        InFolders((raw, published) =>
+        {
+            foreach (var encoding in encodings)
+            {
+                var name = $"{encoding.WebName}{encoding.Preamble.Length}.log";
+                File.WriteAllText(Path.Combine(raw, name), string.Join('|', forms) + "|fake-line-one\nfake-line-two", encoding);
+            }
+            File.WriteAllBytes(Path.Combine(raw, "latin1.log"), Encoding.Latin1.GetBytes("caf\u00E9 fake-line-one"));
+
+            AllureResults.Publish(raw, published);
+
+            foreach (var file in Directory.GetFiles(published, "utf*.log"))
+            {
+                var text = File.ReadAllText(file);
+                Holds(text == string.Join('|', forms.Select(_ => "***")) + "|***\n***", $"{Path.GetFileName(file)}: {text}");
+            }
+            Holds(File.ReadAllText(Path.Combine(published, "latin1.log"), Encoding.Latin1) == "caf\u00E9 ***", "a text that is not UTF-8 is masked");
+        });
+    }
+
+    {{{cs.attrs.test}}}
+    public void KeepsAFileItCannotMaskOutOfThePublishedFolder()
+    {
+        InFolders((raw, published) =>
+        {
+            File.WriteAllText(Path.Combine(raw, "1-result.json"), "{ broken");
+
+            AllureResults.Publish(raw, published);
+
+            Holds(Directory.GetFiles(published).Length == 0, "a broken result is not published");
+            Holds(Directory.GetFiles(raw).Length == 1, "it stays in the raw folder");
+            AllureResults.Publish(raw, raw);
+            Holds(Directory.GetFiles(raw).Length == 0, "with one folder for both it is removed");
+        });
+    }
+
+    private static void InFolders(Action<string, string> check)
+    {
+        var root = Directory.CreateTempSubdirectory("allure-results-tests-").FullName;
+        try
+        {
+            check(Directory.CreateDirectory(Path.Combine(root, "raw")).FullName, Path.Combine(root, "published"));
+        }
+        finally
+        {
             Directory.Delete(root, recursive: true);
         }
     }

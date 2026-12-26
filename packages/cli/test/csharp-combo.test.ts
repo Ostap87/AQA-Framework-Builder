@@ -56,9 +56,10 @@ describe('harness/csharp-combo.mjs', () => {
     const check = allureSecretCheck({ reports: ['allure-reqnroll'], runner: ['mstest'] }, 'net10.0')!;
     expect(check.filter).toBe('TestCategory=SecretCheck');
     expect(check.published).toBe(join('bin', 'Debug', 'net10.0', 'allure-results'));
-    const [table, example] = check.secrets;
+    const [table, example, json] = check.secrets;
     expect(SECRET_CHECK_FEATURE.split(table!).length - 1).toBe(2);
     expect(SECRET_CHECK_FEATURE).toContain(example);
+    expect(SECRET_CHECK_FEATURE).toContain(`"access_token": "${json}"`);
     expect(SECRET_CHECK_STEPS).toContain(`GetEnvironmentVariable("${check.variable}")`);
     const files = {
       'a-result.json': '{"message":"*** and ***","parameters":[{"name":"password","value":"***"}]}',

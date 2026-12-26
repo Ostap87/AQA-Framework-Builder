@@ -394,7 +394,7 @@ export function allureSecretCheck(choices, tfm) {
     published: join('bin', 'Debug', tfm, 'allure-results'),
     raw: join('bin', 'Debug', tfm, 'allure-raw'),
     variable: 'HARNESS_CHECK_PASSWORD',
-    secrets: ['harness-table-4711', 'harness-example-4712', 'harness-variable-4713'],
+    secrets: ['harness-table-4711', 'harness-example-4712', 'harness-json-4714', 'harness-variable-4713'],
   };
 }
 
@@ -410,6 +410,7 @@ Feature: Harness secret check
     And a note with a secret
       """
       The note repeats harness-table-4711.
+      {"access_token": "harness-json-4714"}
       """
     When a step gets "<password>" and fails
 
