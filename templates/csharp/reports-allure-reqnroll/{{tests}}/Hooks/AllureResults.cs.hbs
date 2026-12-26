@@ -332,7 +332,8 @@ public sealed partial class AllureResults
             {
                 AddNamed(secrets, row[0], row[1]);
             }
-            for (var i = headless ? 1 : 0; i < Math.Min(row.Length, header.Length); i++)
+            // Without a header the top value names no column, even when it is "secret123".
+            for (var i = 0; !headless && i < Math.Min(row.Length, header.Length); i++)
             {
                 AddNamed(secrets, header[i], row[i]);
             }
@@ -475,8 +476,8 @@ public sealed partial class AllureResults
     [GeneratedRegex(@"(\b(?:authorization|cookie)[""']?\s*[:=]\s*[""']?)[^\r\n""'<]+", Options, PatternTimeout)]
     private static partial Regex Header();
 
-    /// <summary>password=value, Password="a;b"; Pwd=a b;</summary>
-    [GeneratedRegex(@"((?<![\w.-])[\w.-]{0,80}" + Names + @"[\w.-]{0,80}\s*=(?![=>])\s*)(?:\{[^}\r\n]*\}|""[^""\r\n]*""|'[^'\r\n]*'|[^;\r\n""'<]+(?=;)|[^;&\s""'<]+)", Options, PatternTimeout)]
+    /// <summary>password=value, Password="a;b"; Pwd=a b; and the last field of a connection string: ;Password=a b</summary>
+    [GeneratedRegex(@"((?<![\w.-])[\w.-]{0,80}" + Names + @"[\w.-]{0,80}\s*=(?![=>])\s*)(?:\{(?:[^}\r\n]|\}\})*\}|""""[^""\r\n]+""""|""(?:[^""\r\n]|"""")*""|'(?:[^'\r\n]|'')*'|[^;\r\n""'<]+(?=;)|(?<=;[ \t]*[\w .-]{0,80}=\s*)[^;\r\n""'<]+|[^;&\s""'<]+)", Options, PatternTimeout)]
     private static partial Regex Assignment();
 
     /// <summary>"X-Api-Key: value" anywhere and "password: value" at the start of a line; not the "Invalid password: must be" of a message.</summary>

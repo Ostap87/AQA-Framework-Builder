@@ -118,6 +118,10 @@ public sealed class AllureResultsTests
         ),
         ("header.csv", "password,username\nx1,ada\n", "password,***\nx1,ada\n"),
         ("row.csv", "password,x1\nfeature,payments\n", "password,***\nfeature,payments\n"),
+        ("fields.csv", "password,secret123\nhost,localhost\n", "password,***\nhost,localhost\n"),
+        ("last.txt", "Server=db;Password=a b c", "Server=db;Password=***"),
+        ("braces.txt", "Pwd={a}}b;c};Port=1", "Pwd=***;Port=1"),
+        ("doubled.txt", "Password=\"a\"\"b;c\";Port=1", "Password=***;Port=1"),
         ("request.csv", "name,value\nAuthorization,Bearer x1\nAccept,json\n", "name,value\nAuthorization,***\nAccept,json\n"),
     ];
 
