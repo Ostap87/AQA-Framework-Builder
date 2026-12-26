@@ -51,7 +51,8 @@ db.url = "jdbc:h2:mem:demo;DB_CLOSE_DELAY=-1"
 db.user = "sa"
 db.password = ""
 {{else}}
-# Set DB_URL, DB_USER and DB_PASSWORD as environment variables (or -Ddb.url, -Ddb.user, -Ddb.password).
+# Set DB_URL, DB_USER and DB_PASSWORD as environment variables (no -Ddb.password: test reports list
+# the system properties).
 # Never write the database password into this file.
 db.url = ""
 db.user = ""

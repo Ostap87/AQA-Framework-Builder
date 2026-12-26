@@ -12,6 +12,18 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.42 - 2026-12-26
+
+TypeScript: ReportPortal no longer gets Playwright traces (they hold request headers and typed passwords), PW_TEST_CONNECT_WS_ENDPOINT with a password is refused without showing it, and AuthClient masks the secret in the provider's error text. _(plan v5: secrets in the reports)_
+
+- Existing projects: set uploadTrace to false in reportPortal.ts. The traces stay in test-results.
+
+### Changed
+
+- **OIDC token client** (`auth-client`): generated output changed (see the notes).
+- **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **ReportPortal** (`reportportal`): generated output changed (see the notes).
+
 ## 2026.12.41 - 2026-12-26
 
 TypeScript: the README section Framework modules has subsections, and the Xray upload runs only with both secrets. _(plan v5: leftovers)_

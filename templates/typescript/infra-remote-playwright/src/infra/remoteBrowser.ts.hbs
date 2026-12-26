@@ -14,10 +14,15 @@ export const PLAYWRIGHT_IMAGE = `mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERS
  * (PW_TEST_CONNECT_WS_ENDPOINT, e.g. ws://localhost:3000/) every browser runs on that server; without it, locally.
  * `<loopback>` lets the remote browser open the addresses of this machine (localhost, 127.0.0.1) through the
  * connection, so the demo app and a local application under test need no extra network setup.
+ * A URL with a user name or a password is refused, and no token belongs in its path: Playwright prints the URL in its
+ * errors, and so in every report.
  */
 export function remoteConnectOptions(wsEndpoint: string): ConnectOptions | undefined {
   if (wsEndpoint === '') return undefined;
-  if (!/^wss?:\/\//.test(wsEndpoint))
-    throw new Error(`PW_TEST_CONNECT_WS_ENDPOINT must be a ws:// or wss:// URL, not "${wsEndpoint}".`);
+  if (!/^wss?:\/\/[^@]+$/.test(wsEndpoint)) {
+    throw new Error(
+      'PW_TEST_CONNECT_WS_ENDPOINT must be a ws:// or wss:// URL without a user name or a password (no @; its value is not shown).',
+    );
+  }
   return { wsEndpoint, exposeNetwork: '<loopback>' };
 }

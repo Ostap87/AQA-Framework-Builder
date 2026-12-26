@@ -10,7 +10,11 @@ import io.appium.java_client.ios.IOSDriver;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URL;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import org.openqa.selenium.MutableCapabilities;
+import org.openqa.selenium.SessionNotCreatedException;
+import org.openqa.selenium.WebDriverException;
 
 /**
  * Starts an Appium session. It needs a running Appium server (or a device cloud hub) at {@code APPIUM_URL} with the
@@ -25,9 +29,20 @@ public final class MobileDriverFactory {
         return create(MobileConfig.fromConfig());
     }
 
+    @SuppressWarnings("PMD.PreserveStackTrace") // on purpose, see refused()
     public static AppiumDriver create(MobileConfig config) {
         URL server = serverUrl(config);
         MutableCapabilities capabilities = MobileCapabilities.build(config);
+        try {
+            return start(config, server, capabilities);
+        } catch (WebDriverException e) {
+            String login = server.getUserInfo();
+            String password = login == null ? "" : login.substring(login.indexOf(':') + 1);
+            throw refused(e, {{#if has.mobileCloud}}config.cloudAccessKey(), {{/if}}login, password, URLDecoder.decode(password, StandardCharsets.UTF_8));
+        }
+    }
+
+    private static AppiumDriver start(MobileConfig config, URL server, MutableCapabilities capabilities) {
 {{#if has.appiumAndroid}}
         if ("android".equals(config.platform())) {
             return new AndroidDriver(server, capabilities);
@@ -41,7 +56,21 @@ public final class MobileDriverFactory {
         throw new IllegalArgumentException("Unsupported mobile platform \"" + config.platform() + "\"");
     }
 
+    /** The failure of a new session without its capabilities and credentials: reports print the message and every cause. */
+    private static SessionNotCreatedException refused(WebDriverException error, String... secrets) {
+        String message = String.valueOf(error.getRawMessage()).replaceFirst("^Could not start a new session\\. ", "");
+        for (String secret : secrets) {
+            if (secret != null && !secret.isBlank()) {
+                message = message.replace(secret, "***");
+            }
+        }
+        SessionNotCreatedException masked = new SessionNotCreatedException(message);
+        masked.setStackTrace(error.getStackTrace());
+        return masked;
+    }
+
     /** The Appium server URL; fails with a message naming APPIUM_URL when it is missing or invalid. */
+    @SuppressWarnings("PMD.PreserveStackTrace") // on purpose, see the comment in the catch block
     public static URL serverUrl(MobileConfig config) {
         if (!config.hasAppiumServer()) {
             throw new IllegalStateException(
@@ -51,7 +80,8 @@ public final class MobileDriverFactory {
         try {
             return URI.create(config.appiumUrl()).toURL();
         } catch (IllegalArgumentException | MalformedURLException e) {
-            throw new IllegalArgumentException("Invalid APPIUM_URL \"" + config.appiumUrl() + "\": " + e.getMessage(), e);
+            // Not chained: the messages of these exceptions repeat the URL, which can hold a password.
+            throw new IllegalArgumentException("Invalid APPIUM_URL (its value is not shown): use a URL such as http://127.0.0.1:4723");
         }
     }
 }

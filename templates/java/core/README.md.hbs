@@ -870,7 +870,7 @@ The UI tests use the local browser unless `browser.remote.url` (environment vari
 - **Playwright server:** `BROWSER_REMOTE_URL=ws://localhost:3000/ ./mvnw test -Denv={{defaultEnv}}`; `PlaywrightFactory` connects with `BrowserType.connect` instead of launching a browser. The server must run the same Playwright version as the tests ({{lookup versions "playwright.version"}}). {{#if project.includeExamples}}{{#unless has.bdd}}`PlaywrightServerContainerTest` (tag `docker`) starts the server in Docker and opens the demo page through it. {{/unless}}{{/if}}
 {{/if}}
 {{#if has.browserCloud}}
-- **{{#if has.browserstackWeb}}BrowserStack Automate{{/if}}{{#if has.sauceLabsWeb}}Sauce Labs{{/if}}{{#if has.testmuAiWeb}}TestMu AI (formerly LambdaTest){{/if}}:** set `{{#if has.browserstackWeb}}BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY{{/if}}{{#if has.sauceLabsWeb}}SAUCE_USERNAME` and `SAUCE_ACCESS_KEY{{/if}}{{#if has.testmuAiWeb}}LT_USERNAME` and `LT_ACCESS_KEY{{/if}}` (environment variables only, never a file in the repository) and run with `BROWSER_CLOUD={{#if has.browserstackWeb}}browserstack{{/if}}{{#if has.sauceLabsWeb}}sauce-labs{{/if}}{{#if has.testmuAiWeb}}testmu-ai{{/if}}`; the hub is `{{#if has.browserstackWeb}}https://hub.browserstack.com/wd/hub{{/if}}{{#if has.sauceLabsWeb}}https://ondemand.us-west-1.saucelabs.com/wd/hub{{/if}}{{#if has.testmuAiWeb}}https://hub.lambdatest.com/wd/hub{{/if}}` unless `BROWSER_REMOTE_URL` names another one{{#if has.sauceLabsWeb}} (for example another data center){{/if}}. The farm is a paid service with a free trial. {{#if project.includeExamples}}{{#unless has.bdd}}`BrowserFarmCloudTest` (tag `cloud`) opens a page on the farm and is skipped without the credentials. {{/unless}}{{/if}}The farm cannot reach `localhost`: point `base.url` at a public test environment, or use the vendor's tunnel.
+- **{{#if has.browserstackWeb}}BrowserStack Automate{{/if}}{{#if has.sauceLabsWeb}}Sauce Labs{{/if}}{{#if has.testmuAiWeb}}TestMu AI (formerly LambdaTest){{/if}}:** set `{{#if has.browserstackWeb}}BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY{{/if}}{{#if has.sauceLabsWeb}}SAUCE_USERNAME` and `SAUCE_ACCESS_KEY{{/if}}{{#if has.testmuAiWeb}}LT_USERNAME` and `LT_ACCESS_KEY{{/if}}` (environment variables only, never a file in the repository) and run with `BROWSER_CLOUD={{#if has.browserstackWeb}}browserstack{{/if}}{{#if has.sauceLabsWeb}}sauce-labs{{/if}}{{#if has.testmuAiWeb}}testmu-ai{{/if}}`; the hub is `{{#if has.browserstackWeb}}https://hub.browserstack.com/wd/hub{{/if}}{{#if has.sauceLabsWeb}}https://ondemand.us-west-1.saucelabs.com/wd/hub{{/if}}{{#if has.testmuAiWeb}}https://hub.lambdatest.com/wd/hub{{/if}}` unless `BROWSER_REMOTE_URL` names another one{{#if has.sauceLabsWeb}} (for example another data center){{/if}}. The farm is a paid service with a free trial. {{#if project.includeExamples}}{{#unless has.bdd}}`BrowserFarmCloudTest` (tag `cloud`) opens a page on the farm and is skipped without the credentials. {{/unless}}{{/if}}{{#if has.selenide}}When the farm refuses a session, Selenide's error text lists the capabilities with the access key: before you share the report of such a run, check it, and replace the key if it was published. {{/if}}The farm cannot reach `localhost`: point `base.url` at a public test environment, or use the vendor's tunnel.
 {{/if}}
 
 {{/if}}
@@ -1301,13 +1301,13 @@ The ReportPortal agent ({{#if has.testng}}`agent-java-testng`, registered with `
 **reporting is off**: `src/test/resources/reportportal.properties` sets `rp.enable=false`, so the tests run without a ReportPortal server and make no network call.
 `tests.reporting.ReportPortalConfigTest` (tagged `smoke`) fails if the file switches reporting on or holds an API key.
 
-To report to your ReportPortal, set these environment variables (or the same values as system properties, for example `-Drp.enable=true`):
+To report to your ReportPortal, set these environment variables (or, except the key, the same values as system properties, for example `-Drp.enable=true`):
 
 | Environment variable | System property | Meaning |
 |---|---|---|
 | `RP_ENABLE` | `-Drp.enable=true` | switches reporting on (the file says `false`) |
 | `RP_ENDPOINT` | `-Drp.endpoint=...` | the address of your ReportPortal server |
-| `RP_API_KEY` | `-Drp.api.key=...` | your API key; never write it into the file |
+| `RP_API_KEY` | none: test reports list the system properties | your API key; never write it into the file |
 | `RP_PROJECT` | `-Drp.project=...` | the ReportPortal project that receives the launch |
 
 A system property wins over an environment variable, and an environment variable wins over the file. `rp.launch` (the launch name) is `{{project.artifactId}}`.

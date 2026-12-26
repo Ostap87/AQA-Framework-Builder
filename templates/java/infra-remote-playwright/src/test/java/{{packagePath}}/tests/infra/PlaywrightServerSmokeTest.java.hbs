@@ -1,0 +1,58 @@
+{{!-- Example checks are plain tests: with Cucumber or Serenity BDD none are generated (plan 3k). --}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.infra;
+
+{{#if has.testng}}
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNull;
+import static org.testng.Assert.expectThrows;
+{{else}}
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+{{/if}}
+
+import {{project.basePackage}}.tests.BaseTest;
+import {{project.basePackage}}.ui.playwright.PlaywrightFactory;
+{{#if has.testng}}
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** Checks the address of the Playwright server without a network; a real server runs in {@code PlaywrightServerContainerTest}. */
+{{#if has.testng}}
+public class PlaywrightServerSmokeTest extends BaseTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Playwright server address (no network)")
+class PlaywrightServerSmokeTest extends BaseTest {
+{{/if}}
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "an address with a user name or a password is refused and not shown")
+    public void refusesCredentialsInTheAddress() {
+{{else}}
+    @Test
+    @DisplayName("an address with a user name or a password is refused and not shown")
+    void refusesCredentialsInTheAddress() {
+{{/if}}
+        IllegalStateException refused = {{#if has.testng}}expectThrows{{else}}assertThrows{{/if}}(IllegalStateException.class,
+            () -> PlaywrightFactory.serverUrl("ws://demo:fake-pw@localhost:3000/"));
+
+        assertFalse(refused.getMessage().contains("fake-pw"), refused.getMessage());
+        assertNull(refused.getCause());
+{{#if has.testng}}
+        assertEquals(PlaywrightFactory.serverUrl("ws://localhost:3000/"), "ws://localhost:3000/");
+{{else}}
+        assertEquals("ws://localhost:3000/", PlaywrightFactory.serverUrl("ws://localhost:3000/"));
+{{/if}}
+    }
+}
+{{/if}}
+{{/unless}}

@@ -47,7 +47,7 @@ public record MobileConfig(
 {{#if has.mobileCloud}}
                 Config.mobilePlatformVersion(),
                 Config.mobileCloud(),
-                // Environment variables only (or .env with dotenv-java, or -D for one run): never put them into config files.
+                // Environment variables only (or .env with dotenv-java): no config files, and no -D, which test reports list.
                 ConfigLoader.get("{{#if has.browserstack}}browserstack.username{{else}}sauce.username{{/if}}", ""),
                 ConfigLoader.get("{{#if has.browserstack}}browserstack.access.key{{else}}sauce.access.key{{/if}}", ""));
 {{else}}

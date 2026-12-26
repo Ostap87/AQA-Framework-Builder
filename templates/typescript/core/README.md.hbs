@@ -485,7 +485,8 @@ ReportPortal: with `RP_ENABLE=true`, `playwright.config.ts` adds the agent of `@
 `{{project.artifactId}}`, with the environment as the attribute `env`) of the project `RP_PROJECT` on the server
 `RP_ENDPOINT` (the API URL, for example `https://reportportal.example.com/api/v2`), authenticated with `RP_API_KEY` (a
 user's API key; keep it in a secret, never in the repository). Without `RP_ENABLE=true` the agent is not loaded, so the
-tests run without a server; with it, a missing `RP_ENDPOINT`, `RP_API_KEY` or `RP_PROJECT` stops the run at start.{{#if has.githubActions}} The GitHub Actions workflow sets `RP_ENABLE=true` once the
+tests run without a server; with it, a missing `RP_ENDPOINT`, `RP_API_KEY` or `RP_PROJECT` stops the run at start. Traces
+stay in `test-results` and are not sent (`uploadTrace: false`): they hold the request headers and the typed passwords.{{#if has.githubActions}} The GitHub Actions workflow sets `RP_ENABLE=true` once the
 `RP_API_KEY` secret exists, on the nightly and manual runs only (never for a pull request), and reads `RP_ENDPOINT` and
 `RP_PROJECT` from repository variables.{{/if}} The ReportPortal client
 sends the agent name and version and the Node.js version to Google Analytics when a launch starts; set

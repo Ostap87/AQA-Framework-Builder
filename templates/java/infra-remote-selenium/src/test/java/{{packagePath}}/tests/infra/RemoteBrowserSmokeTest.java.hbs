@@ -20,6 +20,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import {{project.basePackage}}.tests.BaseTest;
 import {{project.basePackage}}.ui.remote.RemoteBrowser;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 {{#if has.testng}}
 import org.testng.annotations.Test;
@@ -29,6 +36,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 {{/if}}
 import org.openqa.selenium.MutableCapabilities;
+import org.openqa.selenium.WebDriverException;
 
 /**
  * Checks the remote browser switch without a network: which hub gets the session and which capabilities are sent. The
@@ -111,6 +119,54 @@ class RemoteBrowserSmokeTest extends BaseTest {
         assertFalse(settings.toString().contains("fake"), settings.toString());
         assertFalse(RemoteBrowser.masked(inQuery.hubUrl()).contains("fake"), RemoteBrowser.masked(inQuery.hubUrl()));
         assertFalse(inQuery.toString().contains("fake"), inQuery.toString());
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "a refused session shows the answer of the hub, not the credentials")
+    public void refusedSessionHidesTheCredentials() throws IOException {
+{{else}}
+    @Test
+    @DisplayName("a refused session shows the answer of the hub, not the credentials")
+    void refusedSessionHidesTheCredentials() throws IOException {
+{{/if}}
+        String key = "fake-key-1234";
+        String refusal = "{\"value\":{\"error\":\"session not created\",\"message\":\"no capacity for " + key
+            + "\",\"stacktrace\":\"\"}}";
+        HttpServer hub = hub(refusal);
+        try {
+            RemoteBrowser.Settings settings = new RemoteBrowser.Settings(
+                "http://grid:fake-pw@127.0.0.1:" + hub.getAddress().getPort(), {{#if has.browserCloud}}RemoteBrowser.CLOUD{{else}}"none"{{/if}}, "fake-user", key);
+
+            WebDriverException refused = {{#if has.testng}}expectThrows{{else}}assertThrows{{/if}}(WebDriverException.class, () -> settings.start(new MutableCapabilities()));
+
+            String report = stackTrace(refused);
+            assertTrue(report.contains("no capacity for ***"), report);
+            assertFalse(report.contains(key) || report.contains("fake-pw"), report);
+        } finally {
+            hub.stop(0);
+        }
+    }
+
+    /** A hub on this machine that refuses every session. */
+    private static HttpServer hub(String refusal) throws IOException {
+        byte[] body = refusal.getBytes(StandardCharsets.UTF_8);
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        server.createContext("/", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            exchange.getResponseHeaders().add("Content-Type", "application/json; charset=utf-8");
+            exchange.sendResponseHeaders(500, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        return server;
+    }
+
+    /** What a report prints: the exception, its causes and suppressed exceptions. */
+    private static String stackTrace(Throwable error) {
+        StringWriter text = new StringWriter();
+        error.printStackTrace(new PrintWriter(text, true));
+        return text.toString();
     }
 {{#if has.browserCloud}}
 

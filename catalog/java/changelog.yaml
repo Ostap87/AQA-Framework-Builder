@@ -4,6 +4,48 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.41
+    date: 2026-12-26
+    source: "plan v5: secrets in the reports"
+    summary:
+      en: "Java: a session that the browser farm, the Selenium Grid or Appium refuses no longer prints the capabilities with the access key; the Playwright server address with a password is refused; no text advises a secret as a -D property."
+      uk: "Java: коли ферма браузерів, Selenium Grid або Appium відмовляє в сесії, capabilities з ключем доступу більше не друкуються; адреса Playwright-сервера з паролем відхиляється; тексти не радять передавати секрет через -D."
+    notes:
+      - en: "Existing projects: take over ui.remote.RemoteBrowser and mobile.MobileDriverFactory, and pass secrets as environment variables: Surefire writes the -D properties into its XML reports. Selenide starts the browser itself, so its error still lists the capabilities; the README says so."
+        uk: "Наявні проєкти: перенесіть ui.remote.RemoteBrowser і mobile.MobileDriverFactory та передавайте секрети змінними середовища: Surefire записує властивості -D у свої XML-звіти. Selenide запускає браузер сам, тому його помилка й далі показує capabilities; README про це попереджає."
+    changes:
+      options:
+        changed:
+          - id: appium-android
+            name: Appium — Android (UiAutomator2)
+            output: true
+          - id: appium-ios
+            name: Appium — iOS (XCUITest)
+            output: true
+          - id: browserstack-web
+            name: BrowserStack Automate
+            output: true
+          - id: playwright-server
+            name: Playwright server (Docker)
+            output: true
+          - id: reportportal
+            name: ReportPortal
+            output: true
+          - id: sauce-labs-web
+            name: Sauce Labs
+            output: true
+          - id: selenium-grid
+            name: Selenium Grid 4
+            output: true
+          - id: sonar
+            name: SonarQube Server / SonarQube Cloud
+            output: true
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
+            output: true
+          - id: typesafe-config
+            name: Typesafe Config
+            output: true
   - catalogVersion: 2026.12.40
     date: 2026-12-26
     source: "plan v5: leftovers"

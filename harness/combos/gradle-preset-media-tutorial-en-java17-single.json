@@ -90,7 +90,7 @@
   },
   "preset": "media",
   "expect": {
-    "smokeTestsMin": 50,
+    "smokeTestsMin": 52,
     "verify": true,
     "tutorial": true,
     "a11y": true,

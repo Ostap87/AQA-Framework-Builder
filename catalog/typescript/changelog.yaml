@@ -4,6 +4,27 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.42
+    date: 2026-12-26
+    source: "plan v5: secrets in the reports"
+    summary:
+      en: "TypeScript: ReportPortal no longer gets Playwright traces (they hold request headers and typed passwords), PW_TEST_CONNECT_WS_ENDPOINT with a password is refused without showing it, and AuthClient masks the secret in the provider's error text."
+      uk: "TypeScript: ReportPortal більше не отримує трасувань Playwright (у них є заголовки запитів і введені паролі); PW_TEST_CONNECT_WS_ENDPOINT з паролем відхиляється без показу значення; AuthClient приховує секрет у тексті помилки провайдера."
+    notes:
+      - en: "Existing projects: set uploadTrace to false in reportPortal.ts. The traces stay in test-results."
+        uk: "Наявні проєкти: задайте uploadTrace: false у reportPortal.ts. Трасування лишаються в test-results."
+    changes:
+      options:
+        changed:
+          - id: auth-client
+            name: OIDC token client
+            output: true
+          - id: playwright-server
+            name: Playwright server (Docker)
+            output: true
+          - id: reportportal
+            name: ReportPortal
+            output: true
   - catalogVersion: 2026.12.41
     date: 2026-12-26
     source: "plan v5: leftovers"
