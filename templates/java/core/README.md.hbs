@@ -718,7 +718,7 @@ WebSocket to the in-process echo server{{#if (or has.kafkaClients has.rabbitmq)}
 ## Non-functional testing
 
 Checks beyond functional behaviour. Each runs in its own {{#if has.gradle}}`-P` switch (a Gradle project property){{else}}Maven profile{{/if}}, so the default run and the smoke {{#if has.gradle}}run{{else}}profile{{/if}} stay
-fast and need no extra service{{#if has.anyCi}}; the CI configuration runs the profiles in a separate nightly job{{#if has.toxiproxy}}, except `docker`{{#if (and has.githubActions has.dockerTagged)}}: the scheduled and manual `docker` job of GitHub Actions runs it only when the repository or organisation variable `RUN_DOCKER_TESTS` is true, 1 or yes, and otherwise the CI runs none of the `docker` tests{{else}}, which the CI does not run{{/if}}{{/if}}{{/if}}.
+fast and need no extra service{{#if has.anyCi}}; the CI configuration runs the profiles in a separate nightly job{{#if has.toxiproxy}}, except `docker`{{#if (and has.dockerTagged (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci))}}: the CI runs the `docker` tests on their own, never for a pull request, and only when the variable `RUN_DOCKER_TESTS` is true, 1 or yes (see "Continuous integration"){{else if (and has.githubActions has.dockerTagged)}}: the scheduled and manual `docker` job of GitHub Actions runs it only when the repository or organisation variable `RUN_DOCKER_TESTS` is true, 1 or yes, and otherwise the CI runs none of the `docker` tests{{else}}, which the CI does not run{{/if}}{{/if}}{{/if}}.
 
 | Command | Checks | Report |
 | --- | --- | --- |
@@ -841,7 +841,7 @@ docker compose run --rm --user "$(id -u):$(id -g)" -v "$PWD/container-target:/te
 
 Start one with `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile <profile> up -d` and stop everything with `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile <profile> down`. From the `tests` service the services are reached by their name (for example `http://selenium-hub:4444`), from your machine on `localhost`. The ports are published on 127.0.0.1 only, so other machines on the network cannot reach these services (most of them have no login or a local-only one).
 {{/if}}
-Every image tag is pinned; update the tags together with the versions in the {{#if has.gradle}}version catalog{{else}}pom{{/if}}. The Selenium images are published for amd64 only (on Apple silicon they run emulated).{{#if (or has.selenium has.selenide has.serenity)}}{{#if has.playwright}} With Selenium and Playwright in one project the image is the Selenium one.{{/if}}{{/if}}{{#if project.includeExamples}} The embedded demo application runs inside the `tests` container, so a browser of a grid or a farm cannot open it: run remote browsers against a deployed `base.url`.{{/if}}
+Every image tag is pinned; update the tags together with the versions in the {{#if has.gradle}}version catalog{{else}}pom{{/if}}. The Selenium images of Chrome, Firefox and the hub are published for amd64 and arm64, those of Edge for amd64 only (on Apple silicon they run emulated).{{#if (or has.selenium has.selenide has.serenity)}}{{#if has.playwright}} With Selenium and Playwright in one project the image is the Selenium one.{{/if}}{{/if}}{{#if project.includeExamples}} The embedded demo application runs inside the `tests` container, so a browser of a grid or a farm cannot open it: run remote browsers against a deployed `base.url`.{{/if}}
 {{#if has.podman}}
 
 Podman runs the same files: `podman compose` needs `podman-compose` or the Docker Compose plugin. For the Testcontainers checks (`-Pdocker`) enable the rootless socket and point Testcontainers at it:
@@ -1311,6 +1311,19 @@ To report to your ReportPortal, set these environment variables (or the same val
 | `RP_PROJECT` | `-Drp.project=...` | the ReportPortal project that receives the launch |
 
 A system property wins over an environment variable, and an environment variable wins over the file. `rp.launch` (the launch name) is `{{project.artifactId}}`.
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `RP_ENABLE=true`, `RP_ENDPOINT`, `RP_PROJECT` and `RP_API_KEY` as
+variables of the project (`RP_API_KEY` as a secret). The results of a pull request are never sent: the generated
+configuration sets `RP_ENABLE=false` for it.{{#if (or has.teamcity has.circleci)}} {{listOf has.teamcity "TeamCity" has.circleci "CircleCI"}} build{{#unless (and has.teamcity has.circleci)}}s{{/unless}} every push, so there only the nightly run sends
+the results, and a run started by hand with {{#if has.teamcity}}`env.RP_ENABLE` = `true` (TeamCity){{/if}}{{#if (and has.teamcity has.circleci)}} or {{/if}}{{#if has.circleci}}the parameter `reportportal` = `on` (CircleCI){{/if}}.{{#if has.teamcity}} The nightly
+builds of TeamCity{{#if nonfunctionalRuns.length}} and `Non-functional checks`{{/if}} always use the variables of the project, so start them by hand
+only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}{{#if has.azurePipelines}} Azure
+Pipelines gives a secret variable only to a step that names it: add `RP_API_KEY: $(RP_API_KEY)` to the
+`env:` of the step `Run the tests`{{#if has.nonfunctional}}
+  and of `Run the non-functional checks`{{/if}}.{{/if}}
+{{/if}}
+
 The ReportPortal server itself is not part of this project: run it separately (the ReportPortal documentation describes the installation with Docker or Kubernetes).
 When reporting is on, the ReportPortal Java client sends anonymous usage statistics to Google Analytics after a launch starts; its documentation names no opt-out switch.
 {{#if has.junit6}}
@@ -2000,8 +2013,38 @@ Link a test to a Qase case with `@QaseId(<id>)` (`io.qase.commons.annotation`); 
 "Starting test run" but sends nothing.
 {{#if has.github-actions}}
 
-In GitHub Actions add the `QASE_TESTOPS_API_TOKEN` secret and the `QASE_TESTOPS_PROJECT` variable; without the secret
-the workflow keeps Qase off.
+In GitHub Actions add the `QASE_TESTOPS_API_TOKEN` secret and the `QASE_TESTOPS_PROJECT` variable; the workflow
+sends the results of the nightly and manual runs (never for a pull request) and keeps Qase off without the secret.
+{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` and
+`QASE_TESTOPS_API_TOKEN` (a secret) as environment variables of the project. The results of a pull request are never sent:
+
+{{#if has.jenkins}}
+- Jenkins switches Qase off in the builds of pull requests (`CHANGE_ID` is set).
+{{/if}}
+{{#if has.gitlabCi}}
+- GitLab CI/CD switches Qase off in merge request pipelines.
+{{/if}}
+{{#if has.azurePipelines}}
+- Azure Pipelines switches Qase off in pull request runs. It gives a secret variable only to a step that names it: add
+  `QASE_TESTOPS_API_TOKEN: $(QASE_TESTOPS_API_TOKEN)` to the `env:` of the step `Run the tests`{{#if has.nonfunctional}}
+  and of `Run the non-functional checks`{{/if}}.
+{{/if}}
+{{#if has.bitbucketPipelines}}
+- Bitbucket Pipelines switches Qase off in pull request pipelines.
+{{/if}}
+{{#if has.teamcity}}
+- TeamCity (parameters `env.QASE_*`): the `Tests` build of every commit keeps Qase off unless "Run..." chooses
+  `testops`; the nightly build uses the values of the project.
+  The nightly builds{{#if nonfunctionalRuns.length}} and `Non-functional checks`{{/if}} always use the variables of the project: start them by hand only on the
+  default branch.
+{{/if}}
+{{#if has.circleci}}
+- CircleCI keeps Qase off for every push; the nightly run and a pipeline triggered with the parameter `qase` = `on` use
+  the variables of the project.
+{{/if}}
 {{/if}}
 {{/if}}
 {{#if has.xray}}
@@ -2091,7 +2134,13 @@ allurectl watch -- ./mvnw test -Psmoke -Denv={{defaultEnv}}
 {{#if has.github-actions}}
 
 In GitHub Actions add the `ALLURE_TOKEN` secret and the `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` variables; the
-workflow then installs allurectl 2.24.3, checks its SHA-256 and runs the tests under `allurectl watch`.
+workflow then installs allurectl 2.24.3, checks its SHA-256 and runs the nightly and manual tests under `allurectl watch`
+(never for a pull request).
+{{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
+
+In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} run the same command only in the nightly and manual runs, never for a pull request: its
+results are not the branch's. The generated configuration does not run allurectl.
 {{/if}}
 {{/if}}
 {{#if has.azureTestPlans}}
@@ -2373,6 +2422,52 @@ the CircleCI app):
 The test results appear in the Tests tab; the logs and reports are stored as artifacts.{{#if has.sonar}} The `sonar` job runs the
 analysis when the `SONAR_TOKEN` environment variable exists (project settings or a context).{{/if}}
 {{/if}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci has.bitbucketPipelines)}}
+{{#if (or has.containers has.dockerTagged)}}
+
+{{#if (or has.containers (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci))}}
+The Docker checks in {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" (and has.bitbucketPipelines has.containers) "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} run nightly{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity)}} and on manual runs{{#if has.circleci}} (CircleCI: nightly only){{/if}}{{/if}}, never for a pull request.
+{{/if}}
+{{#if has.containers}}
+`docker compose config -q` checks `docker-compose.yml`, and `docker build` builds the `Dockerfile` under a local tag, never
+pushed{{#if has.podman}} (Podman reads the same files){{/if}}.
+{{/if}}
+{{#if has.dockerTagged}}
+{{#if (or has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci)}}
+The tests tagged `docker` (`./mvnw test -Pdocker`) start their own containers and pull their images, so they run
+only when the variable `RUN_DOCKER_TESTS` is `true` (or `1`, `yes`, in any case).
+{{/if}}
+{{/if}}
+{{#if (or has.containers has.jenkins has.gitlabCi has.azurePipelines has.teamcity has.circleci)}}
+
+{{/if}}
+{{#if has.jenkins}}
+- Jenkins: {{#if has.containers}}{{#if has.dockerTagged}}the stages `Docker` and `Docker tests`{{else}}the stage `Docker`{{/if}}{{else}}the stage `Docker tests`{{/if}}; the agent needs Docker{{#if has.containers}} with the compose plugin{{/if}}.{{#if has.dockerTagged}}
+  Set the variable in Manage Jenkins > System > Global properties.{{/if}}
+{{/if}}
+{{#if has.gitlabCi}}
+- GitLab CI/CD: Docker-in-Docker in {{#if has.containers}}{{#if has.dockerTagged}}the jobs `docker` and `docker-tests`{{else}}the job `docker`{{/if}}{{else}}the job `docker-tests`{{/if}}, so the runner must be in
+  privileged mode, as the instance runners of GitLab.com are.{{#if has.dockerTagged}} Set the variable in Settings > CI/CD > Variables.{{/if}}
+{{/if}}
+{{#if has.azurePipelines}}
+- Azure Pipelines: {{#if has.containers}}{{#if has.dockerTagged}}the jobs `docker` and `docker_tests`{{else}}the job `docker`{{/if}}{{else}}the job `docker_tests`{{/if}} on the Microsoft-hosted agent.{{#if has.dockerTagged}}
+  Set the variable in Edit > Variables of the pipeline.{{/if}}
+{{/if}}
+{{#if has.teamcity}}
+- TeamCity: the build `Docker` at 04:00 (server time); the agents need Docker{{#if has.containers}} with the compose plugin{{/if}}.{{#if has.dockerTagged}}
+  The variable is the parameter `env.RUN_DOCKER_TESTS` of the build.{{/if}}
+{{/if}}
+{{#if has.circleci}}
+- CircleCI: {{#if has.containers}}{{#if has.dockerTagged}}the jobs `docker` and `docker-tests`{{else}}the job `docker`{{/if}}{{else}}the job `docker-tests`{{/if}} on a virtual machine (`machine` executor), only in the nightly pipeline
+  (`nightly` = `true`).{{#if has.dockerTagged}} Set the variable in Project Settings > Environment Variables.{{/if}}
+{{/if}}
+{{#if has.bitbucketPipelines}}
+- Bitbucket Pipelines: {{#if has.containers}}the custom pipeline `docker`; schedule it in Pipelines > Schedules.{{#if has.dockerTagged}}
+  The {{/if}}{{else}}the {{/if}}{{#if has.dockerTagged}}configuration does not run the tests tagged `docker`:
+  run `./mvnw test -Pdocker` on a machine with Docker.{{/if}}
+{{/if}}
+{{/if}}
+{{/if}}
 {{#if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
 
 Running two CI systems side by side is fine; each reads only its own file.
@@ -2390,7 +2485,7 @@ The pipelines run the UI tests in {{defaultBrowser}}; choose two or more browser
 {{/if}}
 {{/if}}
 {{#if has.tms}}
-{{#unless has.azureTestPlans}}
+{{#unless (or has.azureTestPlans has.qase has.allureTestops)}}
 {{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
 {{#if has.githubActions}}
 The upload of the results to the test management system is written for GitHub Actions only; in other CI systems, call

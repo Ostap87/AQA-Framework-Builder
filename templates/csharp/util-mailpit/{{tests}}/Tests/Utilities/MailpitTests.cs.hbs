@@ -1,0 +1,83 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Infra;
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>
+/// Sends a message to Mailpit in Docker and finds it through the Mailpit API. Docker category: dotnet test skips it,
+/// dotnet test --filter {{cs.attrs.category}}=Docker runs it.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+{{{cs.attrs.docker}}}
+public sealed class MailpitTests
+{
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    private const string Image = "axllent/mailpit:v1.35.1";
+    private const int SmtpPort = 1025;
+    private const int ApiPort = 8025;
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task CatchesASentMessage()
+    {
+        using var deadline = DockerRuntime.Deadline({{{cs.testToken}}});
+        await using var mailpit = DockerRuntime.Build(
+            () => new ContainerBuilder(Image)
+                .WithPortBinding(SmtpPort, assignRandomHostPort: true)
+                .WithPortBinding(ApiPort, assignRandomHostPort: true)
+                .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(ApiPort).ForPath("/livez")))
+                .Build(),
+            reason => {{cs.attrs.skip}}(reason));
+        await mailpit.StartAsync(deadline.Token);
+        using var http = new HttpClient { BaseAddress = new UriBuilder("http", mailpit.Hostname, mailpit.GetMappedPublicPort(ApiPort)).Uri };
+        var client = new MailpitClient(http);
+        var subject = $"Your code {Guid.NewGuid():N}";
+
+{{#if has.mailkit}}
+        var message = MailMessages.Text("qa@example.com", "ada@example.com", subject, "The code is 123456.");
+        await MailMessages.SendAsync(message, mailpit.Hostname, mailpit.GetMappedPublicPort(SmtpPort), cancellationToken: deadline.Token);
+{{else}}
+        await client.SendAsync("qa@example.com", "ada@example.com", subject, "The code is 123456.", deadline.Token);
+{{/if}}
+        var caught = await client.WaitForAsync($"subject:\"{subject}\"", TimeSpan.FromSeconds(10), deadline.Token);
+        var text = await client.TextOfAsync(caught.Id, deadline.Token);
+
+{{#if has.awesomeAssertions}}
+        caught.Subject.Should().Be(subject);
+        text.Should().Contain("123456");
+{{else if cs.xunit}}
+        Assert.Equal(subject, caught.Subject);
+        Assert.Contains("123456", text, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.AreEqual(subject, caught.Subject);
+        Assert.Contains("123456", text);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(caught.Subject, Is.EqualTo(subject));
+            Assert.That(text, Does.Contain("123456"));
+        }
+{{/if}}
+    }
+}
+{{/if}}

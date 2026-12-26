@@ -1,0 +1,48 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>Builds a PDF with PdfPig and reads its text back, as a test reads a report of the application.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class PdfDocumentsTests
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void ReadsTheTextOfAPdfPage()
+    {
+        var pdf = PdfDocuments.SinglePage("Invoice 2026-001", "Total: 42.00 EUR");
+
+        var pages = PdfDocuments.PageTexts(pdf);
+
+{{#if has.awesomeAssertions}}
+        pages.Should().ContainSingle();
+        pages[0].Should().Contain("Invoice 2026-001").And.Contain("Total: 42.00 EUR");
+{{else if cs.xunit}}
+        Assert.Single(pages);
+        Assert.Contains("Invoice 2026-001", pages[0], StringComparison.Ordinal);
+        Assert.Contains("Total: 42.00 EUR", pages[0], StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.ContainsSingle(pages);
+        Assert.Contains("Invoice 2026-001", pages[0]);
+        Assert.Contains("Total: 42.00 EUR", pages[0]);
+{{else}}
+        Assert.That(pages, Has.Count.EqualTo(1));
+        Assert.That(pages[0], Does.Contain("Invoice 2026-001").And.Contain("Total: 42.00 EUR"));
+{{/if}}
+    }
+}
+{{/if}}

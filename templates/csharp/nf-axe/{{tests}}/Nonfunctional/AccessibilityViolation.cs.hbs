@@ -1,0 +1,4 @@
+namespace {{cs.name}}.Nonfunctional;
+
+/// <summary>A broken axe rule: its impact, help text and link, and the elements that break it.</summary>
+public sealed record AccessibilityViolation(string Rule, string Impact, string Help, string HelpUrl, IReadOnlyList<string> Elements);

@@ -5,11 +5,13 @@ summary:
   en: >-
     The Qase reporter for pytest (qase-pytest) and an example test linked to a Qase case with @qase.id. It sends
     nothing while QASE_MODE is off (the default); set QASE_MODE=testops, QASE_TESTOPS_PROJECT and
-    QASE_TESTOPS_API_TOKEN to send results to your Qase project.
+    QASE_TESTOPS_API_TOKEN to send results to your Qase project. The generated CI never sends the
+    results of a pull request.
   uk: >-
     Репортер Qase для pytest (qase-pytest) і приклад тесту, пов'язаного з кейсом Qase через @qase.id. Він нічого
     не надсилає, поки QASE_MODE дорівнює off (за замовчуванням); щоб надсилати результати у ваш проєкт Qase, задайте
-    QASE_MODE=testops, QASE_TESTOPS_PROJECT і QASE_TESTOPS_API_TOKEN.
+    QASE_MODE=testops, QASE_TESTOPS_PROJECT і QASE_TESTOPS_API_TOKEN. Згенерований CI ніколи не
+    надсилає результатів pull request.
 details:
   en: >-
     Why chosen: Qase is a hosted test management system whose reporter sends every test result to a test run while

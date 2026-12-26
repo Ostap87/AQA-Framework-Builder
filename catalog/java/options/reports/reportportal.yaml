@@ -5,11 +5,13 @@ summary:
   en: >-
     The ReportPortal agent for JUnit or TestNG and a ready reportportal.properties. Reporting is switched off
     (rp.enable=false), so every test runs without a server; set RP_ENABLE, RP_ENDPOINT, RP_API_KEY and RP_PROJECT
-    to send results to your ReportPortal.
+    to send results to your ReportPortal. The generated CI never sends the
+    results of a pull request.
   uk: >-
     Агент ReportPortal для JUnit або TestNG і готовий reportportal.properties. Звітування вимкнено
     (rp.enable=false), тож тести працюють без сервера; щоб надсилати результати у ваш ReportPortal, задайте
-    RP_ENABLE, RP_ENDPOINT, RP_API_KEY і RP_PROJECT.
+    RP_ENABLE, RP_ENDPOINT, RP_API_KEY і RP_PROJECT. Згенерований CI ніколи не
+    надсилає результатів pull request.
 details:
   en: >-
     Why chosen: ReportPortal is a self-hosted server that keeps the history of launches, groups failures and

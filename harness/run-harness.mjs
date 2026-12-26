@@ -200,7 +200,11 @@
 //   and a full run, each with the JUnit logger into <out>/<combo>.<run>/. The executed tests are counted from those
 //   reports (an empty `<testsuites />` counts 0); any non-zero exit code (-1 included) FAILs, and so does a smoke run of 0
 //   tests unless `smokeTestsMax: 0` allows it (a project without examples). With Allure chosen, the full run must leave
-//   allure-results when it executed tests. Environment: ENV=dev, PW_CHANNEL as for TypeScript combos (Playwright's chromium with that channel).
+//   allure-results when it executed tests. With ReportPortal chosen, a smoke run with RP_ENABLED=true and no
+//   RP_SERVER_URL must fail with exit code 1 or -1 and the missing Server:Url in its log (the extension loaded; plan
+//   10e, R-C304).
+//   Environment: ENV=dev, PW_CHANNEL as for TypeScript combos (Playwright's chromium with that channel), no RP_*, REPORTPORTAL_*,
+//   QASE_* or ALLURE_* variable of the shell, SNAPSHOOTER_STRICT_MODE=true.
 //   Firefox and WebKit of the browsers step run a further smoke run each, after the project's `playwright.ps1 install`
 //   (pwsh; into HARNESS_PLAYWRIGHT_BROWSERS when set), only on CI (CI=true) or with HARNESS_PLAYWRIGHT_INSTALL=1; a
 //   workstation prints that they were skipped. `container` must be set exactly when the project has a Dockerfile; with
@@ -214,7 +218,11 @@
 //   Plan 10h: Directory.Build.props leaves the Docker and Cloud categories out of a run without filter, so the smoke and full
 //   runs never start a container or reach a paid service. `docker` must be set exactly when it leaves Docker out; with
 //   HARNESS_DOCKER=1 a further run (filter Category=Docker, TestCategory with MSTest, REQUIRE_DOCKER=1) must pass and execute
-//   at least one test, else it prints that the docker run was skipped. The Cloud tests never run in the harness.
+//   exactly `dockerTests` tests when `expect` has it, else at least one; without HARNESS_DOCKER it prints that the docker run
+//   was skipped. The Cloud tests never run in the harness.
+//   Plan 10d: with Testcontainers in the db step the full run names the filter of the generated CI (csharpFullFilter), and an
+//   unfiltered run (plain `dotnet test`) must pass with the full run's tests; with HARNESS_DOCKER=1 docker events must then
+//   list no Testcontainers container created since the smoke run (in the clock of the Docker daemon, R-C270).
 import { spawn } from 'node:child_process';
 import {
   appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync,
@@ -225,8 +233,9 @@ import { comboRetries, combineAttempts, countResults, reportToGitHub, retryBudge
 import { readCombo } from './combo.mjs';
 import { commandTimeoutMinutes, gradleEnvironment, markedEnvironment, stopCommand, waitForCommand } from './command-limit.mjs';
 import {
-  csharpBrowserRuns, csharpCategoryFilter, csharpExecutedTests, csharpExpectProblems, csharpGatedCategories, csharpSmokeFilter, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
-  downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, targetFrameworkOf, testProjectDirs,
+  csharpBrowserRuns, csharpCategoryFilter, csharpExecutedTests, csharpExpectProblems, csharpFullFilter, csharpGatedCategories, csharpSmokeFilter, csharpUnfilteredRunProblem, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
+  DOCKER_SYSTEM_TIME_ARGS, DOCKER_WAKE_ARGS, dockerSystemSeconds, testcontainersCreatedArgs,
+  downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, reportPortalLoadProblem, reportPortalRegistryProblem, targetFrameworkOf, testProjectDirs,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
 import {
@@ -1469,7 +1478,7 @@ function dotnetSdkFor(projectDir, env) {
 /** Runs a C# combo (plan 10a, section 5.3; see the header). */
 async function runCsharpCombo(name) {
   const { selection, expect } = readCombo(join(COMBOS_DIR, `${name}.json`));
-  const problems = csharpExpectProblems(expect);
+  const problems = csharpExpectProblems(expect, selection.choices);
   if (problems.length > 0) return { result: 'FAIL', note: problems.join('; ') };
   if (selection.project?.artifactId !== name) {
     return { result: 'FAIL', note: `project.artifactId must equal the combo name "${name}"` };
@@ -1530,15 +1539,22 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   if (testDirs.length === 0) return fail('the project has no test project (tests/<Name>.Tests/*.csproj)');
   const tfm = targetFrameworkOf(readFileSync(join(projectDir, 'Directory.Build.props'), 'utf8'));
   if (!tfm) return fail('Directory.Build.props names no TargetFramework');
+  if ((selection.choices?.reports ?? []).includes('reportportal')) {
+    // Before the first test run: these variables override ReportPortal.json ("enabled": false) in every run (R-C304).
+    const registryProblem = reportPortalRegistryProblem();
+    if (registryProblem) return fail(registryProblem);
+  }
 
   const restoreStarted = performance.now();
   const restored = await exec(['restore', '--disable-build-servers'], 'dotnet restore');
   if (restored) return restored;
   const restoreSeconds = Number(((performance.now() - restoreStarted) / 1000).toFixed(1));
-  // Licence policy (section 2): every package of the resolved graph of every test project.
+  // Licence policy (section 2): every package of the resolved graph of every test project; the non-OSI exceptions only
+  // with their restrictive option chosen.
+  const chosenOptions = new Set(Object.values(selection.choices ?? {}).flat());
   for (const dir of testDirs) {
     const assets = JSON.parse(readFileSync(join(projectDir, dir, 'obj', 'project.assets.json'), 'utf8'));
-    const audit = auditAssets(assets, assetsPackagesFolder(assets), tfm);
+    const audit = auditAssets(assets, assetsPackagesFolder(assets), tfm, chosenOptions);
     appendLog(logPath, `> nuget-licence-audit ${dir}\n${audit.packages.map((p) => `${p.problem ? 'DENY' : 'ok  '} ${p.id} ${p.version}: ${p.licence}`).join('\n')}\n`);
     if (audit.problems.length > 0) return fail(`licence audit: ${audit.problems.join('; ')}`);
     counts.push(`licences: ${audit.packages.length} packages allowed`);
@@ -1568,6 +1584,25 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   // The main runs use Playwright's chromium name with the PW_CHANNEL channel (Directory.Build.props), whatever the first
   // browser of the browsers step is; the other browsers get runs of their own below.
   const mainSettings = playwright ? ['Playwright.BrowserName=chromium'] : [];
+  const testcontainers = (selection.choices?.db ?? []).includes('testcontainers');
+  // Plan 10h: the Docker and Cloud tests stay out of the runs without filter (Directory.Build.props); the Docker ones run
+  // last.
+  const gated = csharpGatedCategories(readFileSync(join(projectDir, 'Directory.Build.props'), 'utf8'));
+  if (Boolean(expect?.docker) !== gated.includes('Docker')) {
+    return fail(`expect.docker must be set exactly when Directory.Build.props leaves Docker tests out (gated: ${gated.join(', ') || 'none'})`);
+  }
+  // The Docker daemon's clock in Unix seconds (R-C270): docker events counts in it. A paused engine of Docker Desktop shows
+  // the time of the pause and never answers docker events, so it is resumed first (R-C285).
+  const daemonSeconds = () => {
+    probeSync('docker', DOCKER_WAKE_ARGS, { encoding: 'utf8' });
+    const info = probeSync('docker', DOCKER_SYSTEM_TIME_ARGS, { encoding: 'utf8' });
+    return info.status === 0 ? dockerSystemSeconds(info.stdout) : undefined;
+  };
+  // From here to the Docker run no test may start a container (checked below with docker events); 1 s early for the
+  // rounding of the daemon's clock.
+  const watchContainers = testcontainers && RUN_DOCKER;
+  const noContainersSince = watchContainers ? daemonSeconds() : undefined;
+  if (watchContainers && noContainersSince === undefined) return fail(`docker ${DOCKER_SYSTEM_TIME_ARGS.join(' ')} printed no time`);
   const smokeStarted = performance.now();
   const smoke = await countedRun('smoke', { filter: smokeFilter, settings: mainSettings });
   const smokeSeconds = Number(((performance.now() - smokeStarted) / 1000).toFixed(1));
@@ -1575,7 +1610,7 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   const allure = (selection.choices?.reports ?? []).includes('allure');
   const allureDirs = testDirs.map((dir) => join(projectDir, dir, 'bin', 'Debug', tfm, 'allure-results'));
   for (const dir of allureDirs) rmSync(dir, { recursive: true, force: true });
-  const full = await countedRun('full', { settings: mainSettings });
+  const full = await countedRun('full', { filter: csharpFullFilter(selection.choices, gated), settings: mainSettings });
   if (full.failed) return full.failed;
   counts.push(`smoke: ${smoke.executed} tests (${smokeSeconds}s)`, `full: ${full.executed} tests`);
   const countProblem = nodeCountProblem(expect, smoke.executed, full.executed);
@@ -1587,23 +1622,21 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     if (results < full.executed) return fail(`allure-results holds ${results} results, fewer than the ${full.executed} tests of the full run (${allureDirs.join(', ')})`);
     counts.push('allure-results');
   }
-  // Plan 10h: the Docker and Cloud tests stay out of the runs above (Directory.Build.props); the Docker ones run below.
-  const gated = csharpGatedCategories(readFileSync(join(projectDir, 'Directory.Build.props'), 'utf8'));
-  if (Boolean(expect?.docker) !== gated.includes('Docker')) {
-    return fail(`expect.docker must be set exactly when Directory.Build.props leaves Docker tests out (gated: ${gated.join(', ') || 'none'})`);
-  }
-  if (expect?.docker) {
-    if (RUN_DOCKER) {
-      const docker = await countedRun('docker', {
-        filter: csharpCategoryFilter(selection.choices, 'Docker'), settings: mainSettings, runEnv: { ...env, REQUIRE_DOCKER: '1' },
-      });
-      if (docker.failed) return docker.failed;
-      if (docker.executed === 0) return fail('the docker run executed no test');
-      counts.push(`docker: ${docker.executed} tests`);
-    } else {
-      console.log('  docker run skipped (HARNESS_DOCKER not set)');
-      counts.push('docker run skipped');
-    }
+  if ((selection.choices?.reports ?? []).includes('reportportal')) {
+    // Plan 10e, R-C304: the ReportPortal extension loads (Directory.Build.targets, agent-net-nunit#100): switched on
+    // without a server URL it stops the run, while the runs above (ReportPortal.json "enabled": false) passed. Only
+    // that failure counts: the run's own part of the log must name the missing Server:Url.
+    // env has no RP_* variable (dotnetEnvironment): only RP_ENABLED is set.
+    const rpEnv = { ...env, RP_ENABLED: 'true' };
+    const resultsDir = join(OUT_DIR, `${name}.reportportal`);
+    rmSync(resultsDir, { recursive: true, force: true });
+    const args = dotnetTestArgs({ filter: smokeFilter, resultsDir, settings: mainSettings });
+    const logStart = statSync(logPath).size;
+    const loaded = await runLogged(sdk.dotnet, args, { cwd: projectDir, env: rpEnv }, logPath);
+    const rpLog = readFileSync(logPath).subarray(logStart).toString('utf8');
+    const rpProblem = reportPortalLoadProblem(loaded, rpLog, selection.choices.runner[0]);
+    if (rpProblem) return fail(rpProblem);
+    counts.push('ReportPortal loads');
   }
   const downloads = csharpBrowserRuns(selection.choices);
   if (downloads.length > 0 && selenium) {
@@ -1634,6 +1667,44 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
     } else {
       console.log(`  ${downloads.join(', ')} runs skipped (downloads only on CI or with HARNESS_PLAYWRIGHT_INSTALL=1)`);
       counts.push(`${downloads.join(', ')} runs skipped`);
+    }
+  }
+  if (testcontainers) {
+    // A plain `dotnet test` (10d-int expert): it must pass with the full run's tests and start no container. Without a
+    // Docker daemon a start skips or fails its test; with one (HARNESS_DOCKER) docker events must list no Testcontainers
+    // container created since the smoke run.
+    const unfiltered = await countedRun('unfiltered', { settings: mainSettings });
+    if (unfiltered.failed) return unfiltered.failed;
+    const unfilteredProblem = csharpUnfilteredRunProblem({ executed: unfiltered.executed, full: full.executed });
+    if (unfilteredProblem) return fail(unfilteredProblem);
+    counts.push(`unfiltered: ${unfiltered.executed} tests`);
+    if (RUN_DOCKER) {
+      // A container of another Testcontainers user of this Docker daemon in the same minutes is a false alarm: the
+      // harness lock keeps out other harness runs only.
+      const until = daemonSeconds();
+      if (until === undefined) return fail(`docker ${DOCKER_SYSTEM_TIME_ARGS.join(' ')} printed no time`);
+      const created = probeSync('docker', testcontainersCreatedArgs(noContainersSince - 1, until + 1), { encoding: 'utf8' });
+      appendLog(logPath, `> docker events: Testcontainers containers created since ${noContainersSince} (exit ${created.status})\n${created.stdout ?? ''}${created.stderr ?? ''}\n`);
+      if (created.status !== 0) return fail(`docker events failed (exit code ${created.status})`);
+      const ids = (created.stdout ?? '').split(/\s+/).filter(Boolean);
+      if (ids.length > 0) return fail(`the smoke, full and unfiltered runs started ${ids.length} Testcontainers containers (${ids.join(', ')})`);
+      counts.push('no container without the Docker filter');
+    }
+  }
+  if (expect?.docker) {
+    if (RUN_DOCKER) {
+      const docker = await countedRun('docker', {
+        filter: csharpCategoryFilter(selection.choices, 'Docker'), settings: mainSettings, runEnv: { ...env, REQUIRE_DOCKER: '1' },
+      });
+      if (docker.failed) return docker.failed;
+      if (expect.dockerTests === undefined && docker.executed === 0) return fail('the docker run executed no test');
+      if (expect.dockerTests !== undefined && docker.executed !== expect.dockerTests) {
+        return fail(`the docker run executed ${docker.executed} tests, expected exactly ${expect.dockerTests}`);
+      }
+      counts.push(`docker: ${docker.executed} tests`);
+    } else {
+      console.log('  docker run skipped (HARNESS_DOCKER not set)');
+      counts.push('docker run skipped');
     }
   }
   const containerFiles = existsSync(join(projectDir, 'Dockerfile'));

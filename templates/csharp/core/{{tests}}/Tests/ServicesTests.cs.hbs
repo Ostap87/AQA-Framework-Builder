@@ -1,0 +1,62 @@
+{{#if (and has.msDi project.includeExamples)}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Config;
+using {{cs.name}}.Data;
+using {{cs.name}}.Support;
+
+namespace {{cs.name}}.Tests;
+
+/// <summary>Checks the services of the run (Support/Services.cs): the lifetimes of the registered services.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class ServicesTests
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void SharesTheSettingsOfTheRun()
+    {
+        var settings = Services.Get<TestSettings>();
+
+{{#if has.awesomeAssertions}}
+        settings.Should().BeSameAs(TestSettings.Current);
+{{else if cs.xunit}}
+        Assert.Same(TestSettings.Current, settings);
+{{else if cs.mstest}}
+        Assert.AreSame(TestSettings.Current, settings);
+{{else}}
+        Assert.That(settings, Is.SameAs(TestSettings.Current));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void CreatesANewBuilderOnEveryRequest()
+    {
+        var first = Services.Get<UserBuilder>();
+        var second = Services.Get<UserBuilder>();
+
+{{#if has.awesomeAssertions}}
+        second.Should().NotBeSameAs(first);
+{{else if cs.xunit}}
+        Assert.NotSame(first, second);
+{{else if cs.mstest}}
+        Assert.AreNotSame(first, second);
+{{else}}
+        Assert.That(second, Is.Not.SameAs(first));
+{{/if}}
+    }
+}
+{{/if}}

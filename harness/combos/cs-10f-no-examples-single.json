@@ -1,0 +1,104 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs 10f No Examples Single",
+    "artifactId": "cs-10f-no-examples-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cs10fnoexamplessingle",
+    "version": "0.1.0",
+    "description": "Every utility, hardware, non-functional and quality option of stage 10f without the examples: the helpers alone build and pass the checks",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": false
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "hardware": [
+      "modbus",
+      "mqtt",
+      "opcua",
+      "scpi-socket",
+      "serial",
+      "snmp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "utilities": [
+      "anglesharp",
+      "aws-sdk",
+      "azure-sdk",
+      "bouncy-castle",
+      "google-cloud",
+      "jwt",
+      "mailkit",
+      "mailpit",
+      "mapster",
+      "minio",
+      "nsubstitute",
+      "pdfpig",
+      "ssh-net",
+      "time-provider-testing"
+    ],
+    "reports": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "visual-comparator",
+      "k6",
+      "zap",
+      "toxiproxy",
+      "nuget-audit"
+    ],
+    "patterns": [
+      "object-mother"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "stylecop",
+      "roslynator",
+      "net-analyzers",
+      "renovate",
+      "sonar"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 0,
+    "fullTestsMin": 0,
+    "fullTestsMax": 0
+  }
+}

@@ -1,0 +1,70 @@
+id: axe-selenium
+step: nonfunctional
+group: a11y
+name: axe-core for Selenium
+summary:
+  en: >-
+    Accessibility checks with Deque.AxeCore.Selenium 4.14.0 (axe-core) in the browser Selenium drives: an
+    AccessibilityChecker that scans a page against WCAG 2.2 AA and writes the violations to a JSON report.
+  uk: >-
+    Перевірки доступності через Deque.AxeCore.Selenium 4.14.0 (axe-core) у браузері, яким керує Selenium:
+    AccessibilityChecker, що сканує сторінку за WCAG 2.2 AA і пише порушення у JSON-звіт.
+details:
+  en: >-
+    Why chosen: axe-core is the de-facto accessibility rules engine (Lighthouse uses it too), and Deque's own .NET
+    package injects it into the page the WebDriver already opened, with no extra service; it is the axe-core for
+    Selenium of the Java and Python catalogs. What is generated: Nonfunctional/AccessibilityChecker.cs (runs axe with
+    the WCAG 2.0/2.1/2.2 A and AA tags and writes the violations with impact, rule, help link and the failing elements
+    to nonfunctional-reports/a11y/<name>.json in the test output folder) and, with the examples,
+    Tests/Nonfunctional/AccessibilityTests.cs: a smoke test that fails on a critical or serious violation of the login
+    page and a test that fails on any violation of each demo page. Licence: Deque.AxeCore.Selenium is MIT,
+    Deque.AxeCore.Commons with the axe-core script it bundles is MPL-2.0. When not: the project uses Playwright (choose
+    axe-core for Playwright); automatic rules cover about half of WCAG; keyboard and screen reader checks stay manual.
+  uk: >-
+    Чому обирають: axe-core — фактичний стандарт рушія правил доступності (його використовує й Lighthouse), а власний
+    пакет .NET від Deque впроваджує його в сторінку, яку тест уже відкрив, без додаткового сервісу; це відповідник
+    axe-core для Selenium з каталогів Java і Python. Що генерується: Nonfunctional/AccessibilityChecker.cs (запускає axe
+    з тегами WCAG 2.0/2.1/2.2 рівнів A і AA і пише порушення з впливом, правилом, посиланням на довідку й елементами, що
+    не пройшли, у nonfunctional-reports/a11y/<name>.json у теці виводу тестів) і, з прикладами,
+    Tests/Nonfunctional/AccessibilityTests.cs: smoke-тест, що падає на критичному чи серйозному порушенні сторінки
+    входу, і тест, що падає на будь-якому порушенні кожної демосторінки. Ліцензія: Deque.AxeCore.Selenium — MIT,
+    Deque.AxeCore.Commons разом зі скриптом axe-core, який він містить, — MPL-2.0. Коли не підходить: проєкт
+    використовує Playwright (оберіть axe-core для Playwright); автоматичні правила покривають приблизно половину WCAG;
+    перевірки клавіатурою й читачем екрана лишаються ручними.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT AND MPL-2.0
+  note:
+    en: >-
+      Deque.AxeCore.Selenium is MIT; Deque.AxeCore.Commons, which it depends on, and the axe-core script it carries are
+      MPL-2.0 (file-level copyleft: the files of these packages stay under MPL-2.0, your tests do not).
+    uk: >-
+      Deque.AxeCore.Selenium — MIT; Deque.AxeCore.Commons, від якого він залежить, і скрипт axe-core, який той містить,
+      — MPL-2.0 (копілефт на рівні файлів: файли цих пакетів лишаються під MPL-2.0, ваші тести — ні).
+constraints:
+  - type: requiresAnyOf
+    options: [selenium]
+    reason:
+      en: The accessibility scan runs in the browser of Selenium; choose Selenium WebDriver in the Web UI step.
+      uk: Сканування доступності працює в браузері Selenium; оберіть Selenium WebDriver у кроці Web UI.
+    fixStep: web
+default: false
+depth: full
+module: ui
+versions:
+  - label: current
+    version: 4.14.0
+    artifacts: []
+    nuget:
+      - id: Deque.AxeCore.Selenium
+        version: 4.14.0
+templates: [nf-reports, nf-axe]
+verifiedAt: "2026-12-25"
+sourceUrls:
+  - https://www.nuget.org/packages/Deque.AxeCore.Selenium/4.14.0
+  - https://github.com/dequelabs/axe-core-nuget
+  - https://github.com/dequelabs/axe-core-nuget/tree/develop/packages/selenium
+docsUrl: https://github.com/dequelabs/axe-core-nuget/tree/develop/packages/selenium
+githubRepo: dequelabs/axe-core-nuget

@@ -1,0 +1,72 @@
+id: qase
+step: tms
+name: Qase (Qase.NUnit.Reporter)
+summary:
+  en: >-
+    The Qase reporter for NUnit (Qase.NUnit.Reporter): [QaseIds(1)] links a test to its Qase case. It is off unless
+    QASE_MODE=testops, so every test runs without Qase; with GitHub Actions the workflow sends the results of the nightly
+    and manual runs (never of a pull request) once the QASE_TESTOPS_API_TOKEN secret exists.
+  uk: >-
+    Репортер Qase для NUnit (Qase.NUnit.Reporter): [QaseIds(1)] пов'язує тест із його кейсом у Qase. Він вимкнений, доки
+    не задано QASE_MODE=testops, тож тести працюють без Qase; з GitHub Actions workflow надсилає результати нічних і
+    ручних запусків (ніколи — pull request), щойно з'явиться секрет QASE_TESTOPS_API_TOKEN.
+details:
+  en: >-
+    Why chosen: Qase is a test management service with a free plan, and its NUnit reporter (Apache-2.0) sends each result
+    while the tests run, with no report file to upload. The package loads as an NUnit engine extension; the attribute
+    [QaseIds(1)] (Qase.Csharp.Commons.Attributes) holds the case id in the project of QASE_TESTOPS_PROJECT. The reporter
+    reads its settings from environment variables: QASE_MODE=testops with QASE_TESTOPS_PROJECT and
+    QASE_TESTOPS_API_TOKEN sends the results, while off (the default) leaves the run as it is. The token comes from an
+    environment variable, never from a committed file; with GitHub Actions only the test step of the nightly and manual
+    runs gets it. Pricing: the reporter is free; the Qase service has a free plan and paid per-user plans. When not: your
+    team keeps its test cases in Jira (Xray, Zephyr Scale) or in TestRail.
+  uk: >-
+    Чому обирають: Qase — сервіс керування тестами з безкоштовним планом, а його репортер NUnit (Apache-2.0) надсилає
+    кожен результат під час виконання тестів, без файлу звіту для завантаження. Пакет вантажиться як розширення рушія
+    NUnit; атрибут [QaseIds(1)] (Qase.Csharp.Commons.Attributes) містить id кейсу в проєкті QASE_TESTOPS_PROJECT.
+    Репортер читає налаштування зі змінних середовища: QASE_MODE=testops з QASE_TESTOPS_PROJECT і
+    QASE_TESTOPS_API_TOKEN надсилає результати, а off (типово) лишає запуск як є. Токен береться зі змінної середовища,
+    ніколи з файлу в репозиторії; з GitHub Actions його отримує лише крок тестів нічних і ручних запусків. Ціна:
+    репортер безкоштовний; сервіс Qase має безкоштовний план і платні плани за користувача. Коли не підходить: команда
+    тримає тест-кейси в Jira (Xray, Zephyr Scale) або в TestRail.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: The reporter is free (Apache-2.0); the Qase service has a free plan and paid per-user plans.
+    uk: Репортер безкоштовний (Apache-2.0); сервіс Qase має безкоштовний план і платні плани за користувача.
+license:
+  spdx: Apache-2.0
+  note:
+    en: Licence of the reporter library; the Qase service itself is proprietary.
+    uk: Ліцензія бібліотеки-репортера; сам сервіс Qase пропрієтарний.
+constraints:
+  - type: conflictsWith
+    options: [xunit-v3, mstest]
+    reason:
+      en: >-
+        The Qase reporters for xUnit v3 and MSTest need Microsoft Testing Platform; this project runs dotnet test on
+        VSTest, where they report nothing. Choose NUnit.
+      uk: >-
+        Репортери Qase для xUnit v3 і MSTest потребують Microsoft Testing Platform; цей проєкт запускає dotnet test на
+        VSTest, де вони нічого не надсилають. Оберіть NUnit.
+    fixStep: runner
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 2.5.1
+    artifacts: []
+    nuget:
+      - id: Qase.NUnit.Reporter
+        version: 2.5.1
+templates: []
+verifiedAt: "2026-12-25"
+sourceUrls:
+  - https://www.nuget.org/packages/Qase.NUnit.Reporter/2.5.1
+  - https://github.com/qase-tms/qase-csharp/tree/main/Qase.NUnit.Reporter
+  - https://github.com/qase-tms/qase-csharp/tree/main/Qase.XUnit.v3.Reporter
+  - https://github.com/qase-tms/qase-csharp/tree/main/Qase.MSTest.Reporter
+  - https://qase.io/pricing
+docsUrl: https://github.com/qase-tms/qase-csharp/tree/main/Qase.NUnit.Reporter
+githubRepo: qase-tms/qase-csharp

@@ -1,0 +1,37 @@
+id: ef-core-sqlserver
+step: db
+name: EF Core SQL Server provider
+summary:
+  en: >-
+    The Entity Framework Core provider for SQL Server, added automatically when Entity Framework Core and SQL Server are
+    both selected: Microsoft.EntityFrameworkCore.SqlServer 10.0.16.
+  uk: >-
+    Провайдер Entity Framework Core для SQL Server — додається автоматично, коли обрано Entity Framework Core і SQL
+    Server: Microsoft.EntityFrameworkCore.SqlServer 10.0.16.
+details:
+  en: >-
+    Added automatically, not selectable. Db/EfOptions.cs selects it for the provider name of SQL Server. It runs on
+    Microsoft.Data.SqlClient of the SQL Server option (8.0.0, newer than the 6.1 it asks for). MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Db/EfOptions.cs вмикає його для назви провайдера SQL Server. Працює
+    на Microsoft.Data.SqlClient з опції SQL Server (8.0.0 — новіший за 6.1, який він просить). MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: root
+versions:
+  - label: current
+    version: 10.0.16
+    artifacts: []
+    nuget:
+      - id: Microsoft.EntityFrameworkCore.SqlServer
+        version: 10.0.16
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Microsoft.EntityFrameworkCore.SqlServer/10.0.16
+docsUrl: https://learn.microsoft.com/ef/core/providers/sql-server/
+githubRepo: dotnet/efcore

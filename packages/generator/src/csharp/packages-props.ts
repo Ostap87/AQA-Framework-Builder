@@ -50,7 +50,21 @@ export function csPackagesOf(resolved: ResolvedProject): NuGetPackage[] {
   return [...packages.values()].sort(byId);
 }
 
+/**
+ * Why a package that no test code uses is referenced (QA 10d L-7): exact id (lower case) -> the comment lines above its
+ * `<PackageVersion>`, so whoever updates the packages knows when it may go.
+ */
+const PACKAGE_COMMENTS: Record<string, { with: string; lines: string[] }> = {
+  // The option jwt (10f) pins the package too, for its own reason: the text is about the SQL Server driver only.
+  'microsoft.bcl.cryptography': { with: 'microsoft.data.sqlclient', lines: [
+    'A transitive pin (option mssql): Microsoft.Data.SqlClient 8.0.0 depends on a vulnerable version of this package',
+    '(GHSA-jhxf-6qff-p2jg, CVE-2026-128145; NU1903 fails the build). Remove it and its PackageReference once',
+    'Microsoft.Data.SqlClient depends on a fixed version (10.0.16 or later on net10.0, 11.0.1 or later on net11.0).',
+  ] },
+};
+
 export function buildPackagesProps(packages: NuGetPackage[]): string {
+  const ids = new Set(packages.map((p) => p.id.toLowerCase()));
   return [
     '<Project>',
     '  <!-- Central Package Management: every package version of the solution is here; the project files name the packages only. -->',
@@ -58,7 +72,17 @@ export function buildPackagesProps(packages: NuGetPackage[]): string {
     '    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>',
     '  </PropertyGroup>',
     '  <ItemGroup>',
-    ...packages.map((p) => `    <PackageVersion Include="${p.id}" Version="${p.version}" />`),
+    ...packages.flatMap((p) => {
+      const known = PACKAGE_COMMENTS[p.id.toLowerCase()];
+      const comment = known && ids.has(known.with) ? [...known.lines] : [];
+      if (comment.length > 0 && ids.has('microsoft.identitymodel.jsonwebtokens')) {
+        comment.push('The option jwt needs the pin too: keep it while Microsoft.IdentityModel.JsonWebTokens asks for a vulnerable version.');
+      }
+      return [
+        ...comment.map((line, i) => `    ${i === 0 ? '<!-- ' : '     '}${line}${i === comment.length - 1 ? ' -->' : ''}`),
+        `    <PackageVersion Include="${p.id}" Version="${p.version}" />`,
+      ];
+    }),
     '  </ItemGroup>',
     '</Project>',
     '',

@@ -51,8 +51,9 @@ jobs:
 {{/if}}
       SUITE: $\{{ github.event_name == 'schedule' && 'regression' || inputs.suite || 'smoke' }}
 {{#if has.allureTestops}}
-      # Only whether the secret exists; the token itself reaches the test step alone.
-      HAS_ALLURE_TOKEN: $\{{ secrets.ALLURE_TOKEN != '' }}
+      # Only whether the secret exists, and only on the nightly and manual runs: a pull request sends nothing to Allure
+      # TestOps. The token itself reaches the test step alone.
+      HAS_ALLURE_TOKEN: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.ALLURE_TOKEN != '' }}
 {{/if}}
 {{#if (or has.xray has.zephyrScale has.testrail)}}
       # Only whether the secrets of the test management tools exist; each secret reaches its own upload step alone.
@@ -116,23 +117,24 @@ jobs:
 {{#if (or has.qase has.allureTestops)}}
         env:
 {{#if has.qase}}
-          # Qase stays off until the QASE_TESTOPS_API_TOKEN secret exists (Settings > Secrets and variables > Actions);
-          # the project code is the repository variable QASE_TESTOPS_PROJECT.
-          QASE_MODE: $\{{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}
-          QASE_TESTOPS_API_TOKEN: $\{{ secrets.QASE_TESTOPS_API_TOKEN }}
+          # Qase stays off until the QASE_TESTOPS_API_TOKEN secret exists (Settings > Secrets and variables > Actions),
+          # and on pull requests: only the nightly and manual runs send their results. The project code is the
+          # repository variable QASE_TESTOPS_PROJECT.
+          QASE_MODE: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}
+          QASE_TESTOPS_API_TOKEN: $\{{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.QASE_TESTOPS_API_TOKEN || '' }}
           QASE_TESTOPS_PROJECT: $\{{ vars.QASE_TESTOPS_PROJECT }}
 {{/if}}
 {{#if has.allureTestops}}
-          # Allure TestOps receives the results only when the ALLURE_TOKEN secret exists; the server and project are the
-          # repository variables ALLURE_ENDPOINT and ALLURE_PROJECT_ID.
-          ALLURE_TOKEN: $\{{ secrets.ALLURE_TOKEN }}
+          # Allure TestOps receives the results of the nightly and manual runs once the ALLURE_TOKEN secret exists; the
+          # server and project are the repository variables ALLURE_ENDPOINT and ALLURE_PROJECT_ID.
+          ALLURE_TOKEN: $\{{ env.HAS_ALLURE_TOKEN == 'true' && secrets.ALLURE_TOKEN || '' }}
           ALLURE_ENDPOINT: $\{{ vars.ALLURE_ENDPOINT }}
           ALLURE_PROJECT_ID: $\{{ vars.ALLURE_PROJECT_ID }}
           ALLURE_RESULTS: target/allure-results
 {{/if}}
 {{/if}}
 {{#if has.allureTestops}}
-        # With the ALLURE_TOKEN secret, allurectl watch runs the tests and streams target/allure-results to Allure TestOps.
+        # With the token, allurectl watch runs the tests and streams target/allure-results to Allure TestOps.
         run: $\{{ env.HAS_ALLURE_TOKEN == 'true' && 'allurectl watch -- ' || '' }}./mvnw -B test -P$\{{ env.SUITE }} -Denv=$\{{ inputs.env || '{{defaultEnv}}' }}
 {{else}}
         run: ./mvnw -B test -P$\{{ env.SUITE }} -Denv=$\{{ inputs.env || '{{defaultEnv}}' }}

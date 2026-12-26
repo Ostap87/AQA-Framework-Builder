@@ -1,0 +1,29 @@
+{{#if project.includeExamples}}
+namespace {{cs.name}}.Data;
+
+/// <summary>
+/// The named test users of the framework (Object Mother): a test asks for a persona, for example
+/// <c>Users.Admin()</c>, instead of assembling one. Each call returns a new user with the unique values of
+/// <see cref="UserBuilder"/>; change a persona with <c>with</c>, for example <c>Users.Standard() with { Email = "" }</c>.
+/// </summary>
+public static class Users
+{
+    private const string AdminPrefix = "admin-";
+
+    /// <summary>A valid user with no special rights.</summary>
+    public static User Standard() => new UserBuilder().Build();
+
+    /// <summary>An administrator: the user name starts with admin-.</summary>
+    public static User Admin()
+    {
+        var user = Standard();
+        return user with { Username = AdminPrefix + user.Username };
+    }
+
+    /// <summary>A valid user with the given e-mail address.</summary>
+    public static User WithEmail(string email) => new UserBuilder().WithEmail(email).Build();
+
+    /// <summary>A user without a password, for the negative tests of the login.</summary>
+    public static User WithoutPassword() => new UserBuilder().WithPassword("").Build();
+}
+{{/if}}

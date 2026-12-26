@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -6,14 +7,22 @@ import {
   csharpCategoryFilter,
   csharpExecutedTests,
   csharpExpectProblems,
+  csharpFullFilter,
   csharpGatedCategories,
+  csharpUnfilteredRunProblem,
+  DOCKER_SYSTEM_TIME_ARGS,
+  DOCKER_WAKE_ARGS,
+  dockerSystemSeconds,
   dotnetEnvironment,
   dotnetExitProblem,
   dotnetTestArgs,
   downloadedBrowsersPath,
   junitReportsIn,
   playwrightDownloadsAllowed,
+  reportPortalLoadProblem,
+  reportPortalRegistryProblem,
   targetFrameworkOf,
+  testcontainersCreatedArgs,
   testProjectDirs,
 } from '../../../harness/csharp-combo.mjs';
 import { nodeCountProblem } from '../../../harness/node-combo.mjs';
@@ -27,6 +36,22 @@ const DOTNET_JUNIT =
   '<testcase classname="A.Tests.Web.LoginTests" name="Opens" time="1.2" /></testsuite></testsuites>';
 
 describe('harness/csharp-combo.mjs', () => {
+  it('stops the ReportPortal check when Windows user or machine variables name a server (R-C304)', () => {
+    const query = (machine: string) => (key: string) =>
+      `\r\n${key}\r\n    Path    REG_EXPAND_SZ    C:\\RP_tools\r\n${key.startsWith('HKLM') ? machine : ''}\r\n`;
+    expect(reportPortalRegistryProblem('win32', query(''))).toBeUndefined();
+    for (const name of ['RP_SERVER_URL', 'reportportal_server_apikey']) {
+      const problem = reportPortalRegistryProblem('win32', query(`    ${name}    REG_SZ    secret-value`));
+      expect(problem).toContain(name);
+      expect(problem).not.toContain('secret-value');
+    }
+    const unreadable = () => {
+      throw new Error('access denied');
+    };
+    expect(reportPortalRegistryProblem('win32', unreadable)).toMatch(/cannot be read/);
+    expect(reportPortalRegistryProblem('linux', unreadable)).toBeUndefined();
+  });
+
   it('counts the executed tests of the JUnit reports of a run without the skipped ones', () => {
     expect(csharpExecutedTests([DOTNET_JUNIT, DOTNET_JUNIT])).toBe(8);
     expect(csharpExecutedTests([])).toBe(0);
@@ -52,6 +77,26 @@ describe('harness/csharp-combo.mjs', () => {
     );
   });
 
+  it('counts the ReportPortal load check only when the listener stopped the run for the missing Server:Url (R-C304)', () => {
+    const log = "System.Collections.Generic.KeyNotFoundException: Property 'Server:Url' not found in the configuration.\n   at ReportPortal.NUnitExtension.ReportPortalListener..ctor()";
+    expect(reportPortalLoadProblem({ code: 1 }, log)).toBeUndefined();
+    expect(reportPortalLoadProblem({ code: 4294967295 }, log)).toBeUndefined();
+    expect(reportPortalLoadProblem({ code: 0 }, '')).toMatch(/did not load/);
+    expect(reportPortalLoadProblem({ code: 1 }, 'Failed!  - Failed:     1')).toMatch(/exit code 1 but not because/);
+    expect(reportPortalLoadProblem({ code: 2 }, log)).toMatch(/exit code 2 but not because/);
+    expect(reportPortalLoadProblem({ code: 1, error: new Error('the combo ran out of time') }, log)).toMatch(/did not finish: the combo ran out of time/);
+  });
+
+  it('wants the VSTest logger of xUnit v3 and MSTest to print the missing server and to leave the run green (R-C301)', () => {
+    const log = "Unexpected exception in Events_TestRunStart: Property 'Server:Url' not found in the configuration.\n   at ReportPortal.VSTest.TestLogger.ReportPortalLogger.Events_TestRunStart";
+    for (const runner of ['xunit-v3', 'mstest']) {
+      expect(reportPortalLoadProblem({ code: 0 }, log, runner)).toBeUndefined();
+      expect(reportPortalLoadProblem({ code: 0 }, 'Passed!', runner)).toMatch(/TestLogger did not load/);
+      expect(reportPortalLoadProblem({ code: 1 }, log, runner)).toMatch(/exit code 1: the logger must not fail the tests/);
+      expect(reportPortalLoadProblem({ error: new Error('the combo ran out of time') }, log, runner)).toMatch(/did not finish/);
+    }
+  });
+
   it('validates the expect block', () => {
     expect(csharpExpectProblems(undefined)).toEqual([]);
     expect(csharpExpectProblems({ smokeTestsMin: 4, fullRunExceedsSmoke: true, container: false })).toEqual([]);
@@ -60,6 +105,46 @@ describe('harness/csharp-combo.mjs', () => {
       `"expect" key "allureResults" is not supported for C# combos (allowed: ${CSHARP_EXPECT_KEYS.join(', ')})`,
       '"expect.smokeTestsMin" must be a non-negative integer',
       '"expect.container" must be true or false',
+    ]);
+  });
+
+  it('takes the exact count of the Docker run only with docker (10d-int expert)', () => {
+    expect(csharpExpectProblems({ docker: true, dockerTests: 0 })).toEqual([]);
+    expect(csharpExpectProblems({ docker: true }, { infrastructure: ['keycloak'] })).toEqual([]);
+    expect(csharpExpectProblems({ docker: true }, { db: ['postgresql', 'testcontainers'] })).toEqual([
+      '"expect.docker" needs the exact count "expect.dockerTests" with testcontainers',
+    ]);
+    expect(csharpExpectProblems({ docker: true, dockerTests: 4 }, { db: ['postgresql', 'testcontainers'] })).toEqual([]);
+    expect(csharpExpectProblems({ dockerTests: 3 })).toEqual(['"expect.dockerTests" needs "expect.docker": true']);
+    expect(csharpExpectProblems({ docker: true, dockerTests: 1.5 })).toEqual(['"expect.dockerTests" must be a non-negative integer']);
+  });
+
+  it('expects the unfiltered run to count the full run', () => {
+    expect(csharpUnfilteredRunProblem({ executed: 9, full: 9 })).toBeUndefined();
+    expect(csharpUnfilteredRunProblem({ executed: 12, full: 9 })).toBe("the unfiltered run executed 12 tests, expected 9 (the full run's)");
+  });
+
+  it("reads the Docker daemon's clock from docker info, for the docker events window (R-C270)", () => {
+    expect(DOCKER_SYSTEM_TIME_ARGS).toEqual(['info', '--format', '{{.SystemTime}}']);
+    expect(dockerSystemSeconds('2026-12-24T11:15:40.082467579Z\n')).toBe(1798110940);
+    expect(dockerSystemSeconds('2026-12-24T13:15:40+02:00')).toBe(1798110940);
+    expect(dockerSystemSeconds('')).toBeUndefined();
+    expect(dockerSystemSeconds('Cannot connect to the Docker daemon')).toBeUndefined();
+    expect(dockerSystemSeconds(undefined)).toBeUndefined();
+  });
+
+  it('resumes a paused Docker engine before it reads the clock of the daemon (R-C285)', () => {
+    expect(DOCKER_WAKE_ARGS[0]).toBe('start');
+    const harness = readFileSync(new URL('../../../harness/run-harness.mjs', import.meta.url), 'utf8');
+    const wake = harness.indexOf("probeSync('docker', DOCKER_WAKE_ARGS");
+    expect(wake).toBeGreaterThan(-1);
+    expect(harness.indexOf("probeSync('docker', DOCKER_SYSTEM_TIME_ARGS")).toBeGreaterThan(wake);
+  });
+
+  it('asks docker events for the Testcontainers containers created in a time window', () => {
+    expect(testcontainersCreatedArgs(100, 160)).toEqual([
+      'events', '--since', '100', '--until', '160', '--filter', 'type=container', '--filter', 'event=create',
+      '--filter', 'label=org.testcontainers=true', '--format', '{{.Actor.ID}}',
     ]);
   });
 
@@ -85,6 +170,12 @@ describe('harness/csharp-combo.mjs', () => {
     const env = dotnetEnvironment({ HARNESS_NUGET_PACKAGES: '/cache/nuget', NUGET_PACKAGES: '/other' });
     expect(env).toMatchObject({ NUGET_PACKAGES: '/cache/nuget', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' });
     expect(dotnetEnvironment({ NUGET_PACKAGES: '/other' }).NUGET_PACKAGES).toBe('/other');
+    const reporters = dotnetEnvironment({
+      RP_ENABLED: 'true', rp_server_url: 'http://rp', RP__Server__Url: 'http://rp', REPORTPORTAL_ENABLED: 'true',
+      Qase_Mode: 'testops', ALLURE_TOKEN: 't', RPM_HOME: '/rpm', PATH: '/bin',
+    });
+    expect(Object.keys(reporters).filter((k) => /^(rp|reportportal|qase|allure)_/i.test(k))).toEqual([]);
+    expect(reporters).toMatchObject({ RPM_HOME: '/rpm', PATH: '/bin', SNAPSHOOTER_STRICT_MODE: 'true' });
     expect(downloadedBrowsersPath({ HARNESS_PLAYWRIGHT_BROWSERS: '/cache/pw' }, '/out/x.browsers')).toBe('/cache/pw');
     expect(downloadedBrowsersPath({ HARNESS_PLAYWRIGHT_BROWSERS: '' }, '/out/x.browsers')).toBe('/out/x.browsers');
   });
@@ -107,6 +198,14 @@ describe('harness/csharp-combo.mjs', () => {
       return tree[key]!;
     };
     expect(testProjectDirs('p', list)).toEqual(['tests/A.Tests', 'tests/B.Tests']);
+  });
+
+  it('leaves the Docker category out of the full run by name only with Testcontainers and no other gated category', () => {
+    expect(csharpFullFilter({ runner: ['xunit-v3'], db: ['ado-net', 'testcontainers'] }, ['Docker'])).toBe('Category!=Docker');
+    expect(csharpFullFilter({ runner: ['mstest'], db: ['testcontainers'] }, ['Docker'])).toBe('TestCategory!=Docker');
+    expect(csharpFullFilter({ runner: ['nunit'], db: ['testcontainers'] }, ['Docker', 'Cloud'])).toBeUndefined();
+    expect(csharpFullFilter({ runner: ['xunit-v3'], db: ['ado-net'] }, ['Docker'])).toBeUndefined();
+    expect(csharpFullFilter(undefined, [])).toBeUndefined();
   });
 
   it('runs firefox and webkit only, and downloads them only on CI or when asked', () => {

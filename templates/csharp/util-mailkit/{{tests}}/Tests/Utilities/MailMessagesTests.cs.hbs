@@ -1,0 +1,53 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>Writes a message with MimeKit and reads it back from its MIME text.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class MailMessagesTests
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void KeepsAMessageThroughItsMimeText()
+    {
+        var message = MailMessages.Text("qa@example.com", "ada@example.com", "Your code", "The code is 123456.");
+
+        var read = MailMessages.FromMime(MailMessages.ToMime(message));
+
+{{#if has.awesomeAssertions}}
+        read.Subject.Should().Be("Your code");
+        read.To.Mailboxes.Single().Address.Should().Be("ada@example.com");
+        read.TextBody.Should().Contain("123456");
+{{else if cs.xunit}}
+        Assert.Equal("Your code", read.Subject);
+        Assert.Equal("ada@example.com", read.To.Mailboxes.Single().Address);
+        Assert.Contains("123456", read.TextBody, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.AreEqual("Your code", read.Subject);
+        Assert.AreEqual("ada@example.com", read.To.Mailboxes.Single().Address);
+        Assert.Contains("123456", read.TextBody ?? "");
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(read.Subject, Is.EqualTo("Your code"));
+            Assert.That(read.To.Mailboxes.Single().Address, Is.EqualTo("ada@example.com"));
+            Assert.That(read.TextBody, Does.Contain("123456"));
+        }
+{{/if}}
+    }
+}
+{{/if}}

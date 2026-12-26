@@ -1,16 +1,22 @@
 // Pure helpers of `runCsharpCombo` in harness/run-harness.mjs (plan 10a, section 5.3): the `expect` keys of a C# combo,
 // the dotnet environment and commands, the JUnit reports of a run and the rule that fails a run.
+import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { junitCounts, junitExecutedTests } from './python-combo.mjs';
 
 /** `expect` keys a C# combo may use. */
-export const CSHARP_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'container', 'docker'];
-const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
+export const CSHARP_EXPECT_KEYS = [
+  'smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'container', 'docker', 'dockerTests',
+];
+const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'dockerTests'];
 const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'container', 'docker'];
 
-/** Problems with the `expect` block of a C# combo; empty when it is absent or valid. */
-export function csharpExpectProblems(expect) {
+/**
+ * Problems with the `expect` block of a C# combo; empty when it is absent or valid. The `choices` of the combo make
+ * `dockerTests` required with Testcontainers.
+ */
+export function csharpExpectProblems(expect, choices = undefined) {
   if (expect === undefined) return [];
   if (typeof expect !== 'object' || expect === null || Array.isArray(expect)) return ['"expect" must be an object'];
   const problems = Object.keys(expect)
@@ -22,6 +28,11 @@ export function csharpExpectProblems(expect) {
   for (const key of BOOLEAN_KEYS) {
     if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
   }
+  // The Docker run counts exactly with `dockerTests` (10d-int expert), else it needs one test (plan 10h).
+  if ('dockerTests' in expect && expect.docker !== true) problems.push('"expect.dockerTests" needs "expect.docker": true');
+  if (expect.docker === true && !('dockerTests' in expect) && (choices?.db ?? []).includes('testcontainers')) {
+    problems.push('"expect.docker" needs the exact count "expect.dockerTests" with testcontainers');
+  }
   return problems;
 }
 
@@ -30,19 +41,54 @@ export function dotnetExecutable(env) {
   return env.HARNESS_DOTNET || 'dotnet';
 }
 
+const REPORTER_VARIABLE = /^(RP|REPORTPORTAL|QASE|ALLURE)_/i;
+
 /**
  * The environment of every dotnet command: no telemetry, banner or first-run experience, no XML docs unpacked, and the
- * shared packages folder of HARNESS_NUGET_PACKAGES when set (else NUGET_PACKAGES or ~/.nuget/packages as usual).
+ * shared packages folder of HARNESS_NUGET_PACKAGES when set (else NUGET_PACKAGES or ~/.nuget/packages as usual). The
+ * reporter variables of the developer's shell (RP_*, REPORTPORTAL_*, QASE_*, ALLURE_*, in any case, RP__Server__Url
+ * too) are dropped, so no run sends results to a real server; Snapshooter runs in strict mode, as in CI (a missing
+ * snapshot fails instead of being written).
  */
 export function dotnetEnvironment(env) {
   return {
-    ...env,
+    ...Object.fromEntries(Object.entries(env).filter(([key]) => !REPORTER_VARIABLE.test(key))),
+    SNAPSHOOTER_STRICT_MODE: 'true',
     DOTNET_CLI_TELEMETRY_OPTOUT: '1',
     DOTNET_NOLOGO: '1',
     DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1',
     NUGET_XMLDOC_MODE: 'skip',
     ...(env.HARNESS_NUGET_PACKAGES ? { NUGET_PACKAGES: env.HARNESS_NUGET_PACKAGES } : {}),
   };
+}
+
+const REGISTRY_ENVIRONMENTS = [
+  'HKCU\\Environment',
+  'HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment',
+];
+
+/**
+ * Why the tests of a project with ReportPortal must not run on this computer, or undefined: ReportPortal.Shared also
+ * reads the user and machine variables of Windows from the registry, which dotnetEnvironment cannot drop. They override
+ * ReportPortal.json, so any run could send results to the server they name. Only the names are reported, never the values.
+ */
+export function reportPortalRegistryProblem(
+  platform = process.platform,
+  query = (key) => execFileSync('reg', ['query', key], { encoding: 'utf8', windowsHide: true }),
+) {
+  if (platform !== 'win32') return undefined;
+  const names = [];
+  for (const key of REGISTRY_ENVIRONMENTS) {
+    let output;
+    try {
+      output = query(key);
+    } catch {
+      return `the Windows variables of ${key} cannot be read, so the test runs could reach a real ReportPortal server`;
+    }
+    for (const [, name] of output.matchAll(/^\s+(\S+)\s+REG_\w+/gm)) if (/^(RP|REPORTPORTAL)_/i.test(name)) names.push(name);
+  }
+  if (names.length === 0) return undefined;
+  return `the Windows user or machine variables ${names.join(', ')} could send the test runs to a real ReportPortal server: remove them first`;
 }
 
 /** The build arguments: `-warnaserror` always, so every analyzer finding of the generated code fails the combo (R-C28). */
@@ -73,6 +119,32 @@ export function dotnetExitProblem(outcome, run) {
   if (outcome.code === 0) return undefined;
   const code = outcome.code === 4294967295 ? -1 : outcome.code;
   return `exit code ${code} (${run})`;
+}
+
+/**
+ * Why the ReportPortal load check failed, or undefined (plan 10e, R-C304). `log` is the output of a smoke run with
+ * RP_ENABLED=true and no RP_SERVER_URL, which must name the missing Server:Url:
+ * - `nunit` (ReportPortal.NUnit): the run must stop because ReportPortalListener cannot build its client, with exit code
+ *   1 (VSTest reports the failed run) or -1 (an aborted test host, 4294967295 on Windows).
+ * - the other runners (ReportPortal.VSTest.TestLogger, R-C301): VSTest catches the error of the logger, so the run must
+ *   pass, and the logger must have printed it.
+ * Any other outcome (a time-out, a build or test failure, no message) is a problem.
+ */
+export function reportPortalLoadProblem(outcome, log, runner = 'nunit') {
+  if (outcome.error) return `the run with RP_ENABLED=true did not finish: ${outcome.error instanceof Error ? outcome.error.message : outcome.error}`;
+  const noServerUrl = /Property 'Server:Url' not found/.test(log);
+  if (runner !== 'nunit') {
+    if (outcome.code !== 0) return `the run with RP_ENABLED=true and no RP_SERVER_URL failed with exit code ${outcome.code}: the logger must not fail the tests`;
+    if (!noServerUrl || !/ReportPortalLogger/.test(log)) return 'ReportPortal.VSTest.TestLogger did not load: the smoke run with RP_ENABLED=true and no RP_SERVER_URL printed no Server:Url error';
+    return undefined;
+  }
+  if (outcome.code === 0) return 'ReportPortal.NUnit did not load: the smoke run with RP_ENABLED=true and no RP_SERVER_URL passed';
+  const code = outcome.code === 4294967295 ? -1 : outcome.code;
+  const missingUrl = noServerUrl && /ReportPortalListener/.test(log);
+  if (![1, -1].includes(code) || !missingUrl) {
+    return `the run with RP_ENABLED=true and no RP_SERVER_URL failed with exit code ${code} but not because ReportPortalListener found no Server:Url`;
+  }
+  return undefined;
 }
 
 /** The JUnit XML files (`*.junit.xml`) of a results directory, sorted. */
@@ -149,6 +221,55 @@ export function csharpCategoryFilter(choices, category) {
 export function csharpGatedCategories(props) {
   const filter = /<VSTestTestCaseFilter>([^<]*)<\/VSTestTestCaseFilter>/.exec(props)?.[1] ?? '';
   return [...filter.replaceAll('&amp;', '&').matchAll(/!=(\w+)/g)].map((m) => m[1]);
+}
+
+/**
+ * The `dotnet test --filter` of the full run (R-C256, R-C277), the one of the generated CI: with Testcontainers the Docker
+ * category is left out by name when it is the only gated one (`gated`: csharpGatedCategories). Undefined otherwise: the
+ * filter of Directory.Build.props holds.
+ */
+export function csharpFullFilter(choices, gated) {
+  if (!(choices?.db ?? []).includes('testcontainers') || gated.length !== 1) return undefined;
+  return csharpCategoryFilter(choices, gated[0]).replace('=', '!=');
+}
+
+/**
+ * Why the unfiltered run of a Testcontainers combo (what a plain `dotnet test` does) counted wrong, or undefined: it must
+ * execute what the full run executed, so Directory.Build.props and the filter of the CI leave the same tests out.
+ */
+export function csharpUnfilteredRunProblem({ executed, full }) {
+  return executed === full ? undefined : `the unfiltered run executed ${executed} tests, expected ${full} (the full run's)`;
+}
+
+/** The `docker info` arguments that print the Docker daemon's clock (RFC 3339 with nanoseconds). */
+export const DOCKER_SYSTEM_TIME_ARGS = ['info', '--format', '{{.SystemTime}}'];
+
+/**
+ * Starts a container that does not exist (R-C285), before the harness reads the daemon's clock or its events: Docker
+ * Desktop pauses an idle engine, and then answers `docker info` with the time of the pause and leaves `docker events`
+ * without an answer. A request to start a container resumes the engine; the expected answer is "No such container".
+ */
+export const DOCKER_WAKE_ARGS = ['start', 'aqa-framework-builder-harness-no-such-container'];
+
+/** Unix seconds of the `docker info` SystemTime `text`, or undefined when it is not one. */
+export function dockerSystemSeconds(text) {
+  const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(Z|[+-]\d\d:\d\d)$/.exec(String(text ?? '').trim());
+  if (!match) return undefined;
+  const millis = Date.parse(`${match[1]}${match[2]}`);
+  return Number.isNaN(millis) ? undefined : Math.floor(millis / 1000);
+}
+
+/**
+ * The `docker events` arguments that list the IDs of the Testcontainers containers (label org.testcontainers=true)
+ * created between `since` and `until` (Unix seconds of the daemon's clock, R-C270: the command waits until the daemon's
+ * clock passes `until`). Docker 29 has the ID of an event under `Actor` only.
+ */
+export function testcontainersCreatedArgs(since, until) {
+  return [
+    'events', '--since', String(since), '--until', String(until),
+    '--filter', 'type=container', '--filter', 'event=create', '--filter', 'label=org.testcontainers=true',
+    '--format', '{{.Actor.ID}}',
+  ];
 }
 
 /** The web tests drive the browser through Selenium WebDriver (plan 10b). */

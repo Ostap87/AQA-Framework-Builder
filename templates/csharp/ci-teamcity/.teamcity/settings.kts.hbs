@@ -14,7 +14,7 @@
 {{/if}}
 // - Tests: every commit (VCS trigger): {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite by default; "Run..."
 //   chooses the suite and the environment
-// - Nightly full run: every night at 02:00 (server time), the full suite (dotnet test)
+// - Nightly full run: every night at 02:00 (server time), the full suite (dotnet test{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}})
 {{#if has.gitleaks}}
 // - Secret scan: every commit, gitleaks over the whole git history (agent-side checkout; the agent needs curl, tar, sha256sum)
 {{/if}}
@@ -51,8 +51,8 @@ object DotNet {
 {{/if}}
     """
 
-    // Runs the suite in env.SUITE (smoke or full). A test that hangs for 5 minutes fails with its name (and a dump in
-    // TestResults/) instead of blocking the build. Kotlin reads a dollar sign before a name itself; ${'$'} passes a
+    // Runs the suite in env.SUITE (smoke or full). A test that hangs for 5 minutes fails with its name (and no dump,
+    // which could hold secrets) instead of blocking the build. Kotlin reads a dollar sign before a name itself; ${'$'} passes a
     // literal one to the shell.
     const val RUN = """
 {{#each cs.ci.kotlinRun}}
@@ -81,7 +81,7 @@ object Tests : BuildType({
     artifactRules = DotNet.REPORTS.trimIndent()
 
     params {
-        select("env.SUITE", "smoke", label = "Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test)", options = listOf("smoke", "full"))
+        select("env.SUITE", "smoke", label = "Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}})", options = listOf("smoke", "full"))
         select(
             "env.ENV", "{{defaultEnv}}", label = "Environment (ENV)",
             options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
@@ -130,7 +130,7 @@ object Tests : BuildType({
 
 object NightlyFull : BuildType({
     name = "Nightly full run"
-    description = "The full suite (dotnet test) against {{defaultEnv}}, every night"
+    description = "The full suite (dotnet test{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}}) against {{defaultEnv}}, every night"
     artifactRules = DotNet.REPORTS.trimIndent()
 
     params {

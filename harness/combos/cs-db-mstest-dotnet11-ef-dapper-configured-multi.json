@@ -1,0 +1,62 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Mstest Dotnet11 Ef Dapper Configured Multi",
+    "artifactId": "cs-db-mstest-dotnet11-ef-dapper-configured-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbmstestdotnet11efdapperconfiguredmulti",
+    "version": "0.1.0",
+    "description": "MSTest on .NET 11, multi: EF Core 10.0.16 and Dapper on SQLite and a configured SQL Server with DbUp, MongoDB and Redis (no containers), next to Playwright web tests",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-11"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "dapper",
+      "ef-core",
+      "sqlite",
+      "mssql",
+      "mongodb",
+      "redis",
+      "dbup"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 10,
+    "smokeTestsMax": 10,
+    "fullTestsMin": 21,
+    "fullTestsMax": 21,
+    "fullRunExceedsSmoke": true
+  }
+}

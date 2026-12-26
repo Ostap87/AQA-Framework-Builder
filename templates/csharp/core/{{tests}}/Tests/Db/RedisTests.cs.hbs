@@ -1,0 +1,149 @@
+{{#if (and has.redis project.includeExamples)}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+{{#unless has.testcontainersRedis}}
+using {{cs.name}}.Config;
+{{/unless}}
+using {{cs.name}}.Db;
+{{#if has.testcontainersRedis}}
+using {{cs.name}}.Infra;
+{{/if}}
+using StackExchange.Redis;
+
+namespace {{cs.name}}.Tests.Db;
+
+/// <summary>
+/// Values in Redis: the JSON form in every run, the store against {{#if has.testcontainersRedis}}Redis in a Docker container only in the Docker
+/// run ({{{cs.db.dockerRun}}}){{else}}the server of the RedisConnectionString setting, when it is set{{/if}}.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class RedisTests
+{
+{{#if (and has.testcontainersRedis cs.attrs.contextProperty)}}
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void MasksThePassword()
+    {
+        var masked = KeyValueStore.Mask("cache.example.com:6379,user=tests,password=hidden-value,ssl=true");
+        var plain = KeyValueStore.Mask("cache.example.com:6379,ssl=true");
+
+{{#if has.awesomeAssertions}}
+        masked.Should().NotContain("hidden-value").And.Contain("***").And.Contain("password=***,ssl=true");
+        plain.Should().Be("cache.example.com:6379,ssl=true");
+{{else if cs.xunit}}
+        Assert.DoesNotContain("hidden-value", masked, StringComparison.Ordinal);
+        Assert.Contains("password=***,ssl=true", masked, StringComparison.Ordinal);
+        Assert.Equal("cache.example.com:6379,ssl=true", plain);
+{{else if cs.mstest}}
+        Assert.DoesNotContain("hidden-value", masked);
+        Assert.Contains("password=***,ssl=true", masked);
+        Assert.AreEqual("cache.example.com:6379,ssl=true", plain);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(masked, Does.Not.Contain("hidden-value"));
+            Assert.That(masked, Does.Contain("***"));
+            Assert.That(masked, Does.Contain("password=***,ssl=true"));
+            Assert.That(plain, Is.EqualTo("cache.example.com:6379,ssl=true"));
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void KeepsValuesAsJson()
+    {
+        var json = KeyValueStore.ToJson(new Session("alice", 3));
+
+{{#if has.awesomeAssertions}}
+        KeyValueStore.FromJson<Session>(json).Should().Be(new Session("alice", 3));
+{{else if cs.xunit}}
+        Assert.Equal(new Session("alice", 3), KeyValueStore.FromJson<Session>(json));
+{{else if cs.mstest}}
+        Assert.AreEqual(new Session("alice", 3), KeyValueStore.FromJson<Session>(json));
+{{else}}
+        Assert.That(KeyValueStore.FromJson<Session>(json), Is.EqualTo(new Session("alice", 3)));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+{{#if has.testcontainersRedis}}
+    {{{cs.attrs.docker}}}
+{{/if}}
+    public async Task StoresValuesThatExpire()
+    {
+{{#if has.testcontainersRedis}}
+        await using var connection = await ConnectionMultiplexer.ConnectAsync(await DockerRuntime.StartAsync(
+            () => DbContainers.ConnectionStringAsync("redis"{{{cs.ctArg}}}), reason => {{cs.attrs.skip}}(reason)));
+{{else}}
+        var connectionString = TestSettings.Current.RedisConnectionString;
+        if (connectionString.Length == 0)
+        {
+{{#if cs.xunit}}
+            Assert.Skip("Set RedisConnectionString (TEST_REDISCONNECTIONSTRING) to run this test.");
+{{else if cs.mstest}}
+            Assert.Inconclusive("Set RedisConnectionString (TEST_REDISCONNECTIONSTRING) to run this test.");
+{{else}}
+            Assert.Ignore("Set RedisConnectionString (TEST_REDISCONNECTIONSTRING) to run this test.");
+{{/if}}
+        }
+        await using var connection = await ConnectionMultiplexer.ConnectAsync(connectionString);
+{{/if}}
+        var store = new KeyValueStore(connection.GetDatabase());
+        var key = $"session:{Guid.NewGuid():N}";
+        try
+        {
+            await store.SetAsync(key, new Session("alice", 3), TimeSpan.FromMinutes(5));
+
+            var stored = await store.GetAsync<Session>(key);
+            var timeToLive = await store.TimeToLiveAsync(key);
+
+{{#if has.awesomeAssertions}}
+            stored.Should().Be(new Session("alice", 3));
+            timeToLive.Should().BeGreaterThan(TimeSpan.Zero).And.BeLessThanOrEqualTo(TimeSpan.FromMinutes(5));
+{{else if cs.xunit}}
+            Assert.Equal(new Session("alice", 3), stored);
+            Assert.NotNull(timeToLive);
+            Assert.InRange(timeToLive.Value, TimeSpan.FromTicks(1), TimeSpan.FromMinutes(5));
+{{else if cs.mstest}}
+            Assert.AreEqual(new Session("alice", 3), stored);
+            Assert.IsNotNull(timeToLive);
+            Assert.IsInRange(TimeSpan.FromTicks(1), TimeSpan.FromMinutes(5), timeToLive.Value);
+{{else}}
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(stored, Is.EqualTo(new Session("alice", 3)));
+                Assert.That(timeToLive, Is.GreaterThan(TimeSpan.Zero).And.LessThanOrEqualTo(TimeSpan.FromMinutes(5)));
+            }
+{{/if}}
+        }
+        finally
+        {
+            await store.DeleteAsync(key);
+        }
+    }
+
+    private sealed record Session(string Username, int Visits);
+}
+{{/if}}

@@ -1,0 +1,43 @@
+using UglyToad.PdfPig;
+using UglyToad.PdfPig.Content;
+using UglyToad.PdfPig.Core;
+using UglyToad.PdfPig.Fonts.Standard14Fonts;
+using UglyToad.PdfPig.Writer;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// Reads PDF files with PdfPig (pure .NET, no native code): the text of each page, its words joined by single spaces,
+/// so an assertion does not depend on how the PDF positions the letters. <see cref="SinglePage"/> builds a small PDF
+/// for tests of code that reads PDF files.
+/// </summary>
+public static class PdfDocuments
+{
+    private const double Margin = 72;
+    private const double LineHeight = 18;
+    private const double FontSize = 12;
+
+    /// <summary>The text of each page of the PDF file.</summary>
+    public static IReadOnlyList<string> PageTexts(string path) => PageTexts(File.ReadAllBytes(path));
+
+    /// <summary>The text of each page of the PDF document.</summary>
+    public static IReadOnlyList<string> PageTexts(byte[] pdf)
+    {
+        using var document = PdfDocument.Open(pdf);
+        return [.. document.GetPages().Select(page => string.Join(' ', page.GetWords().Select(word => word.Text)))];
+    }
+
+    /// <summary>A one-page A4 PDF with the lines in Helvetica, one under the other.</summary>
+    public static byte[] SinglePage(params IReadOnlyList<string> lines)
+    {
+        using var builder = new PdfDocumentBuilder();
+        var font = builder.AddStandard14Font(Standard14Font.Helvetica);
+        var page = builder.AddPage(PageSize.A4);
+        var top = page.PageSize.Height - Margin;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            page.AddText(lines[i], FontSize, new PdfPoint(Margin, top - (i * LineHeight)), font);
+        }
+        return builder.Build();
+    }
+}

@@ -24,6 +24,10 @@
 //   agents runs {{#if has.lighthouse}}Lighthouse{{#if has.artillery}} and {{/if}}{{/if}}{{#if has.artillery}}Artillery's browser scenario{{/if}}: run `sudo {{@root.pm.exec}} playwright install chrome` once{{/if}}{{#if has.playwrightVisual}}; the screenshot baselines of
 //   test:visual must come from the agents (see the README){{/if}}
 {{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+// - Docker: every night at 04:00 (server time) and on "Run...":
+//   {{#if (or has.docker has.podman)}}docker compose config and docker build{{#if dockerTagged}}, {{/if}}{{/if}}{{#if dockerTagged}}the @docker tests if env.RUN_DOCKER_TESTS is true{{/if}}; the agents need Docker{{#if (or has.docker has.podman)}} with the compose plugin{{/if}}
+{{/if}}
 import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
 import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
@@ -38,6 +42,9 @@ project {
     buildType(NightlyFull)
 {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}
     buildType(Nonfunctional)
+{{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+    buildType(Docker)
 {{/if}}
 {{#if has.sonar}}
     buildType(Sonar)
@@ -90,6 +97,21 @@ object Tests : BuildType({
 
     params {
         select("env.SUITE", "smoke", label = "Test suite: smoke ({{@root.pm.run}} test:smoke) or full ({{@root.pm.test}})", options = listOf("smoke", "full"))
+{{#if has.qase}}
+        // Every commit starts this build, pull requests included: it sends nothing to Qase unless "Run..." says testops. The
+        // value hides the env.QASE_MODE of the project, which the nightly build uses.
+        select("env.QASE_MODE", "off", label = "Qase mode", options = listOf("off", "testops"))
+{{/if}}
+{{#if has.reportportal}}
+        // Every commit starts this build, pull requests included: it sends nothing to ReportPortal unless "Run..." says true.
+        // The value hides the env.RP_ENABLE of the project, which the nightly build uses.
+        select("env.RP_ENABLE", "false", label = "Send the results to ReportPortal", options = listOf("false", "true"))
+{{/if}}
+{{#if has.azureTestPlans}}
+        // Every commit starts this build, pull requests included: it sends nothing to Azure Test Plans unless "Run..." names a
+        // plan. The value hides the env.AZURE_TEST_PLAN_ID of the project, which the nightly build uses.
+        text("env.AZURE_TEST_PLAN_ID", "none", label = "Azure Test Plans: id of the plan", description = "none: nothing is sent", allowEmpty = false)
+{{/if}}
         select(
             "env.ENV", "{{defaultEnv}}", label = "Environment (ENV)",
             options = listOf({{#each project.environments}}{{#unless @first}}, {{/unless}}"{{this}}"{{/each}}),
@@ -318,6 +340,83 @@ object Nonfunctional : BuildType({
             triggerBuild = always()
             withPendingChangesOnly = false
         }
+    }
+})
+{{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+
+object Docker : BuildType({
+    name = "Docker"
+    description = "{{#if (or has.docker has.podman)}}Checks compose.yaml and builds the image of the Dockerfile (never pushed){{#if dockerTagged}}; {{/if}}{{/if}}{{#if dockerTagged}}the docker tests if env.RUN_DOCKER_TESTS is true{{/if}}"
+{{#if dockerTagged}}
+    artifactRules = "+:test-results/** => docker-test-results.zip"
+
+    params {
+        text("env.RUN_DOCKER_TESTS", "", label = "Run the docker tests", description = "true, 1 or yes: the tests that start their own containers run too", allowEmpty = true)
+        param("env.ENV", "{{defaultEnv}}")
+    }
+{{/if}}
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+{{#if (or has.docker has.podman)}}
+        script {
+            name = "Validate compose.yaml and build the image of the Dockerfile"
+            scriptContent = """
+                set -e
+                docker compose config -q
+                docker build -t {{project.artifactId}}-tests:ci .
+            """.trimIndent()
+        }
+{{/if}}
+{{#if dockerTagged}}
+        script {
+            name = "Run the docker tests"
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+            // Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever variables the CI system sets.
+{{/if}}
+            // Kotlin reads a dollar sign before a name itself; ${'$'} passes a literal one to the shell.
+            scriptContent = """
+                case "$(echo "${'$'}RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+                  true | 1 | yes) ;;
+                  *) echo "The docker tests are skipped: set env.RUN_DOCKER_TESTS to true to run them."; exit 0 ;;
+                esac
+                set -e
+            """.trimIndent() + "\n" + Npm.INSTALL.trimIndent() + "\n" + """
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+                export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}
+{{/if}}
+                {{@root.pm.run}} test:docker
+            """.trimIndent()
+        }
+{{/if}}
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = daily {
+                hour = 4
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+{{#if dockerTagged}}
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.JUNIT
+            rules = "+:test-results/junit.xml"
+        }
+    }
+{{/if}}
+
+    failureConditions {
+        executionTimeoutMin = 30
     }
 })
 {{/if}}

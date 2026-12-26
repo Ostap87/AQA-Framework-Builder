@@ -1,0 +1,37 @@
+id: fluentmigrator-postgresql
+step: db
+name: FluentMigrator PostgreSQL runner
+summary:
+  en: >-
+    The FluentMigrator runner for PostgreSQL (FluentMigrator.Runner.Postgres 8.0.1), added automatically when
+    FluentMigrator and that driver are both selected.
+  uk: >-
+    Раннер FluentMigrator для PostgreSQL (FluentMigrator.Runner.Postgres 8.0.1) — додається автоматично, коли обрано
+    FluentMigrator і відповідний драйвер.
+details:
+  en: >-
+    Added automatically, not selectable. It writes the SQL of PostgreSQL; Db/DatabaseMigrator.cs registers it for that
+    provider name. Apache-2.0.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Він пише SQL для PostgreSQL; Db/DatabaseMigrator.cs реєструє його
+    для назви цього провайдера. Apache-2.0.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: dependency
+module: root
+versions:
+  - label: current
+    version: 8.0.1
+    artifacts: []
+    nuget:
+      - id: FluentMigrator.Runner.Postgres
+        version: 8.0.1
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/FluentMigrator.Runner.Postgres/8.0.1
+docsUrl: https://fluentmigrator.github.io/
+githubRepo: fluentmigrator/fluentmigrator

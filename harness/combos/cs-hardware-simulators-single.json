@@ -1,0 +1,70 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Hardware Simulators Single",
+    "artifactId": "cs-hardware-simulators-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cshardwaresimulatorssingle",
+    "version": "0.1.0",
+    "description": "The device protocols with their simulators in the process (Modbus TCP, MQTT, SCPI over TCP, a serial line, SNMP) and NUnit assertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "hardware": [
+      "modbus",
+      "mqtt",
+      "scpi-socket",
+      "serial",
+      "snmp"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "utilities": [],
+    "reports": [],
+    "nonfunctional": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "stylecop",
+      "roslynator"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
+    "fullRunExceedsSmoke": true
+  }
+}

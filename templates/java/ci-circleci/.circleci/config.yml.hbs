@@ -1,8 +1,11 @@
 {{#cmd}}
 # CircleCI configuration for {{commentText project.name}}; the jobs run the Maven Wrapper in the cimg/openjdk image.
 # - every push: the smoke suite{{#if has.qualityChecks}}, the code checks{{/if}}{{#if has.sonar}}{{#if has.gitleaks}},{{else}} and{{/if}} Sonar{{/if}}{{#if has.gitleaks}} and the secret scan{{/if}} as parallel jobs
-# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
+# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite{{#if (or has.qase has.reportportal)}}, env and {{listOf has.qase "qase" has.reportportal "reportportal"}} (on: send the results){{else}} and env{{/if}}
 # - nightly regression: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
+{{#if (or has.containers has.dockerTagged)}}
+# - the nightly pipeline also runs {{#if has.containers}}docker compose config and docker build (the docker job){{/if}}{{#if (and has.containers has.dockerTagged)}}, {{/if}}{{#if has.dockerTagged}}the tests tagged docker when RUN_DOCKER_TESTS is true (the docker-tests job){{/if}}
+{{/if}}
 version: 2.1
 
 parameters:
@@ -17,6 +20,22 @@ parameters:
   nightly:
     type: boolean
     default: false
+{{#if has.qase}}
+  # A push, with or without a pull request, sends nothing to Qase. "on" lets this run follow the QASE_* variables of the
+  # project, like the nightly run.
+  qase:
+    type: enum
+    enum: ["off", "on"]
+    default: "off"
+{{/if}}
+{{#if has.reportportal}}
+  # A push, with or without a pull request, sends nothing to ReportPortal. "on" lets this run follow the RP_* variables of the
+  # project, like the nightly run.
+  reportportal:
+    type: enum
+    enum: ["off", "on"]
+    default: "off"
+{{/if}}
 
 executors:
   jdk:
@@ -44,6 +63,14 @@ jobs:
         type: string
       env:
         type: string
+{{#if has.qase}}
+      qase:
+        type: string
+{{/if}}
+{{#if has.reportportal}}
+      reportportal:
+        type: string
+{{/if}}
 {{#if has.browserMatrix}}
       browser:
         type: string
@@ -67,7 +94,18 @@ jobs:
 {{/if}}
       - run:
           name: Run the tests
+{{#if (or has.qase has.reportportal)}}
+          command: |
+{{#if has.qase}}
+            if [ "<< parameters.qase >>" != "on" ]; then export QASE_MODE=off; fi
+{{/if}}
+{{#if has.reportportal}}
+            if [ "<< parameters.reportportal >>" != "on" ]; then export RP_ENABLE=false; fi
+{{/if}}
+            ./mvnw -B test -P"<< parameters.suite >>" -Denv="<< parameters.env >>"
+{{else}}
           command: ./mvnw -B test -P"<< parameters.suite >>" -Denv="<< parameters.env >>"
+{{/if}}
       - save_cache:
           key: {{#if has.gradle}}gradle-v1-\{{ checksum "gradle/libs.versions.toml" }}-\{{ checksum "gradle/wrapper/gradle-wrapper.properties" }}{{else}}maven-v1-\{{ checksum "pom.xml" }}{{/if}}
           paths:
@@ -157,8 +195,8 @@ jobs:
   # Dependency-Check runs only when NVD_API_KEY is set (a free key from https://nvd.nist.gov/developers/request-an-api-key);
   # without it the first NVD download takes hours.
 {{/if}}
-{{#if (or has.zap has.toxiproxy)}}
-  # The ZAP and Toxiproxy tests need a local Docker daemon, which the Docker executor does not have: they are skipped.
+{{#if has.zap}}
+  # The ZAP tests need a local Docker daemon, which the Docker executor does not have: they are skipped.
 {{/if}}
   nonfunctional:
     executor: jdk
@@ -190,6 +228,73 @@ jobs:
           path: ~/nonfunctional-reports
           destination: nonfunctional-reports
 {{/if}}
+{{#if has.containers}}
+
+  # docker compose config validates docker-compose.yml. docker build builds the image of the Dockerfile under
+  # a local tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. The machine executor is a virtual machine with Docker.
+  docker:
+    machine:
+      image: ubuntu-2404:current
+    steps:
+      - checkout
+      - run:
+          name: Validate docker-compose.yml
+          command: docker compose config -q
+      - run:
+          name: Build the image of the Dockerfile
+          command: docker build -t {{project.artifactId}}-tests:ci .
+{{/if}}
+{{#if has.dockerTagged}}
+
+  # The tests tagged docker start their own containers (Testcontainers), so they run only when the environment variable
+  # RUN_DOCKER_TESTS is true (or 1, yes; Project Settings > Environment Variables). The Docker executor has no engine for
+  # them: on the virtual machine they run in the image of the other jobs, with the Docker socket and the host network.
+  docker-tests:
+    machine:
+      image: ubuntu-2404:current
+    steps:
+      - checkout
+      - run:
+          name: Decide whether the docker tests run
+          command: |
+            case "$(printf '%s' "$RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+              true | 1 | yes) echo 'RUN_DOCKER_TESTS is true: the docker tests run.' ;;
+              *) echo 'The docker tests are skipped: set the environment variable RUN_DOCKER_TESTS to true to run them.'
+                 circleci-agent step halt ;;
+            esac
+      - run:
+          name: Start the JDK container
+          command: |
+            docker run -d --name tests --network host --user root --entrypoint sleep \
+              -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD" -w "$PWD" \
+              -e CI=true -e TESTCONTAINERS_HOST_OVERRIDE=localhost \
+              cimg/openjdk:{{javaVersion}}.0{{#if has.webUi}}-browsers{{/if}} infinity
+      - run:
+          name: Make the Maven Wrapper executable
+          command: docker exec tests sh -c 'chmod +x mvnw'
+{{#if has.playwright}}
+      - run:
+          name: Install the OS libraries for the Playwright browser
+          command: docker exec tests sh -c 'npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}'
+{{/if}}
+      - run:
+          name: Run the docker tests
+          command: docker exec tests sh -c './mvnw -B test -Pdocker -Denv={{defaultEnv}}'
+      - run:
+          name: Collect the test results and reports
+          when: always
+          command: |
+            mkdir -p ~/test-results/junit ~/test-logs
+            find . -path '*/target/surefire-reports/TEST-*.xml' -exec cp {} ~/test-results/junit/ \;
+            for dir in $(find . -type d -path '*/target/*' \( -name logs -o -name surefire-reports \) -prune); do
+              mkdir -p ~/test-logs/"$dir" && cp -r "$dir"/. ~/test-logs/"$dir"/
+            done
+      - store_test_results:
+          path: ~/test-results
+      - store_artifacts:
+          path: ~/test-logs
+          destination: test-logs
+{{/if}}
 
 workflows:
   tests:
@@ -199,6 +304,12 @@ workflows:
       - tests:
           suite: << pipeline.parameters.suite >>
           env: << pipeline.parameters.env >>
+{{#if has.qase}}
+          qase: << pipeline.parameters.qase >>
+{{/if}}
+{{#if has.reportportal}}
+          reportportal: << pipeline.parameters.reportportal >>
+{{/if}}
 {{#if has.browserMatrix}}
           matrix:
             parameters:
@@ -219,6 +330,12 @@ workflows:
       - tests:
           suite: regression
           env: {{defaultEnv}}
+{{#if has.qase}}
+          qase: "on"
+{{/if}}
+{{#if has.reportportal}}
+          reportportal: "on"
+{{/if}}
 {{#if has.browserMatrix}}
           matrix:
             parameters:
@@ -226,5 +343,11 @@ workflows:
 {{/if}}
 {{#if nonfunctionalRuns.length}}
       - nonfunctional
+{{/if}}
+{{#if has.containers}}
+      - docker
+{{/if}}
+{{#if has.dockerTagged}}
+      - docker-tests
 {{/if}}
 {{/cmd}}

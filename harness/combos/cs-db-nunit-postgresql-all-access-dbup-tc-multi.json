@@ -1,0 +1,78 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Nunit Postgresql All Access Dbup Tc Multi",
+    "artifactId": "cs-db-nunit-postgresql-all-access-dbup-tc-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbnunitpostgresqlallaccessdbuptcmulti",
+    "version": "0.1.0",
+    "description": "NUnit, multi: ADO.NET, Dapper and EF Core on SQLite and PostgreSQL with DbUp, MongoDB and Redis in containers, next to RestSharp API tests and OPC UA, checked by the analyzers and the NuGet audit",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "ado-net",
+      "dapper",
+      "ef-core",
+      "sqlite",
+      "postgresql",
+      "mongodb",
+      "redis",
+      "dbup",
+      "testcontainers"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [
+      "retries",
+      "dotnet-format",
+      "stylecop",
+      "roslynator",
+      "net-analyzers"
+    ],
+    "infrastructure": [],
+    "learning": [],
+    "hardware": [
+      "opcua"
+    ],
+    "nonfunctional": [
+      "nuget-audit"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 9,
+    "smokeTestsMax": 9,
+    "fullTestsMin": 31,
+    "fullTestsMax": 31,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "dockerTests": 13
+  }
+}

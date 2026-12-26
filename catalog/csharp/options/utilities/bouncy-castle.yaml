@@ -1,0 +1,46 @@
+id: bouncy-castle
+step: utilities
+group: security
+name: Bouncy Castle
+summary:
+  en: >-
+    Bouncy Castle adds the cryptography .NET does not have on every platform (Ed25519 signatures, SHA-3, OpenPGP), so a
+    test can sign a request or check the signature of a response.
+  uk: >-
+    Bouncy Castle додає криптографію, якої .NET не має на кожній платформі (підписи Ed25519, SHA-3, OpenPGP), тож тест
+    може підписати запит чи перевірити підпис відповіді.
+details:
+  en: >-
+    Why chosen: the reference cryptography library of Java and .NET, under MIT, with the same algorithms on Windows,
+    Linux and macOS; it is the Bouncy Castle of the Java catalog. What is generated: Utilities/Crypto.cs (the SHA3-256
+    hash of a text, an Ed25519 key pair, a signature and its check) and, with the examples, a test of the hash and of
+    the signature. Keys are made at run time; no key is in the code. MIT. When not: SHA-256, HMAC, AES and RSA are
+    enough; System.Security.Cryptography has them without a package.
+  uk: >-
+    Чому обирають: еталонна бібліотека криптографії Java і .NET під MIT з однаковими алгоритмами на Windows, Linux і
+    macOS; це аналог Bouncy Castle з каталогу Java. Що генерується: Utilities/Crypto.cs (хеш SHA3-256 тексту, пара ключів
+    Ed25519, підпис і його перевірка) і, з прикладами, тест хешу й підпису. Ключі створюються під час запуску; у коді
+    ключів немає. MIT. Коли не підходить: достатньо SHA-256, HMAC, AES і RSA; System.Security.Cryptography має їх без
+    пакета.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.7.0
+    artifacts: []
+    nuget:
+      - id: BouncyCastle.Cryptography
+        version: 2.7.0
+templates: [util-bouncy-castle]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/BouncyCastle.Cryptography/2.7.0
+  - https://www.bouncycastle.org/documentation/documentation-c/
+docsUrl: https://www.bouncycastle.org/documentation/documentation-c/
+githubRepo: bcgit/bc-csharp

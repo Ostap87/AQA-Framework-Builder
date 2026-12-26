@@ -1,0 +1,51 @@
+id: sqlite
+step: db
+name: SQLite (Microsoft.Data.Sqlite)
+summary:
+  en: >-
+    Microsoft.Data.Sqlite 10.0.16, SQLite without a server: the repository tests run on an in-memory database in every
+    test run, without Docker. Added automatically when no server database is chosen.
+  uk: >-
+    Microsoft.Data.Sqlite 10.0.16 — SQLite без сервера: тести репозиторію виконуються на БД у пам'яті в кожному запуску,
+    без Docker. Додається автоматично, коли не обрано серверної БД.
+details:
+  en: >-
+    Why chosen: a lightweight ADO.NET driver from Microsoft; the native SQLite library comes with it (SQLitePCLRaw,
+    bundle_e_sqlite3). Each repository fixture gets its own named in-memory database (Mode=Memory;Cache=Shared), kept
+    alive by one open connection, so the fixtures run in parallel. SQLite accepts the portable SQL of the examples, but
+    types and constraints are looser than on a server database. MIT. When not: the tests must catch the SQL dialect of
+    your production database; choose it (and Testcontainers) as well.
+  uk: >-
+    Чому обирають: легкий ADO.NET-драйвер від Microsoft; нативна бібліотека SQLite постачається з ним (SQLitePCLRaw,
+    bundle_e_sqlite3). Кожна фікстура репозиторію отримує власну іменовану БД у пам'яті (Mode=Memory;Cache=Shared), яку
+    тримає живою одне відкрите з'єднання, тож фікстури виконуються паралельно. SQLite приймає переносимий SQL прикладів,
+    але типи й обмеження в ньому м'якші, ніж у серверній БД. MIT. Коли не підходить: тести мають ловити діалект SQL
+    вашої продакшн-БД; оберіть і її (та Testcontainers).
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [ado-net, dapper, ef-core]
+    reason:
+      en: A database driver needs a data access library (ADO.NET, Dapper or Entity Framework Core).
+      uk: Драйверу БД потрібна бібліотека доступу до БД (ADO.NET, Dapper чи Entity Framework Core).
+    fixStep: db
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 10.0.16
+    artifacts: []
+    nuget:
+      - id: Microsoft.Data.Sqlite
+        version: 10.0.16
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Microsoft.Data.Sqlite/10.0.16
+  - https://github.com/dotnet/efcore/blob/main/LICENSE.txt
+docsUrl: https://learn.microsoft.com/dotnet/standard/data/sqlite/
+githubRepo: dotnet/efcore

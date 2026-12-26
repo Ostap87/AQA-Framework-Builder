@@ -1,0 +1,66 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Tms Xray Single",
+    "artifactId": "cs-tms-xray-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cstmsxraysingle",
+    "version": "0.1.0",
+    "description": "Xray (JUnit properties test_key and requirements) with Allure.NUnit and GitHub Actions, no browser or API client",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [],
+    "reports": [
+      "allure"
+    ],
+    "tms": [
+      "xray"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 2,
+    "smokeTestsMax": 2,
+    "fullTestsMin": 4,
+    "fullTestsMax": 4,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -1,0 +1,29 @@
+{{#if project.includeExamples}}
+using Mapster;
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// The Mapster rules of the framework, compiled once: a property with the same name is copied, the others need a rule
+/// here (Login comes from Username) and a property of the source without a target (Password) is left out.
+/// </summary>
+public static class Mapping
+{
+    private static readonly Lazy<TypeAdapterConfig> Rules = new(Create);
+
+    /// <summary>The compiled rules; Adapt with them, for example <c>user.Adapt&lt;UserView&gt;(Mapping.Config)</c>.</summary>
+    public static TypeAdapterConfig Config => Rules.Value;
+
+    /// <summary>The view of a user.</summary>
+    public static UserView ToView(User user) => user.Adapt<UserView>(Config);
+
+    private static TypeAdapterConfig Create()
+    {
+        var config = new TypeAdapterConfig();
+        config.NewConfig<User, UserView>().Map(view => view.Login, user => user.Username);
+        config.Compile();
+        return config;
+    }
+}
+{{/if}}

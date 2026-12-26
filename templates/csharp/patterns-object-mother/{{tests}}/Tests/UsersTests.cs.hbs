@@ -1,0 +1,63 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Tests;
+
+/// <summary>Checks the personas of the Object Mother: unique, valid users with the property each persona promises.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class UsersTests
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void GivesEachPersonaItsProperty()
+    {
+        var first = Users.Standard();
+        var second = Users.Standard();
+        var admin = Users.Admin();
+        var withEmail = Users.WithEmail("ada@example.com");
+        var withoutPassword = Users.WithoutPassword();
+
+{{#if has.awesomeAssertions}}
+        first.Username.Should().NotBe(second.Username);
+        admin.Username.Should().StartWith("admin-");
+        withEmail.Email.Should().Be("ada@example.com");
+        withoutPassword.Password.Should().BeEmpty();
+        withoutPassword.Username.Should().NotBeEmpty();
+{{else if cs.xunit}}
+        Assert.NotEqual(second.Username, first.Username);
+        Assert.StartsWith("admin-", admin.Username, StringComparison.Ordinal);
+        Assert.Equal("ada@example.com", withEmail.Email);
+        Assert.Empty(withoutPassword.Password);
+        Assert.NotEmpty(withoutPassword.Username);
+{{else if cs.mstest}}
+        Assert.AreNotEqual(second.Username, first.Username);
+        Assert.StartsWith("admin-", admin.Username);
+        Assert.AreEqual("ada@example.com", withEmail.Email);
+        Assert.IsEmpty(withoutPassword.Password);
+        Assert.IsNotEmpty(withoutPassword.Username);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first.Username, Is.Not.EqualTo(second.Username));
+            Assert.That(admin.Username, Does.StartWith("admin-"));
+            Assert.That(withEmail.Email, Is.EqualTo("ada@example.com"));
+            Assert.That(withoutPassword.Password, Is.Empty);
+            Assert.That(withoutPassword.Username, Is.Not.Empty);
+        }
+{{/if}}
+    }
+}
+{{/if}}

@@ -1,7 +1,10 @@
 # CircleCI configuration for {{commentText project.name}}; the jobs run in the official node:{{runtimeVersion}} image (Node.js of .nvmrc).
 # - every push: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}}{{#if has.sonar}}, Sonar{{/if}}{{#if has.gitleaks}}, the secret scan{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke){{#if (or has.sonar has.gitleaks)}} as parallel jobs{{/if}}
-# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
+# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite{{#if (or has.qase has.reportportal has.azureTestPlans)}}, env and {{listOf has.qase "qase" has.reportportal "reportportal" has.azureTestPlans "test_plans"}} (on: send the results){{else}} and env{{/if}}
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
+{{#if (or has.docker has.podman dockerTagged)}}
+# - the nightly pipeline also runs {{#if (or has.docker has.podman)}}docker compose config and docker build (the docker job){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the @docker tests when RUN_DOCKER_TESTS is true (the docker-tests job){{/if}}
+{{/if}}
 {{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
 #   (the nightly workflow also runs the non-functional checks, job nonfunctional{{#if has.dependencyAudit}}, and osv-scanner{{/if}})
 {{/if}}version: 2.1
@@ -18,6 +21,30 @@ parameters:
   nightly:
     type: boolean
     default: false
+{{#if has.qase}}
+  # A push, with or without a pull request, sends nothing to Qase. "on" lets this run follow the QASE_* variables of the
+  # project, like the nightly run.
+  qase:
+    type: enum
+    enum: ['off', 'on']
+    default: 'off'
+{{/if}}
+{{#if has.reportportal}}
+  # A push, with or without a pull request, sends nothing to ReportPortal. "on" lets this run follow the RP_* variables of the
+  # project, like the nightly run.
+  reportportal:
+    type: enum
+    enum: ['off', 'on']
+    default: 'off'
+{{/if}}
+{{#if has.azureTestPlans}}
+  # A push, with or without a pull request, sends nothing to Azure Test Plans. "on" lets this run follow the AZURE_* variables of the
+  # project, like the nightly run.
+  test_plans:
+    type: enum
+    enum: ['off', 'on']
+    default: 'off'
+{{/if}}
 
 executors:
   node:
@@ -64,6 +91,18 @@ jobs:
         type: string
       env:
         type: string
+{{#if has.qase}}
+      qase:
+        type: string
+{{/if}}
+{{#if has.reportportal}}
+      reportportal:
+        type: string
+{{/if}}
+{{#if has.azureTestPlans}}
+      test_plans:
+        type: string
+{{/if}}
     environment:
       ENV: << parameters.env >>
     steps:
@@ -76,7 +115,21 @@ jobs:
 {{/if}}
       - run:
           name: Run the << parameters.suite >> suite
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+          command: |
+{{#if has.qase}}
+            if [ "<< parameters.qase >>" != "on" ]; then export QASE_MODE=off; fi
+{{/if}}
+{{#if has.reportportal}}
+            if [ "<< parameters.reportportal >>" != "on" ]; then export RP_ENABLE=false; fi
+{{/if}}
+{{#if has.azureTestPlans}}
+            if [ "<< parameters.test_plans >>" != "on" ]; then export AZURE_TEST_PLAN_ID=none; fi
+{{/if}}
+            if [ "<< parameters.suite >>" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
+{{else}}
           command: if [ "<< parameters.suite >>" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
+{{/if}}
       - store_test_results:
           path: test-results/junit.xml
 {{#if has.playwrightTest}}
@@ -196,6 +249,69 @@ jobs:
           # Nothing to scan until {{@root.pm.lockFile}} is committed.
           command: if [ -f {{@root.pm.lockFile}} ]; then /osv-scanner scan source --lockfile={{@root.pm.lockFile}}; else echo "{{@root.pm.lockFile}} is not committed"; fi
 {{/if}}
+{{#if (or has.docker has.podman)}}
+
+  # docker compose config validates compose.yaml. docker build builds the image of the Dockerfile under
+  # a local tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. The machine executor is a virtual machine with Docker.
+  docker:
+    machine:
+      image: ubuntu-2404:current
+    steps:
+      - checkout
+      - run:
+          name: Validate compose.yaml
+          command: docker compose config -q
+      - run:
+          name: Build the image of the Dockerfile
+          command: docker build -t {{project.artifactId}}-tests:ci .
+{{/if}}
+{{#if dockerTagged}}
+
+  # The @docker tests start their own containers (Testcontainers), so they run only when the environment variable
+  # RUN_DOCKER_TESTS is true (or 1, yes; Project Settings > Environment Variables). The Docker executor has no engine for
+  # them: on the virtual machine they run in the image of the other jobs, with the Docker socket and the host network.
+  docker-tests:
+    machine:
+      image: ubuntu-2404:current
+    steps:
+      - checkout
+      - run:
+          name: Decide whether the docker tests run
+          command: |
+            case "$(printf '%s' "$RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+              true | 1 | yes) echo 'RUN_DOCKER_TESTS is true: the docker tests run.' ;;
+              *) echo 'The docker tests are skipped: set the environment variable RUN_DOCKER_TESTS to true to run them.'
+                 circleci-agent step halt ;;
+            esac
+      - run:
+          name: Start the Node.js container
+          command: |
+            docker run -d --name tests --network host --user root --entrypoint sleep \
+              -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD" -w "$PWD" \
+              -e CI=true -e ENV={{defaultEnv}} -e TESTCONTAINERS_HOST_OVERRIDE=localhost \
+              node:{{runtimeVersion}} infinity
+      - run:
+          name: Install the dependencies
+          command: docker exec tests sh -c '{{@root.pm.installCi}}'
+{{#if has.playwrightTest}}
+      - run:
+          name: Install the browsers and their system libraries
+          command: docker exec tests sh -c '{{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}'
+{{/if}}
+      - run:
+          name: Run the docker tests
+          command: docker exec tests sh -c '{{@root.pm.run}} test:docker'
+      - store_test_results:
+          path: test-results
+{{#if has.playwrightTest}}
+      - store_artifacts:
+          path: playwright-report
+          destination: playwright-report
+{{/if}}
+      - store_artifacts:
+          path: test-results
+          destination: test-results
+{{/if}}
 
 workflows:
   tests:
@@ -206,6 +322,15 @@ workflows:
       - tests:
           suite: << pipeline.parameters.suite >>
           env: << pipeline.parameters.env >>
+{{#if has.qase}}
+          qase: << pipeline.parameters.qase >>
+{{/if}}
+{{#if has.reportportal}}
+          reportportal: << pipeline.parameters.reportportal >>
+{{/if}}
+{{#if has.azureTestPlans}}
+          test_plans: << pipeline.parameters.test_plans >>
+{{/if}}
 {{#if has.sonar}}
       - sonar
 {{/if}}
@@ -218,9 +343,24 @@ workflows:
       - tests:
           suite: full
           env: {{defaultEnv}}
+{{#if has.qase}}
+          qase: 'on'
+{{/if}}
+{{#if has.reportportal}}
+          reportportal: 'on'
+{{/if}}
+{{#if has.azureTestPlans}}
+          test_plans: 'on'
+{{/if}}
 {{#if (or has.axePlaywright has.playwrightVisual has.gatlingJs has.artillery has.lighthouse has.dependencyAudit)}}
       - nonfunctional
 {{/if}}
 {{#if has.dependencyAudit}}
       - osv-scanner
+{{/if}}
+{{#if (or has.docker has.podman)}}
+      - docker
+{{/if}}
+{{#if dockerTagged}}
+      - docker-tests
 {{/if}}

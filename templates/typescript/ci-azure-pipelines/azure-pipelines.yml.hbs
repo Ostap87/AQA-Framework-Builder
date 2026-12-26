@@ -3,6 +3,9 @@
 #   below; Azure Repos: a build validation branch policy on the main branch)
 # - nightly at 02:00 UTC on main: the full suite ({{@root.pm.test}})
 # - "Run pipeline": the chosen suite against the chosen environment
+{{#if (or has.docker has.podman dockerTagged)}}
+# - nightly and "Run pipeline": {{#if (or has.docker has.podman)}}docker compose config and docker build (the docker job){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the @docker tests when RUN_DOCKER_TESTS is true (the docker_tests job){{/if}}
+{{/if}}
 {{#if (or has.sonar has.gitleaks)}}
 # - pull requests and "Run pipeline", in their own jobs: {{#if has.sonar}}the Sonar analysis{{/if}}{{#if (and has.sonar has.gitleaks)}} and {{/if}}{{#if has.gitleaks}}the secret scan of the git history{{/if}}
 {{/if}}
@@ -41,7 +44,7 @@ parameters:
       - full
 {{#if has.azureTestPlans}}
   - name: testPlan
-    displayName: 'Azure Test Plans: id of the test plan that receives the results (AZURE_TEST_PLAN_ID); none: not sent'
+    displayName: 'Azure Test Plans: id of the test plan that receives the results (AZURE_TEST_PLAN_ID); none: the plan of the pipeline variable, if any'
     type: string
     default: none
 {{/if}}
@@ -104,6 +107,10 @@ jobs:
       - bash: |
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever the variables in the pipeline variables say.
+          if [ "$BUILD_REASON" = "PullRequest" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; fi
+{{/if}}
           if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
         displayName: Run the tests
 {{#if has.azureTestPlans}}
@@ -253,6 +260,10 @@ jobs:
       # of test:visual must come from this agent image (see the README).{{/if}}{{#if has.dependencyAudit}} OSV-Scanner checks
       # {{@root.pm.lockFile}} against the OSV database and fails on any known vulnerability.{{/if}}
       - bash: |
+{{#if has.azureTestPlans}}
+          # This job has no Azure DevOps token, so it sends nothing to Azure Test Plans.
+          export AZURE_TEST_PLAN_ID=none
+{{/if}}
           status=0
 {{#if has.dependencyAudit}}
           docker run --rm -v "$PWD:/src:ro" -w /src ghcr.io/google/osv-scanner:v{{#each options}}{{#if (eq id "dependency-audit")}}{{version}}{{/if}}{{/each}} scan source --lockfile={{@root.pm.lockFile}} || status=1
@@ -284,4 +295,88 @@ jobs:
         inputs:
           targetPath: $(Build.ArtifactStagingDirectory)/nonfunctional-reports
           artifact: nonfunctional-reports
+{{/if}}
+{{#if (or has.docker has.podman)}}
+
+  # docker compose config validates compose.yaml. docker build builds the image of the Dockerfile under
+  # a local tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. Nightly and on manual runs, not on pull requests.
+  - job: docker
+    displayName: Docker checks
+    condition: ne(variables['Build.Reason'], 'PullRequest')
+    timeoutInMinutes: 30
+    steps:
+      - bash: docker compose config -q
+        displayName: Validate compose.yaml
+
+      - bash: docker build -t {{project.artifactId}}-tests:ci .
+        displayName: Build the image of the Dockerfile
+{{/if}}
+{{#if dockerTagged}}
+
+  # The @docker tests start their own containers (Testcontainers), so they run only when the pipeline variable
+  # RUN_DOCKER_TESTS is true (or 1, yes; Edit > Variables), nightly and on manual runs.
+  - job: docker_tests
+    displayName: Docker tests
+    condition: and(ne(variables['Build.Reason'], 'PullRequest'), in(variables['RUN_DOCKER_TESTS'], 'true', '1', 'yes'))
+    timeoutInMinutes: 30
+    steps:
+      - task: NodeTool@0
+        displayName: Use Node.js {{runtimeVersion}}
+        inputs:
+          versionSpec: '{{runtimeVersion}}.x'
+
+      - bash: {{@root.pm.installCi}}
+        displayName: Install the dependencies
+{{#if has.playwrightTest}}
+
+{{#if @root.browsers.edge}}
+{{#if @root.browsers.download}}
+      - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.download}}
+        displayName: Install the browsers ({{@root.browsers.downloadTitle}}) and their system libraries
+
+{{else}}
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{@root.pm.exec}} playwright install ffmpeg
+        displayName: Install the ffmpeg of Playwright
+
+{{/if}}
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - bash: command -v microsoft-edge-stable >/dev/null || {{@root.pm.exec}} playwright install --with-deps msedge
+        displayName: Install Microsoft Edge
+{{else}}
+      - bash: {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+        displayName: Install {{#if @root.browsers.projects}}the browsers ({{@root.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
+{{/if}}
+
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+      # Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever variables the CI system sets.
+{{/if}}
+      - bash: {{#if (or has.qase has.reportportal has.azureTestPlans)}}export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; {{/if}}{{@root.pm.run}} test:docker
+        displayName: Run the docker tests
+
+      - task: PublishTestResults@2
+        displayName: Publish the test results
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: JUnit
+          testResultsFiles: 'test-results/junit.xml'
+          testRunTitle: Docker tests
+          failTaskOnFailedTests: false
+
+      - task: CopyFiles@2
+        displayName: Collect the reports
+        condition: succeededOrFailed()
+        inputs:
+          Contents: |
+            playwright-report/**
+            test-results/**
+          TargetFolder: $(Build.ArtifactStagingDirectory)/docker-reports
+
+      - task: PublishPipelineArtifact@1
+        displayName: Publish the reports
+        condition: succeededOrFailed()
+        inputs:
+          targetPath: $(Build.ArtifactStagingDirectory)/docker-reports
+          artifact: docker-reports
 {{/if}}

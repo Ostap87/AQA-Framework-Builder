@@ -1,0 +1,79 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Utilities Docker Single",
+    "artifactId": "cs-utilities-docker-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csutilitiesdockersingle",
+    "version": "0.1.0",
+    "description": "The utilities with a server in Docker (S3 on RustFS, Azurite, fake-gcs-server, MinIO client, Mailpit with MailKit, OpenSSH) and AwesomeAssertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "utilities": [
+      "aws-sdk",
+      "azure-sdk",
+      "google-cloud",
+      "minio",
+      "mailkit",
+      "mailpit",
+      "ssh-net"
+    ],
+    "reports": [],
+    "nonfunctional": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "stylecop",
+      "roslynator",
+      "net-analyzers"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 2,
+    "smokeTestsMax": 2,
+    "fullTestsMin": 12,
+    "fullTestsMax": 12,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

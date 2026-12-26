@@ -2,6 +2,9 @@
 # - merge requests: type check{{#if checks.lint}}, lint{{/if}}{{#if checks.format}}, format check{{/if}}{{#if checks.knip}}, Knip{{/if}} and the smoke suite ({{@root.pm.run}} test:smoke)
 # - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite ({{@root.pm.test}})
 # - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (ENV)
+{{#if (or has.docker has.podman dockerTagged)}}
+# - pipeline schedules and "Run pipeline": {{#if (or has.docker has.podman)}}docker compose config and docker build (the docker job){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the @docker tests when RUN_DOCKER_TESTS is true (the docker-tests job){{/if}}
+{{/if}}
 {{#if (or has.sonar has.gitleaks)}}
 # - merge requests and "Run pipeline", in their own jobs: {{#if has.sonar}}the Sonar analysis{{/if}}{{#if (and has.sonar has.gitleaks)}} and {{/if}}{{#if has.gitleaks}}the secret scan of the git history{{/if}}
 {{/if}}
@@ -69,6 +72,10 @@ tests:
 {{#if has.playwrightTest}}
     # {{#if @root.browsers.projects}}The browsers ({{@root.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
     - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+    # A merge request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever the variables in the CI/CD variables say.
+    - if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; fi
 {{/if}}
     - if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
   artifacts:
@@ -188,4 +195,71 @@ osv-scanner:
   script:
     # Nothing to scan until {{@root.pm.lockFile}} is committed.
     - if [ -f {{@root.pm.lockFile}} ]; then /osv-scanner scan source --lockfile={{@root.pm.lockFile}}; else echo "{{@root.pm.lockFile}} is not committed"; fi
+{{/if}}
+{{#if (or has.docker has.podman dockerTagged)}}
+
+# The Docker jobs run in scheduled and manual pipelines, not on merge requests. Docker-in-Docker needs a runner in
+# privileged mode, as the instance runners of GitLab.com are{{#if (or has.docker has.podman)}}; your own one also needs the volume /certs/client{{/if}}.
+{{/if}}
+{{#if (or has.docker has.podman)}}
+# docker compose config validates compose.yaml. docker build builds the image of the Dockerfile under
+# a local tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}.
+docker:
+  stage: test
+  image: docker:29.10.2-cli
+  services:
+    - docker:29.10.2-dind
+  timeout: 30 minutes
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web"
+  variables:
+    DOCKER_TLS_CERTDIR: /certs
+  cache: []
+  before_script: []
+  script:
+    - docker compose config -q
+    - docker build -t {{project.artifactId}}-tests:ci .
+{{/if}}
+{{#if dockerTagged}}
+{{#if (or has.docker has.podman)}}
+
+{{/if}}
+# The @docker tests start their own containers (Testcontainers), so the job exists only when the variable
+# RUN_DOCKER_TESTS is true (or 1, yes; Settings > CI/CD > Variables).
+docker-tests:
+  stage: test
+  services:
+    - name: docker:29.10.2-dind
+      alias: docker
+      command: ['--tls=false']
+  timeout: 30 minutes
+  rules:
+    - if: ($CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web") && $RUN_DOCKER_TESTS =~ /^\s*(true|1|yes)\s*$/i
+  variables:
+    # The engine is reachable only inside this job, so it needs no TLS.
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ''
+  script:
+    # Waits for the engine and fails without one.
+    - curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://docker:2375/_ping
+{{#if has.playwrightTest}}
+    - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
+{{/if}}
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+    # Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever variables the CI system sets.
+    - export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}
+{{/if}}
+    - {{@root.pm.run}} test:docker
+  artifacts:
+    when: always
+    # The reports, logs and traces can hold the values the tests typed (passwords) and tokens: keep them a week.
+    expire_in: 7 days
+    reports:
+      junit:
+        - test-results/junit.xml
+    paths:
+{{#if has.playwrightTest}}
+      - playwright-report/
+{{/if}}
+      - test-results/
 {{/if}}

@@ -1,0 +1,33 @@
+{{#if (and has.efCore cs.db.sql)}}
+using Microsoft.EntityFrameworkCore;
+
+namespace {{cs.name}}.Db;
+
+/// <summary>The Entity Framework Core options of a provider name (the DbProvider setting) and a connection string.</summary>
+public static class EfOptions
+{
+    public static DbContextOptions<TContext> For<TContext>(string provider, string connectionString)
+        where TContext : DbContext
+    {
+        var builder = new DbContextOptionsBuilder<TContext>();
+        _ = provider switch
+        {
+{{#if has.postgresql}}
+            "postgresql" => builder.UseNpgsql(connectionString),
+{{/if}}
+{{#if has.mssql}}
+            "mssql" => builder.UseSqlServer(connectionString),
+{{/if}}
+{{#if has.oracle}}
+            "oracle" => builder.UseOracle(connectionString),
+{{/if}}
+{{#if has.sqlite}}
+            "sqlite" => builder.UseSqlite(connectionString),
+{{/if}}
+            _ => throw new ArgumentException(
+                $"Entity Framework Core is not set up for the database provider \"{provider}\".", nameof(provider)),
+        };
+        return builder.Options;
+    }
+}
+{{/if}}

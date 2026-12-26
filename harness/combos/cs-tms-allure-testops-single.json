@@ -1,0 +1,66 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Tms Allure Testops Single",
+    "artifactId": "cs-tms-allure-testops-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cstmsalluretestopssingle",
+    "version": "0.1.0",
+    "description": "Allure TestOps (allurectl watch in GitHub Actions) with Allure.NUnit, no browser or API client",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [],
+    "reports": [
+      "allure"
+    ],
+    "tms": [
+      "allure-testops"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 3,
+    "fullTestsMax": 3,
+    "fullRunExceedsSmoke": true
+  }
+}

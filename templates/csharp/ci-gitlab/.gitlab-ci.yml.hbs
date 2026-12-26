@@ -1,6 +1,6 @@
 # GitLab CI/CD pipeline for {{commentText project.name}}; the jobs run in the .NET {{runtimeVersion}} SDK image (global.json).
 # - merge requests: {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the smoke suite (dotnet test --filter {{cs.attrs.smokeFilter}})
-# - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite (dotnet test)
+# - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): the full suite (dotnet test{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}})
 # - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (ENV)
 {{#if has.gitleaks}}
 # - merge requests and "Run pipeline": the secret scan of the git history with gitleaks (the secrets job)
@@ -25,7 +25,7 @@ variables:
     options:
       - smoke
       - full
-    description: 'Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test); scheduled pipelines always run full'
+    description: 'Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}}); scheduled pipelines always run full'
   ENV:
     value: '{{defaultEnv}}'
     options:
@@ -69,7 +69,7 @@ tests:
     # Google Chrome for the WebDriver tests (Selenium Manager downloads its driver; the image runs as root).
     - {{cs.ci.chrome}}
 {{/if}}
-    # A test that hangs for 5 minutes fails with its name (and a dump in TestResults/) instead of blocking the job.
+    # A test that hangs for 5 minutes fails with its name (and no dump, which could hold secrets) instead of blocking the job.
     - |
 {{#each cs.ci.containerRun}}
       {{this}}

@@ -134,11 +134,18 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     // the same without the options of plan 10c (several CI systems, retries); the web-api starter stays moderate.
     const all: Record<string, string[]> = {};
     for (const o of c.options) (all[o.step] ??= []).push(o.id);
-    Object.assign(all, { build: ['dotnet-10'], runner: ['nunit'], vcs: ['github'], learning: ['tutorial-en'] });
+    Object.assign(all, { build: ['dotnet-10'], runner: ['nunit'], vcs: ['github'], logging: ['serilog'], tms: ['xray'], learning: ['tutorial-en'] });
     all['web'] = all['web']!.filter((id) => id !== 'selenium');
     all['ci'] = all['ci']!.filter((id) => id !== 'gitlab-ci' && id !== 'bitbucket-pipelines');
     // 10h: Podman conflicts with Docker, Selenium Grid needs Selenium.
     all['infrastructure'] = all['infrastructure']!.filter((id) => id !== 'podman' && id !== 'selenium-grid');
+    // The databases (10d) add a heavy kind of their own (a database driver, migrations and containers) and hidden options
+    // the resolver picks by driver.
+    delete all['db'];
+    // 10f: Loadable Component and axe-core for Selenium need Selenium, Renovate conflicts with Dependabot.
+    all['patterns'] = all['patterns']!.filter((id) => id !== 'loadable-component');
+    all['nonfunctional'] = all['nonfunctional']!.filter((id) => id !== 'axe-selenium');
+    all['quality'] = all['quality']!.filter((id) => id !== 'renovate');
     expect(score(all).level).toBe('heavy');
     expect(score({ ...all, api: ['playwright-api', 'restsharp'], protocols: [], utilities: [] }).level).toBe('heavy');
     const webApi = c.starters!.find((s) => s.id === 'web-api')!.choices;

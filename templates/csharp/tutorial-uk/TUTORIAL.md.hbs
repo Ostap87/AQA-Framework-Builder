@@ -30,12 +30,12 @@
 3. Встановіть браузер{{#if cs.browsers.matrix}}и{{/if}} (потрібен PowerShell 7):
    `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}`; зі встановленим Microsoft Edge цей крок
    можна пропустити й задати `PW_CHANNEL=msedge`.
-4. Запустіть smoke-тести: `dotnet test --filter {{cs.attrs.smokeFilter}}`, потім усі тести: `dotnet test`.
+4. Запустіть smoke-тести: `dotnet test --filter {{cs.attrs.smokeFilter}}`, потім усі тести{{#if (or cs.dockerTests cs.cloudTests)}}, крім тих, яким потрібен Docker або хмарний обліковий запис (див. README){{/if}}: `dotnet test`.
 {{else if cs.selenium}}
 3. Перевірте, що встановлено браузер{{#if cs.browsers.matrix}}и{{/if}} тестів ({{#each cs.browsers.targets}}{{title}}{{#unless @last}}, {{/unless}}{{/each}}); Selenium Manager завантажить потрібний драйвер під час першого прогону.
-4. Запустіть smoke-тести: `dotnet test --filter {{cs.attrs.smokeFilter}}`, потім усі тести: `dotnet test`.
+4. Запустіть smoke-тести: `dotnet test --filter {{cs.attrs.smokeFilter}}`, потім усі тести{{#if (or cs.dockerTests cs.cloudTests)}}, крім тих, яким потрібен Docker або хмарний обліковий запис (див. README){{/if}}: `dotnet test`.
 {{else}}
-3. Запустіть smoke-тести: `dotnet test --filter {{cs.attrs.smokeFilter}}`, потім усі тести: `dotnet test`.
+3. Запустіть smoke-тести: `dotnet test --filter {{cs.attrs.smokeFilter}}`, потім усі тести{{#if (or cs.dockerTests cs.cloudTests)}}, крім тих, яким потрібен Docker або хмарний обліковий запис (див. README){{/if}}: `dotnet test`.
 {{/if}}
 
 Успішний прогін завершується рядком `Passed!` з кількістю тестів. Тест, що впав, друкує повідомлення перевірки й стек

@@ -1,0 +1,55 @@
+using System.Net;
+using System.Net.Sockets;
+using MQTTnet.Server;
+
+namespace {{cs.name}}.Hardware;
+
+/// <summary>
+/// An MQTT broker on 127.0.0.1 and a free port, built on MQTTnet.Server, for the tests of devices and gateways that
+/// publish telemetry and receive commands. Start it with <see cref="StartAsync"/>; dispose it to stop it.
+/// </summary>
+public sealed class MqttSimulator : IAsyncDisposable
+{
+    private readonly MqttServer server;
+
+    private MqttSimulator(MqttServer server, int port)
+    {
+        this.server = server;
+        Port = port;
+    }
+
+    /// <summary>The host of the broker.</summary>
+    public static string Host => "127.0.0.1";
+
+    /// <summary>The port of the broker.</summary>
+    public int Port { get; }
+
+    /// <summary>Starts a broker that listens on the loopback address only.</summary>
+    public static async Task<MqttSimulator> StartAsync()
+    {
+        var port = FreePort();
+        var factory = new MqttServerFactory();
+        var options = factory.CreateServerOptionsBuilder()
+            .WithDefaultEndpoint()
+            .WithDefaultEndpointBoundIPAddress(IPAddress.Loopback)
+            .WithDefaultEndpointBoundIPV6Address(IPAddress.None)
+            .WithDefaultEndpointPort(port)
+            .Build();
+        var server = factory.CreateMqttServer(options);
+        await server.StartAsync();
+        return new MqttSimulator(server, port);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await server.StopAsync();
+        server.Dispose();
+    }
+
+    private static int FreePort()
+    {
+        using var probe = new TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        return ((IPEndPoint)probe.LocalEndpoint).Port;
+    }
+}

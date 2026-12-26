@@ -1,0 +1,44 @@
+id: anglesharp
+step: utilities
+group: documents
+name: AngleSharp
+summary:
+  en: >-
+    AngleSharp parses HTML the way a browser does (the W3C DOM and CSS selectors), so a test can read an e-mail, a
+    page fetched over HTTP or a report without starting a browser.
+  uk: >-
+    AngleSharp розбирає HTML так, як браузер (DOM W3C і CSS-селектори), тож тест може прочитати лист, сторінку,
+    отриману через HTTP, чи звіт без запуску браузера.
+details:
+  en: >-
+    Why chosen: the most used HTML parser of .NET that follows the HTML5 standard, with QuerySelector and
+    QuerySelectorAll as in the browser; it is the jsoup of the Java catalog. What is generated: Utilities/HtmlDocuments.cs
+    (parse a string, read the text of a CSS selector and the links of a page) and, with the examples, a test that reads
+    a page. MIT. When not: the page needs JavaScript to render; read it with Playwright instead.
+  uk: >-
+    Чому обирають: найпоширеніший HTML-парсер .NET, що дотримується стандарту HTML5, з QuerySelector і QuerySelectorAll,
+    як у браузері; це аналог jsoup з каталогу Java. Що генерується: Utilities/HtmlDocuments.cs (розбір рядка, текст за
+    CSS-селектором і посилання сторінки) і, з прикладами, тест, що читає сторінку. MIT. Коли не підходить: сторінці
+    потрібен JavaScript для відображення; читайте її через Playwright.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 1.11.4
+    artifacts: []
+    nuget:
+      - id: AngleSharp
+        version: 1.11.4
+templates: [util-anglesharp]
+verifiedAt: "2026-12-25"
+sourceUrls:
+  - https://www.nuget.org/packages/AngleSharp/1.11.4
+  - https://anglesharp.github.io/
+docsUrl: https://anglesharp.github.io/docs.html
+githubRepo: AngleSharp/AngleSharp

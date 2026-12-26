@@ -1,3 +1,4 @@
+{{#if has.infrastructure}}
 namespace {{cs.name}}.Infra;
 
 /// <summary>
@@ -50,3 +51,4 @@ public static class Endpoints
     public static string Shown(string value) =>
         Uri.TryCreate(value.Trim(), UriKind.Absolute, out var uri) && uri.Host.Length > 0 ? Shown(uri) : "a value that is no URL";
 }
+{{/if}}

@@ -1,0 +1,46 @@
+id: mapster
+step: utilities
+group: mocks
+name: Mapster
+summary:
+  en: >-
+    Mapster maps one object to another (a test user to the request body of an API, a response to the expected model)
+    by matching property names, with explicit rules where the names differ.
+  uk: >-
+    Mapster перетворює один об'єкт на інший (тестового користувача на тіло запиту API, відповідь на очікувану модель)
+    за збігом назв властивостей, з явними правилами там, де назви різні.
+details:
+  en: >-
+    Why chosen: a fast object mapper under MIT with a fluent configuration; AutoMapper, the best-known one, needs a
+    commercial licence since version 15, so the catalog does not offer it. It is the MapStruct of the Java catalog. What
+    is generated: with the examples, Utilities/Mapping.cs (the mapping rules of the framework) with Utilities/UserView.cs (the model they
+    map a user to) and a test of the rules. MIT. When not: a model has two or three properties; a
+    constructor or a with expression is clearer than a mapping rule.
+  uk: >-
+    Чому обирають: швидкий мапер об'єктів під MIT з fluent-конфігурацією; найвідоміший AutoMapper з версії 15 потребує
+    комерційної ліцензії, тому каталог його не пропонує. Це аналог MapStruct з каталогу Java. Що генерується:
+    з прикладами Utilities/Mapping.cs (правила перетворення фреймворку) з Utilities/UserView.cs (модель, на яку вони перетворюють
+    користувача) і тест цих правил. MIT. Коли не підходить: модель має дві-три властивості; конструктор
+    чи вираз with зрозуміліші за правило перетворення.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 10.0.16
+    artifacts: []
+    nuget:
+      - id: Mapster
+        version: 10.0.16
+templates: [util-mapster]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Mapster/10.0.16
+  - https://github.com/MapsterMapper/Mapster/wiki
+docsUrl: https://github.com/MapsterMapper/Mapster/wiki
+githubRepo: MapsterMapper/Mapster

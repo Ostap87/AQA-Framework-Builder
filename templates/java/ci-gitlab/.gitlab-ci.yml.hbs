@@ -3,6 +3,9 @@
 # - merge requests: smoke suite
 # - pipeline schedules (Build > Pipeline schedules, for example nightly at 02:00): regression suite
 # - "Run pipeline" (Build > Pipelines): the chosen suite (SUITE) against the chosen environment (TEST_ENV)
+{{#if (or has.containers has.dockerTagged)}}
+# - pipeline schedules and "Run pipeline": {{#if has.containers}}docker compose config and docker build (the docker job){{/if}}{{#if (and has.containers has.dockerTagged)}}, {{/if}}{{#if has.dockerTagged}}the tests tagged docker when RUN_DOCKER_TESTS is true (the docker-tests job){{/if}}
+{{/if}}
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -70,6 +73,10 @@ tests:
 {{#if has.playwrightEdge}}
     # Playwright runs Edge through the installed Microsoft Edge, which the image does not have.
     - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
+{{/if}}
+{{#if (or has.qase has.reportportal)}}
+    # A merge request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the CI/CD variables say.
+    - if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
 {{/if}}
     - ./mvnw -B test -P"$SUITE" -Denv="$TEST_ENV"
   artifacts:
@@ -158,8 +165,8 @@ secrets:
 # Dependency-Check runs only when NVD_API_KEY is set (a free key from https://nvd.nist.gov/developers/request-an-api-key);
 # without it the first NVD download takes hours, so the check is skipped (Settings > CI/CD > Variables, masked).
 {{/if}}
-{{#if (or has.zap has.toxiproxy)}}
-# The ZAP and Toxiproxy tests need Docker, which the image does not have: they are skipped unless the runner provides it.
+{{#if has.zap}}
+# The ZAP tests need Docker, which the image does not have: they are skipped unless the runner provides it.
 {{/if}}
 nonfunctional:
   stage: test
@@ -186,5 +193,70 @@ nonfunctional:
       - "**/target/zap/"
       - "**/target/surefire-reports/"
       - "target/{{#if @root.has.gradle}}dependency-check/{{/if}}dependency-check-report.*"
+{{/if}}
+{{#if (or has.containers has.dockerTagged)}}
+
+# The Docker jobs run in scheduled and manual pipelines, not on merge requests. Docker-in-Docker needs a runner in
+# privileged mode, as the instance runners of GitLab.com are{{#if has.containers}}; your own one also needs the volume /certs/client{{/if}}.
+{{/if}}
+{{#if has.containers}}
+# docker compose config validates docker-compose.yml. docker build builds the image of the Dockerfile under
+# a local tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}.
+docker:
+  stage: test
+  image: docker:29.10.2-cli
+  services:
+    - docker:29.10.2-dind
+  timeout: 30 minutes
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web"
+  variables:
+    DOCKER_TLS_CERTDIR: /certs
+  cache: []
+  before_script: []
+  script:
+    - docker compose config -q
+    - docker build -t {{project.artifactId}}-tests:ci .
+{{/if}}
+{{#if has.dockerTagged}}
+{{#if has.containers}}
+
+{{/if}}
+# The tests tagged docker start their own containers (Testcontainers), so the job exists only when the variable
+# RUN_DOCKER_TESTS is true (or 1, yes; Settings > CI/CD > Variables).
+docker-tests:
+  stage: test
+  services:
+    - name: docker:29.10.2-dind
+      alias: docker
+      command: ["--tls=false"]
+  timeout: 30 minutes
+  rules:
+    - if: ($CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web") && $RUN_DOCKER_TESTS =~ /^\s*(true|1|yes)\s*$/i
+  variables:
+    # The engine is reachable only inside this job, so it needs no TLS.
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    # Without an answering engine the tests would skip themselves, so the job waits for it and fails without one.
+    - curl -fsS --retry 30 --retry-delay 2 --retry-all-errors http://docker:2375/_ping
+{{#if has.playwright}}
+    - npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install-deps {{playwrightDeps}}
+{{/if}}
+{{#if (or has.qase has.reportportal)}}
+    # Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
+    - export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}
+{{/if}}
+    - ./mvnw -B test -Pdocker -Denv="$TEST_ENV"
+  artifacts:
+    when: always
+    # The reports, logs and traces can hold the values the tests typed (passwords) and tokens: keep them a week.
+    expire_in: 7 days
+    reports:
+      junit:
+        - "**/target/surefire-reports/TEST-*.xml"
+    paths:
+      - "**/target/logs/"
+      - "**/target/surefire-reports/"
 {{/if}}
 {{/cmd}}

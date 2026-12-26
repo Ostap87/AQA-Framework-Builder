@@ -1,0 +1,58 @@
+{{#if project.includeExamples}}
+using System.Security.Cryptography;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>Signs a read-only SAS URL offline; the Docker test of Blob Storage is in <see cref="BlobStorageDockerTests"/>.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class BlobStorageTests
+{
+    private const int AccountKeyBytes = 64;
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void SignsAReadOnlyUrlWithoutANetworkCall()
+    {
+        // An account key made for this test: signing a SAS needs a key, not a storage account.
+        var accountKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(AccountKeyBytes));
+        var service = BlobStorage.FromConnectionString(
+            $"DefaultEndpointsProtocol=http;AccountName=testaccount;AccountKey={accountKey};BlobEndpoint=http://127.0.0.1:10000/testaccount;");
+        var blob = service.GetBlobContainerClient("reports").GetBlobClient("daily/summary.txt");
+
+        var url = BlobStorage.ReadOnlySasUrl(blob, TimeSpan.FromMinutes(5));
+
+{{#if has.awesomeAssertions}}
+        url.AbsolutePath.Should().Be("/testaccount/reports/daily/summary.txt");
+        url.Query.Should().Contain("sp=r").And.Contain("sig=");
+{{else if cs.xunit}}
+        Assert.Equal("/testaccount/reports/daily/summary.txt", url.AbsolutePath);
+        Assert.Contains("sp=r", url.Query, StringComparison.Ordinal);
+        Assert.Contains("sig=", url.Query, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.AreEqual("/testaccount/reports/daily/summary.txt", url.AbsolutePath);
+        Assert.Contains("sp=r", url.Query);
+        Assert.Contains("sig=", url.Query);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(url.AbsolutePath, Is.EqualTo("/testaccount/reports/daily/summary.txt"));
+            Assert.That(url.Query, Does.Contain("sp=r").And.Contain("sig="));
+        }
+{{/if}}
+    }
+}
+{{/if}}

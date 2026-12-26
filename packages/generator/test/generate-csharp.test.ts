@@ -7,7 +7,8 @@ import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { csBrowsersOf, generateCsharp } from '../src/csharp/generate-cs.ts';
 import { ASPNETCORE_SHARED_PACKAGES } from '../src/csharp/csproj.ts';
-import { CS_RESERVED_NAMES, csLayoutOf, csNameOf } from '../src/csharp/layout.ts';
+import { CS_RESERVED_NAMES, csLayoutOf, csNameOf, csTestProjects } from '../src/csharp/layout.ts';
+import { CS_DB_RESERVED_NAMES } from '../src/csharp/db-names.ts';
 import { SHARED_FRAMEWORK_PACKAGES, csPackagesOf } from '../src/csharp/packages-props.ts';
 import { NUNIT_RETRY_EXCEPTIONS, nunitRetryAttribute, runnerAttrsOf } from '../src/csharp/runner-attrs.ts';
 import { generate } from '../src/generate.ts';
@@ -146,7 +147,11 @@ describe('generateCsharp (plan 10a)', () => {
       for (const re of SIMPLE_NAME_USES) for (const m of code.matchAll(re)) used.add(`${m[1]!} (${path})`);
     }
     expect(used.size).toBeGreaterThan(50);
-    const missing = [...used].filter((use) => !CS_RESERVED_NAMES.has(use.split(' ')[0]!));
+    // The database code (plan 10d) may use the names reserved only with a db option; the rest only CS_RESERVED_NAMES.
+    const missing = [...used].filter((use) => {
+      const simple = use.split(' ')[0]!;
+      return !CS_RESERVED_NAMES.has(simple) && !(/[/\\]Db[/\\]/.test(use) && CS_DB_RESERVED_NAMES.has(simple));
+    });
     expect(missing).toEqual([]);
   });
 
@@ -244,7 +249,7 @@ describe('option texts (QA 10c M-2)', () => {
       const named = new Set([option.details.en, option.details.uk].flatMap((t) => [...t.matchAll(/[\w./]*\w\.cs\b/g)].map((m) => m[0])));
       if (named.size === 0) continue;
       const paths = [...combos.values()]
-        .filter((s) => s.project.includeExamples !== false && (s.choices[option.step] ?? []).includes(option.id))
+        .filter((s) => s.project.includeExamples !== false && resolveCs(s).options.some((o) => o.option.id === option.id))
         .flatMap(pathsOf);
       if (paths.length === 0) missing.push(`${option.id}: no combo with the examples`);
       for (const file of named) if (!paths.some((p) => p === file || p.endsWith(`/${file}`))) missing.push(`${option.id}: ${file}`);
@@ -329,6 +334,8 @@ describe('runner attributes (R-C30)', () => {
       category: 'Category',
       docker: '[Category("Docker")]',
       cloud: '[Category("Cloud")]',
+      property: 'Property',
+      namedTest: 'TestCase(TestName = ',
       skip: 'Assert.Ignore',
       cancellationToken: 'TestContext.CurrentContext.CancellationToken',
     });
@@ -435,6 +442,471 @@ describe('built-in patterns (plan 10a, 3.18)', () => {
     expect(paths.some((p) => /\/Tests\/.+Tests\.cs$/.test(p))).toBe(false);
     const withExamples = [...gen(combo('cs-defaults-single')).keys()];
     expect(withExamples.filter((p) => /\/Pages\/.+\.cs$/.test(p)).length).toBeGreaterThan(1);
+  });
+});
+
+describe('databases (plan 10d)', () => {
+  const ids = (name: string): string[] => packageVersions(text(gen(combo(name)), 'Directory.Packages.props')).map((p) => p.id);
+
+  it('adds the EF Core provider and the migration dialect of each chosen database, and none of the others', () => {
+    const efFm = ids('cs-db-mssql-oracle-ef-fluentmigrator-tc-single');
+    expect(efFm).toEqual(expect.arrayContaining([
+      'Microsoft.EntityFrameworkCore.SqlServer', 'Oracle.EntityFrameworkCore',
+      'FluentMigrator.Runner.SqlServer', 'FluentMigrator.Runner.Oracle', 'Testcontainers.MsSql', 'Testcontainers.Oracle',
+    ]));
+    expect(efFm.filter((id) => /^(dbup-|Npgsql|Microsoft\.Data\.Sqlite|Testcontainers\.PostgreSql)/.test(id))).toEqual([]);
+    const dbup = ids('cs-db-no-examples-single');
+    expect(dbup).toEqual(expect.arrayContaining([
+      'dbup-postgresql', 'dbup-sqlite', 'Microsoft.EntityFrameworkCore.Sqlite', 'Npgsql.EntityFrameworkCore.PostgreSQL', 'Testcontainers.PostgreSql',
+    ]));
+    expect(dbup.filter((id) => /^(FluentMigrator|Oracle\.|Microsoft\.Data\.SqlClient)/.test(id))).toEqual([]);
+  });
+
+  it('adds SQLite to a data access library only when no database server is chosen', () => {
+    const base = combo('cs-db-sqlite-ado-single');
+    const chosen = (db: string[]): string[] =>
+      resolveCs({ ...base, choices: { ...base.choices, db } }).options.map((o) => o.option.id).filter((id) => /^(sqlite|postgresql)$/.test(id));
+    expect(chosen(['ado-net'])).toEqual(['sqlite']);
+    expect(chosen(['dapper', 'postgresql'])).toEqual(['postgresql']);
+  });
+
+  it('keeps every container test out of the smoke and full runs by the Docker category (R-C274)', () => {
+    const dbCombos = [...combos.keys()].filter((n) => n.startsWith('cs-db-'));
+    expect(dbCombos.length).toBeGreaterThan(10);
+    for (const name of dbCombos) {
+      const docker = combo(name).choices['db']?.includes('testcontainers') === true;
+      for (const [path, content] of textFiles(gen(combo(name)))) {
+        if (!/\/Tests\/Db\/\w+Tests\.cs$/.test(path)) continue;
+        if (!docker) expect(content, `${name} ${path}`).not.toContain('Docker');
+        else if (content.includes('DbContainers.')) {
+          // The category alone keeps them out, as with every other Docker test (R-C274): on the test method, the NUnit
+          // fixture, or the xUnit and MSTest row.
+          const attrs = runnerAttrsOf(combo(name).choices.runner![0]!, 0, 'other');
+          const inCategory = content.includes(attrs.docker) || content.includes('PropertyNames.Category, "Docker"') ||
+            content.includes('row.WithTrait("Category", "Docker")') || content.includes('TestCategories = ["Docker"]');
+          expect(inCategory, `${name} ${path}`).toBe(true);
+          // No second switch beside the category.
+          expect(content, `${name} ${path}`).not.toMatch(/\bExplicit\b|DockerRun\b|RUN_DOCKER_TESTS/);
+          // A machine without an engine skips them, a CI agent fails them (DockerRuntime).
+          expect(content, `${name} ${path}`).toContain('DockerRuntime.StartAsync(');
+          // The endpoint of the engine is null without one, so nothing may read it before the start that skips the test.
+          const endpoint = content.indexOf('DockerEndpointAuthConfig');
+          if (endpoint >= 0) expect(endpoint, `${name} ${path}`).toBeGreaterThan(content.indexOf('DockerRuntime.StartAsync('));
+        }
+      }
+    }
+  });
+
+  it('puts the database code in the framework library and its tests in the API tests with multi (R-C251)', () => {
+    const files = gen(combo('cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi'));
+    const paths = [...files.keys()];
+    const framework = 'src/CsDbMstestMysqlMariadbOracleDapperDbupTcMulti.Framework';
+    const api = 'tests/CsDbMstestMysqlMariadbOracleDapperDbupTcMulti.Api.Tests';
+    expect(paths).toEqual(expect.arrayContaining([
+      `${framework}/Db/SqlDatabase.cs`, `${framework}/Db/DbContainers.cs`, `${framework}/Db/Migrations/0001_create_users.sql`,
+      `${api}/Tests/Db/UserRepositoryTests.cs`, `${framework}/Infra/DockerRuntime.cs`,
+    ]));
+    expect(paths.filter((p) => p.includes('/Db/') && !p.startsWith(`${framework}/Db/`) && !p.startsWith(`${api}/Tests/Db/`))).toEqual([]);
+    const frameworkProject = text(files, `${framework}/CsDbMstestMysqlMariadbOracleDapperDbupTcMulti.Framework.csproj`);
+    expect(frameworkProject).toContain('Include="Testcontainers.Oracle"');
+    expect(frameworkProject).toContain('Include="dbup-mysql"');
+    expect(frameworkProject).not.toMatch(/Include="(MSTest|AwesomeAssertions|JunitXml)/);
+    const apiProject = text(files, `${api}/CsDbMstestMysqlMariadbOracleDapperDbupTcMulti.Api.Tests.csproj`);
+    expect(apiProject).not.toMatch(/Include="(Testcontainers|dbup|Dapper|MySqlConnector)/);
+    // A db step alone still gets the API test project, for its database tests.
+    const dbOnly = gen(combo('cs-db-xunit-no-examples-tc-multi'));
+    expect([...dbOnly.keys()].filter((p) => p.endsWith('.csproj'))).toEqual([
+      'src/CsDbXunitNoExamplesTcMulti.Framework/CsDbXunitNoExamplesTcMulti.Framework.csproj',
+      'tests/CsDbXunitNoExamplesTcMulti.Api.Tests/CsDbXunitNoExamplesTcMulti.Api.Tests.csproj',
+    ]);
+  });
+
+  it('passes the cancellation token of the running test to every database call of a test (R-C250)', () => {
+    const tokens: Record<string, string> = {
+      'cs-db-all-access-mongodb-redis-single': 'TestContext.CurrentContext.CancellationToken',
+      'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single': 'TestContext.Current.CancellationToken',
+      'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': 'TestContext.CancellationToken',
+    };
+    for (const [name, token] of Object.entries(tokens)) {
+      for (const [path, content] of textFiles(gen(combo(name)))) {
+        // StackExchange.Redis takes no cancellation token.
+        if (!/\/Tests\/Db\/\w+Tests\.cs$/.test(path) || path.endsWith('/RedisTests.cs')) continue;
+        expect(content, `${name} ${path}`).toContain(`cancellationToken: ${token}`);
+        // Every call of a repository, store or database with an argument list takes it, but the cleanup's: that has a
+        // short timeout of its own (10d-int expert N-7).
+        const calls = content.match(/\b(?:users|repository|store|values|database|connection|command)\.\w+Async\([^;]*;/g) ?? [];
+        for (const call of calls) expect(call.includes(token) || /cleanup\.Token|DisposeAsync\(\)/.test(call), `${name} ${call}`).toBe(true);
+        expect(content, `${name} ${path}`).not.toContain('CancellationToken.None');
+        if (/\.DeleteAsync\(/.test(content)) {
+          expect(content, `${name} ${path}`).toContain('using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(30));');
+        }
+      }
+    }
+  });
+
+  it('removes the containers after the run with the fixture of each runner, one MSTest [AssemblyCleanup] per project', () => {
+    const nunit = text(gen(combo('cs-db-postgresql-dapper-dbup-tc-single')), 'tests/CsDbPostgresqlDapperDbupTcSingle.Tests/Tests/Db/DbTestRun.cs');
+    expect(nunit).toContain('[SetUpFixture]');
+    expect(nunit).toContain('[OneTimeTearDown]');
+    const xunit = text(gen(combo('cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single')),
+      'tests/CsDbXunitSqlitePostgresqlAllAccessDbupTcSingle.Tests/Tests/Db/DbTestRun.cs');
+    expect(xunit).toContain('[assembly: AssemblyFixture(typeof(CsDbXunitSqlitePostgresqlAllAccessDbupTcSingle.Tests.Db.DbTestRun))]');
+    expect(xunit).toContain('public ValueTask DisposeAsync() => new(DbContainers.DisposeAllAsync());');
+    const tcMulti = combo('cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi');
+    const variants: Record<string, Selection> = {
+      'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': combo('cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single'),
+      'cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi': tcMulti,
+      // With web tests too: their project has run hooks of its own but starts no container.
+      'cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi + playwright': { ...tcMulti, choices: { ...tcMulti.choices, web: ['playwright'] } },
+    };
+    for (const [name, variant] of Object.entries(variants)) {
+      const files = textFiles(gen(variant));
+      const byProject = new Map<string, string[]>();
+      for (const [path, content] of files) {
+        if (!path.endsWith('.cs') || !content.includes('[AssemblyCleanup]')) continue;
+        const project = path.split('/').slice(0, 2).join('/');
+        byProject.set(project, [...(byProject.get(project) ?? []), path]);
+      }
+      expect([...byProject.values()].every((paths) => paths.length === 1), `${name} ${JSON.stringify([...byProject])}`).toBe(true);
+      // Only the project with the database tests removes containers; the web tests of multi start none (10d-int expert N-6).
+      const cleanups = [...files].filter(([path, content]) => path.endsWith('.cs') && content.includes('[AssemblyCleanup]'));
+      for (const [path, content] of cleanups) {
+        const owner = !path.includes('.Web.Tests/');
+        expect(content.includes('DbContainers.DisposeAllAsync()'), `${name} ${path}`).toBe(owner);
+      }
+      expect(cleanups.filter(([path]) => !path.includes('.Web.Tests/')), name).toHaveLength(1);
+      expect(cleanups.filter(([path]) => path.includes('.Web.Tests/')), name).toHaveLength(name.endsWith('playwright') ? 1 : 0);
+    }
+  });
+
+  it('documents the Docker run of each runner in the README (R-C274)', () => {
+    const readme = (name: string): string => text(gen(combo(name)), 'README.md');
+    for (const [name, category] of [
+      ['cs-db-postgresql-dapper-dbup-tc-single', 'Category'],
+      ['cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single', 'Category'],
+      ['cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single', 'TestCategory'],
+    ] as const) {
+      expect(readme(name), name).toContain(`\`dotnet test --filter ${category}=Docker\``);
+      expect(readme(name), name).toContain('REQUIRE_DOCKER=1');
+      expect(readme(name), name).not.toMatch(/xUnit\.Explicit|RUN_DOCKER_TESTS/);
+    }
+    expect(readme('cs-db-nunit-postgresql-all-access-dbup-tc-multi')).toContain(
+      'The database code is in the framework library (`src/CsDbNunitPostgresqlAllAccessDbupTcMulti.Framework/Db/`), the database tests in ' +
+        '`tests/CsDbNunitPostgresqlAllAccessDbupTcMulti.Api.Tests/Tests/Db/`.',
+    );
+  });
+
+  it('publishes the container ports on the bind address, with a random password and an image pinned by digest (10d-int expert B-1)', () => {
+    const dbCombos = [...combos.keys()].filter((n) => n.startsWith('cs-db-') && combo(n).choices['db']?.includes('testcontainers'));
+    expect(dbCombos.length).toBeGreaterThan(8);
+    for (const name of dbCombos) {
+      const files = [...textFiles(gen(combo(name)))];
+      const [, containers = ''] = files.find(([path]) => path.endsWith('/Db/DbContainers.cs')) ?? [];
+      const builders = containers.match(/new \w+Builder\("[^"]+"\)/g) ?? [];
+      expect(builders.length, name).toBeGreaterThan(0);
+      for (const builder of builders) expect(builder, name).toMatch(/:[\w.-]+@sha256:[0-9a-f]{64}"\)$/);
+      expect(containers.match(/\.WithCreateParameterModifier\(DockerRuntime\.OnLoopback\)/g), name).toHaveLength(builders.length);
+      const redis = builders.some((builder) => builder.startsWith('new RedisBuilder('));
+      expect(containers.match(/\.WithPassword\(NewPassword\(\)\)/g) ?? [], name).toHaveLength(builders.length - (redis ? 1 : 0));
+      // One definition of the bind address, shared with the infrastructure tests (R-C275).
+      const [, runtime = ''] = files.find(([path]) => path.endsWith('/Infra/DockerRuntime.cs')) ?? [];
+      expect(runtime, name).toContain('binding.HostIP = address.ToString();');
+      expect(runtime, name).toContain('return IPAddress.Loopback;');
+      expect(containers, name).not.toMatch(/HostIP|IPAddress/);
+      // A container the tests cannot reach fails closed before it starts, and again with the host it got.
+      expect(containers.match(/DockerRuntime\.EnsureReachable\(container\.Hostname\);/g), name).toHaveLength(2);
+      // Ryuk is not on loopback: the remarks and the README say so (10d expert round 2, S-1).
+      const ryuk = 'listens on every interface of the Docker host without authentication and can remove Docker resources';
+      expect(containers.replace(/\s*\/\/\/\s*/g, ' '), name).toContain(ryuk);
+      const [, readme = ''] = files.find(([path]) => path === 'README.md') ?? [];
+      expect(readme.replace(/\s+/g, ' '), name).toContain(`Ryuk (the Testcontainers resource reaper) ${ryuk}`);
+      // The start has its own deadline, the removal a short timeout of its own (10d-int expert N-1).
+      expect(containers, name).toContain('using var deadline = new CancellationTokenSource(timeout);');
+      expect(containers, name).toContain('await container.DisposeAsync().AsTask().WaitAsync(StopTimeout);');
+      const examples = combo(name).project.includeExamples;
+      const [, test] = files.find(([path]) => path.endsWith('/Tests/Db/DbContainersTests.cs')) ?? [];
+      if (!examples) expect(test, name).toBeUndefined();
+      else expect(test, name).toContain('public async Task PublishesThePortsOnTheBindAddressOnly()');
+    }
+    const mongoRedis = text(gen(combo('cs-db-mongodb-redis-tc-single')), 'tests/CsDbMongodbRedisTcSingle.Tests/Tests/Db/DbContainersTests.cs');
+    expect(mongoRedis).toContain('private static readonly string[] Providers = ["mongodb", "redis"];');
+    expect(text(gen(combo('cs-db-mongodb-redis-tc-single')), 'tests/CsDbMongodbRedisTcSingle.Tests/Db/DbContainers.cs')).toContain(
+      'new RedisBuilder("valkey/valkey:8-alpine@sha256:',
+    );
+    const configured = [...gen(combo('cs-db-postgresql-ado-configured-single')).keys()];
+    expect(configured.filter((path) => /DbContainers/.test(path))).toEqual([]);
+  });
+
+  it('leaves the Docker tests out of the full run of the generated CI by their category (10d-int expert N-2)', () => {
+    const files: Record<string, string> = {
+      'github-actions': '.github/workflows/tests.yml',
+      'gitlab-ci': '.gitlab-ci.yml',
+      jenkins: 'Jenkinsfile',
+    };
+    const full: Record<string, string> = {
+      'cs-db-postgresql-dapper-dbup-tc-single': 'set -- --filter Category!=Docker;',
+      'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single': 'set -- --filter Category!=Docker;',
+      'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': 'set -- --filter TestCategory!=Docker;',
+      'cs-db-postgresql-ado-configured-single': 'then set --; else',
+    };
+    // The suite descriptions name the filter of the full run (10d expert round 2, N-1).
+    const described: Record<string, string> = {
+      'cs-db-postgresql-dapper-dbup-tc-single': 'or full (dotnet test --filter Category!=Docker)',
+      'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single': 'or full (dotnet test --filter Category!=Docker)',
+      'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': 'or full (dotnet test --filter TestCategory!=Docker)',
+      'cs-db-postgresql-ado-configured-single': 'or full (dotnet test)',
+    };
+    for (const [name, run] of Object.entries(full)) {
+      const base = combo(name);
+      for (const [ci, path] of Object.entries(files)) {
+        const vcs = ci === 'github-actions' ? ['github'] : ci === 'gitlab-ci' ? ['gitlab'] : base.choices.vcs!;
+        const generated = text(gen({ ...base, choices: { ...base.choices, ci: [ci], vcs } }), path);
+        expect(generated, `${name} ${ci}`).toContain(run);
+        expect(generated, `${name} ${ci}`).toContain(described[name]);
+      }
+    }
+    expect(text(gen(combo('cs-db-postgresql-dapper-dbup-tc-single')), 'README.md')).toContain(
+      '| `dotnet test` | runs every test except the category `Docker`: run them with `dotnet test --filter Category=Docker` (see "Docker and cloud tests") |',
+    );
+  });
+
+  it('takes the filter of the full CI run from the gate: none of its own when the cloud tests are gated too (R-C277)', () => {
+    const tree = gen(combo('cs-db-infra-docker-cloud-xunit-single'));
+    // An explicit --filter replaces the one of Directory.Build.props, so it would run the Cloud tests.
+    expect(text(tree, 'Directory.Build.props')).toContain(
+      '<VSTestTestCaseFilter>Category!=Docker&amp;Category!=Cloud</VSTestTestCaseFilter>',
+    );
+    const workflow = text(tree, '.github/workflows/tests.yml');
+    expect(workflow).toContain('if [ "$SUITE" = full ]; then set --; else');
+    expect(workflow).not.toContain('Category!=Docker');
+    // The database containers and the infrastructure tests share one DockerRuntime, so one job runs both.
+    const runtimes = [...tree.keys()].filter((path) => path.endsWith('/DockerRuntime.cs'));
+    expect(runtimes).toEqual(['tests/CsDbInfraDockerCloudXunitSingle.Tests/Infra/DockerRuntime.cs']);
+    expect(workflow).toContain('--filter Category=Docker');
+  });
+
+  it('keeps TESTCONTAINERS_BIND_ADDRESS and the shared start out of a project without database containers (R-C275)', () => {
+    for (const [name, selection] of combos) {
+      if (!name.startsWith('cs-') || selection.choices['db']?.includes('testcontainers')) continue;
+      for (const [path, content] of textFiles(gen(selection))) {
+        expect(content.includes('TESTCONTAINERS_BIND_ADDRESS'), `${name}: ${path}`).toBe(false);
+      }
+    }
+  });
+
+  it('marks the schema of a database ready only after its set-up succeeded, with a regression test (10d-int expert B-3)', () => {
+    for (const name of ['cs-db-sqlite-ado-single', 'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single', 'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single']) {
+      const files = [...textFiles(gen(combo(name)))];
+      const source = (file: string): string => files.find(([path]) => path.endsWith(`/Tests/Db/${file}`))?.[1] ?? '';
+      expect(source('UserRepositoryTests.cs'), name).toContain('await SchemaGate.RunOnceAsync(provider + "|" + connectionString, () =>');
+      expect(source('UserRepositoryTests.cs'), name).not.toContain('SchemaReady');
+      expect(source('OnceGate.cs'), name).toMatch(/await setUp\(\);\n\s+done\.Add\(key\);/);
+      expect(source('OnceGateTests.cs'), name).toContain('public async Task RunsTheSetUpAgainAfterItFailed()');
+      expect(source('OnceGateTests.cs'), name).toContain('public async Task RunsTheSetUpAgainAfterItWasCancelled()');
+    }
+    expect([...gen(combo('cs-db-no-examples-single')).keys()].filter((path) => path.includes('OnceGate'))).toEqual([]);
+  });
+
+  it('keeps the connection strings out of the messages and logs of the database code (10d-int expert N-8)', () => {
+    for (const name of [...combos.keys()].filter((n) => n.startsWith('cs-db-'))) {
+      for (const [path, content] of textFiles(gen(combo(name)))) {
+        if (!path.endsWith('.cs')) continue;
+        // No interpolated connection string, and no DbUp EnsureDatabase (it logs the master connection string).
+        expect(content, `${name} ${path}`).not.toMatch(/\$"[^"\n]*\{[^{}"]*[Cc]onnectionString[^{}"]*\}|EnsureDatabase/);
+        expect(content, `${name} ${path}`).not.toMatch(/Console\.Write|LogInformation\([^)]*[Cc]onnection/);
+      }
+    }
+  });
+
+  it('starts no prose line of the README with a stray space (10d-int QA L2)', () => {
+    for (const name of [...combos.keys()].filter((n) => n.startsWith('cs-'))) {
+      const strays = text(gen(combo(name)), 'README.md')
+        .split('\n')
+        .filter((line) => /^ \S/.test(line));
+      expect(strays, name).toEqual([]);
+    }
+  });
+
+  it('keeps the Db helpers but generates no database test without examples', () => {
+    const paths = [...gen(combo('cs-db-no-examples-single')).keys()];
+    expect(paths).toContain('tests/CsDbNoExamplesSingle.Tests/Db/SqlDatabase.cs');
+    expect(paths.filter((p) => /\/Tests\/Db\/\w+Tests\.cs$/.test(p))).toEqual([]);
+    expect(paths.filter((p) => p.endsWith('.sql'))).toEqual([]);
+  });
+
+  it('documents the databases in the README only when the db step has a choice', () => {
+    expect(text(gen(combo('cs-db-postgresql-dapper-dbup-tc-single')), 'README.md')).toContain('## Databases');
+    expect(text(gen(combo('cs-defaults-single')), 'README.md')).not.toContain('## Databases');
+  });
+
+  it('joins the README lists with "and" and names only the big images of the chosen servers (QA 10d L-4)', () => {
+    const base = combo('cs-db-sqlite-ado-single');
+    const readme = (db: string[]): string =>
+      text(gen({ ...base, choices: { ...base.choices, db } }), 'README.md').replace(/\s+/g, ' ');
+    const mssql = readme(['ado-net', 'dapper', 'mssql', 'postgresql', 'testcontainers']);
+    expect(mssql).toContain('by provider name (`postgresql` and `mssql`)');
+    expect(mssql).toContain('every data access library (ADO.NET and Dapper)');
+    expect(mssql).toContain('on PostgreSQL and SQL Server in Docker containers');
+    expect(mssql).toContain('| PostgreSQL | `postgres:17-alpine` | PostgreSQL License |');
+    expect(mssql).toContain('| SQL Server | `mcr.microsoft.com/mssql/server:2022-latest` | ⚠ SQL Server Developer Edition');
+    expect(mssql).toContain('pulls the images (SQL Server about 1-1.5 GB):');
+    expect(mssql).not.toContain('Oracle');
+    const both = readme(['dapper', 'mssql', 'oracle', 'redis', 'testcontainers']);
+    expect(both).toContain('pulls the images (SQL Server and Oracle Database about 1-1.5 GB each):');
+    expect(both).toContain('| Oracle Database Free | `gvenzl/oracle-free:23-slim-faststart` | ⚠ Oracle Free Use Terms and Conditions');
+    expect(both).toContain('| Valkey (Redis-compatible) | `valkey/valkey:8-alpine` | BSD-3-Clause |');
+    expect(readme(['dapper', 'postgresql', 'testcontainers'])).toContain('The first run pulls the images:');
+  });
+
+  it('marks MongoDB restrictive for its SSPL server, and names the server licenses of MongoDB and Redis (10d-int expert B-2)', () => {
+    const mongodb = catalog.options.find((o) => o.id === 'mongodb')!;
+    expect(mongodb.license).toMatchObject({ spdx: 'Apache-2.0', restrictive: true });
+    expect(mongodb.license.note?.en).toContain('Server Side Public License v1 (SSPL-1.0)');
+    expect(catalog.options.find((o) => o.id === 'redis')!.license.restrictive).toBeUndefined();
+    const base = combo('cs-db-sqlite-ado-single');
+    const readme = (db: string[]): string =>
+      text(gen({ ...base, choices: { ...base.choices, db } }), 'README.md').replace(/\s+/g, ' ');
+    const plain = readme(['mongodb', 'redis']);
+    expect(plain).toContain('⚠ The driver is Apache-2.0, but the MongoDB server is under the Server Side Public License v1 (SSPL-1.0)');
+    expect(plain).toContain('Valkey, its BSD-3-Clause fork, speaks the same protocol.');
+    const containers = readme(['mongodb', 'redis', 'testcontainers']);
+    expect(containers).toContain('| MongoDB | `mongo:8.0` | ⚠ Server Side Public License v1 (SSPL-1.0), not OSI-approved |');
+    expect(containers).toContain('speaks the same protocol and is the server of the Docker tests.');
+    expect(containers).toContain('every server but Valkey gets a new random password');
+  });
+
+  it('explains the Microsoft.Bcl.Cryptography pin next to its version (QA 10d L-7)', () => {
+    const props = text(gen(combo('cs-db-mariadb-mssql-dapper-dbup-tc-single')), 'Directory.Packages.props');
+    expect(props).toMatch(/GHSA-jhxf-6qff-p2jg[^]*-->\n {4}<PackageVersion Include="Microsoft\.Bcl\.Cryptography"/);
+    expect(text(gen(combo('cs-db-postgresql-ado-configured-single')), 'Directory.Packages.props')).not.toContain('<!-- A transitive pin');
+    // The option jwt pins the package without the SQL Server driver: the comment about the driver stays out.
+    const jwt = text(gen(combo('cs-utilities-offline-single')), 'Directory.Packages.props');
+    expect(jwt).toContain('Include="Microsoft.Bcl.Cryptography"');
+    expect(jwt).not.toContain('Microsoft.Data.SqlClient');
+    expect(props).not.toContain('The option jwt');
+    const mssql = combo('cs-db-mariadb-mssql-dapper-dbup-tc-single');
+    const both = text(gen({ ...mssql, choices: { ...mssql.choices, utilities: ['jwt'] } }), 'Directory.Packages.props');
+    expect(both).toMatch(/option mssql[^]*The option jwt needs the pin too[^\n]*-->\n {4}<PackageVersion Include="Microsoft\.Bcl\.Cryptography"/);
+  });
+
+  it('promises the database tests of the container run only where the TEST_* variables configure them', () => {
+    const base = combo('cs-db-infra-docker-cloud-xunit-single');
+    const readme = (db: string[], infrastructure: string[], includeExamples = true): string =>
+      text(gen({ ...base, project: { ...base.project, includeExamples }, choices: { ...base.choices, web: ['playwright'], db, infrastructure } }), 'README.md');
+    const promise = 'The smoke run leaves out the tests that need a database server';
+    expect(readme(['postgresql', 'dapper'], ['docker'])).toContain(promise);
+    expect(readme(['mongodb'], ['docker'])).toContain(promise);
+    // Testcontainers: the tests are of the category Docker and start their own server.
+    expect(readme(['postgresql', 'dapper', 'testcontainers'], ['docker'])).not.toContain(promise);
+    // Without the examples no test reads the variables.
+    expect(readme(['postgresql', 'dapper'], ['docker'], false)).not.toContain(promise);
+    // SQLite needs no server.
+    expect(readme(['sqlite', 'dapper'], ['docker'])).not.toContain(promise);
+  });
+
+  it('passes the database settings through compose.yaml and pulls the images of DbContainers.cs in the docker job', () => {
+    const base = combo('cs-db-infra-docker-cloud-xunit-single');
+    const withDocker = (db: string[], structure: 'single' | 'multi' = 'single'): FileTree =>
+      gen({ ...base, structure, choices: { ...base.choices, web: ['playwright'], db, infrastructure: ['docker'] } });
+    const databaseKeys = (content: string): string[] =>
+      [...content.matchAll(/^(?:# | +- )(TEST_(?:DB|MONGO|REDIS)[A-Z]+)=?$/gm)].map((m) => m[1]!);
+    for (const db of [['ado-net', 'postgresql'], ['mongodb'], ['redis'], ['dapper', 'sqlite', 'mongodb', 'redis'], []]) {
+      const tree = withDocker(db);
+      const keys = databaseKeys(text(tree, 'compose.yaml'));
+      expect(keys, db.join()).toEqual(databaseKeys(text(tree, '.env.example')));
+      expect(keys.length > 0, db.join()).toBe(db.length > 0);
+      expect(text(tree, '.github/workflows/tests.yml'), db.join()).not.toContain('Pull the database images');
+    }
+    for (const structure of ['single', 'multi'] as const) {
+      const tree = withDocker(['ado-net', 'postgresql', 'testcontainers'], structure);
+      const file = /\{64\}' (\S+) \| sort -u\)/.exec(text(tree, '.github/workflows/tests.yml'))?.[1];
+      expect(file, structure).toMatch(/\/Db\/DbContainers\.cs$/);
+      // Longer than the start limit of a container (10 minutes), so the TimeoutException comes first.
+      expect(text(tree, '.github/workflows/tests.yml'), structure).toContain('--blame-hang-timeout 15m --blame-hang-dump-type none --filter Category=Docker');
+      expect(text(tree, file!).match(/[^"]+@sha256:[0-9a-f]{64}/g), structure).toHaveLength(1);
+    }
+  });
+
+  it('does not repeat a name of CS_RESERVED_NAMES among the database names', () => {
+    expect([...CS_DB_RESERVED_NAMES].filter((name) => CS_RESERVED_NAMES.has(name))).toEqual([]);
+  });
+
+  it('reserves the database names for the root namespace only with a db option (QA 10d L-6)', () => {
+    const base = combo('cs-db-sqlite-ado-single');
+    const named = (artifactId: string, db: string[]): string =>
+      csLayoutOf(resolveCs({ ...base, project: { ...base.project, artifactId }, choices: { ...base.choices, db } })).name;
+    for (const id of ['database', 'session', 'create']) {
+      const plain = csNameOf(id);
+      expect(CS_DB_RESERVED_NAMES.has(plain), id).toBe(true);
+      expect(named(id, []), id).toBe(plain);
+      expect(named(id, ['ado-net']), id).toBe(`${plain}Framework`);
+    }
+    expect(named('task', [])).toBe('TaskFramework');
+  });
+
+  it('names the secret stores of the chosen config options and the image terms of the chosen servers (10d expert S-1, S-4)', () => {
+    const base = combo('cs-db-sqlite-ado-single');
+    const readme = (db: string[], config: string[]): string =>
+      text(gen({ ...base, choices: { ...base.choices, db, config } }), 'README.md').replace(/\s+/g, ' ');
+    const secrets = (config: string[]): string | undefined =>
+      /with its password, in (.*?), never in/.exec(readme(['ado-net', 'sqlite'], config))?.[1];
+    expect(secrets([])).toBe('an environment variable');
+    expect(secrets(['ms-configuration'])).toBe('an environment variable or the user secrets');
+    expect(secrets(['dotnetenv'])).toBe('an environment variable or the git-ignored `.env`');
+    expect(secrets(['ms-configuration', 'dotnetenv'])).toBe('an environment variable, the user secrets or the git-ignored `.env`');
+    const mssql = readme(['dapper', 'mssql', 'testcontainers'], []);
+    expect(mssql).toContain('pinned by the digest of its tag');
+    expect(mssql).toContain('`ACCEPT_EULA=Y`');
+    expect(mssql).not.toContain('Oracle Free Use');
+    const oracle = readme(['dapper', 'oracle', 'testcontainers'], []);
+    expect(oracle).toContain('Oracle Free Use Terms and Conditions');
+    expect(oracle).not.toContain('ACCEPT_EULA');
+  });
+
+  it('masks the password of a MongoDB and a Redis connection string and checks it in a smoke test (10d expert C-4)', () => {
+    const files = gen(combo('cs-db-mongodb-redis-tc-single'));
+    for (const helper of ['DocumentDatabase', 'KeyValueStore']) {
+      const [, content] = [...textFiles(files)].find(([path]) => path.endsWith(`/Db/${helper}.cs`)) ?? [];
+      expect(content, helper).toContain('public static string Mask(string connectionString)');
+    }
+    for (const tests of ['MongoTests', 'RedisTests']) {
+      const [, content] = [...textFiles(files)].find(([path]) => path.endsWith(`/Tests/Db/${tests}.cs`)) ?? [];
+      expect(content, tests).toMatch(/\[Category\("Smoke"\)\]\n {4}public void MasksThePassword\(\)/);
+    }
+  });
+
+  it('writes .env.example with DotNetEnv, listing the keys of the chosen options commented out and empty (10d expert round 3, R-C276)', () => {
+    const base = combo('cs-db-sqlite-ado-single');
+    const example = (db: string[], config: string[]): string | undefined => {
+      const files = gen({ ...base, choices: { ...base.choices, db, config } });
+      return files.has('.env.example') ? text(files, '.env.example') : undefined;
+    };
+    expect(example(['ado-net', 'postgresql', 'mongodb'], ['ms-configuration'])).toBeUndefined();
+    const keys = (env: string | undefined): string[] => {
+      const lines = (env ?? '').split('\n').filter((line) => line !== '');
+      expect(lines.filter((line) => !line.startsWith('#'))).toEqual([]);
+      return lines.filter((line) => /^# (ENV|TEST_[A-Z]+)=/.test(line)).map((line) => line.slice(2));
+    };
+    const db = example(['ado-net', 'postgresql', 'sqlite', 'mongodb', 'redis'], ['dotnetenv']);
+    expect(keys(db)).toEqual([
+      'ENV=', 'TEST_BASEURL=', 'TEST_DBPROVIDER=', 'TEST_DBCONNECTIONSTRING=', 'TEST_MONGOCONNECTIONSTRING=', 'TEST_REDISCONNECTIONSTRING=',
+    ]);
+    expect(db).toContain('# The database under test: postgresql, sqlite (default postgresql)');
+    expect(db).toContain('#   postgresql: Host=localhost;Port=5432;Database=tests;Username=tests;Password=<password>\n#   sqlite: Data Source=tests.db\n');
+    expect(db).not.toMatch(/mssql|oracle|mysql|TESTCONTAINERS|REQUIRE_DOCKER/);
+    const redisOnly = example(['redis'], ['dotnetenv']);
+    expect(keys(redisOnly)).toEqual(['ENV=', 'TEST_BASEURL=', 'TEST_REDISCONNECTIONSTRING=']);
+    // With containers also the variables of the Docker tests.
+    const containers = example(['ado-net', 'postgresql', 'testcontainers'], ['dotnetenv']);
+    for (const key of ['TESTCONTAINERS_BIND_ADDRESS', 'TESTCONTAINERS_START_TIMEOUT_MINUTES', 'REQUIRE_DOCKER']) {
+      expect(containers).toMatch(new RegExp(`^# ${key}=$`, 'm'));
+    }
+    // Without DotNetEnv there is no .env.example.
+    expect(gen({ ...combo('cs-defaults-single'), choices: { ...combo('cs-defaults-single').choices, config: ['ms-configuration'] } }).has('.env.example')).toBe(false);
+    const web = gen({ ...combo('cs-defaults-single'), choices: { ...combo('cs-defaults-single').choices, db: ['ado-net', 'postgresql'], config: ['dotnetenv'] } });
+    expect(keys(text(web, '.env.example'))).toEqual([
+      'ENV=', 'TEST_BASEURL=', 'TEST_LOCALE=', 'TEST_VIEWPORTWIDTH=', 'TEST_DBPROVIDER=', 'TEST_DBCONNECTIONSTRING=',
+    ]);
   });
 });
 
@@ -777,7 +1249,9 @@ describe('infrastructure (plan 10h)', () => {
       const tree = gen(selection);
       const attrs = runnerAttrsOf(selection.choices.runner![0]!, 0, 'other');
       const code = textFiles(tree).filter(([path]) => path.endsWith('.cs')).map(([, content]) => content).join('\n');
-      const gated = [code.includes(attrs.docker) ? 'Docker' : '', code.includes(attrs.cloud) ? 'Cloud' : ''].filter((c) => c !== '');
+      // With Testcontainers the category is out of the run also without the examples: the user's own tests carry it.
+      const containers = selection.choices['db']?.includes('testcontainers') === true;
+      const gated = [containers || code.includes(attrs.docker) ? 'Docker' : '', code.includes(attrs.cloud) ? 'Cloud' : ''].filter((c) => c !== '');
       const props = text(tree, 'Directory.Build.props');
       if (gated.length === 0) expect(props, name).not.toContain('VSTestTestCaseFilter');
       else expect(props, name).toContain(`<VSTestTestCaseFilter>${gated.map((c) => `${attrs.category}!=${c}`).join('&amp;')}</VSTestTestCaseFilter>`);
@@ -823,7 +1297,7 @@ describe('infrastructure (plan 10h)', () => {
     expect(job).toMatch(/^\n {2}docker:\n {4}if: github\.event_name != 'pull_request'\n/);
     expect(job).toContain('RUN_DOCKER_TESTS: ${{ vars.RUN_DOCKER_TESTS }}');
     expect(job).toContain("REQUIRE_DOCKER: '1'");
-    expect(job).toContain('run: dotnet test --no-build --blame-hang-timeout 10m --filter TestCategory=Docker');
+    expect(job).toContain('run: dotnet test --no-build --blame-hang-timeout 10m --blame-hang-dump-type none --filter TestCategory=Docker');
     expect(job).not.toContain('docker compose config');
     expect(job).not.toMatch(/\n\n\n/);
     const env = text(tree, '.env.example');
@@ -848,5 +1322,251 @@ describe('infrastructure (plan 10h)', () => {
     const selenium = gen(combo('cs-infra-selenium-xunit-single'));
     expect(text(selenium, 'README.md')).not.toContain('BROWSERSTACK_BROWSER');
     expect(text(selenium, '.env.example')).not.toContain('TESTMU_BROWSER');
+  });
+});
+
+describe('reports, test management and snapshots (plan 10e)', () => {
+  const ci = '.github/workflows/tests.yml';
+
+  it('copies the ReportPortal NUnit extension where NUnit Engine finds it (#100) and keeps ReportPortal off by default', () => {
+    const tree = gen(combo('cs-reportportal-single'));
+    const { testsDir } = csLayoutOf(resolveCs(combo('cs-reportportal-single')));
+    expect(text(tree, 'Directory.Build.targets')).toContain('DestinationFolder="$(TargetDir)NUnit.Extension.ReportPortal/tools/$(TargetFramework)/"');
+    expect(JSON.parse(text(tree, `${testsDir}/ReportPortal.json`))).toMatchObject({ enabled: false });
+    expect(text(tree, ci)).toMatch(/RP_ENABLED: .*secrets\.RP_API_KEY != '' && 'true' \|\| 'false'/);
+    const defaults = gen(combo('cs-defaults-single'));
+    expect(defaults.has('Directory.Build.targets')).toBe(false);
+    expect([...defaults.keys()].some((p) => p.endsWith('/ReportPortal.json'))).toBe(false);
+    expect(text(defaults, ci)).not.toContain('RP_');
+  });
+
+  it('links an example test to its case and uploads the JUnit report only for Xray, Zephyr Scale and TestRail', () => {
+    const cases = [
+      ['cs-tms-xray-single', 'XrayLinkTests', 'Import the results into Xray'],
+      ['cs-tms-zephyr-scale-single', 'ZephyrScaleLinkTests', 'Send the results to Zephyr Scale'],
+      ['cs-tms-testrail-single', 'TestRailLinkTests', 'Send the results to TestRail'],
+      ['cs-tms-qase-single', 'QaseLinkTests', undefined],
+      ['cs-tms-allure-testops-single', undefined, undefined],
+      ['cs-tms-azure-test-plans-single', undefined, undefined],
+    ] as const;
+    for (const [name, testClass, step] of cases) {
+      const tree = gen(combo(name));
+      const tmsTests = [...tree.keys()].filter((p) => p.includes('/Tests/Tms/')).map((p) => p.replace(/^.*\/(\w+)\.cs$/, '$1'));
+      expect(tmsTests, name).toEqual(testClass === undefined ? [] : [testClass]);
+      const workflow = tree.has(ci) ? text(tree, ci) : '';
+      expect(workflow.includes('  tms-upload:'), name).toBe(step !== undefined);
+      if (step !== undefined) expect(workflow, name).toContain(`- name: ${step}`);
+    }
+    expect(text(gen(combo('cs-tms-allure-testops-single')), ci)).toContain('allurectl watch --results tests/CsTmsAllureTestopsSingle.Tests/bin/Debug/net10.0/allure-results -- "$@"');
+    expect(text(gen(combo('cs-tms-qase-single')), ci)).toMatch(/QASE_MODE: .*'testops' \|\| 'off'/);
+    expect(text(gen(combo('cs-tms-azure-test-plans-single')), 'README.md')).toContain('PublishTestResults@2');
+  });
+
+  it('names the property and the display name of a test the way each runner does (R-C302)', () => {
+    expect(runnerAttrsOf('xunit-v3', 0, 'other')).toMatchObject({ property: 'Trait', namedTest: '' });
+    expect(runnerAttrsOf('mstest', 2, 'other')).toMatchObject({ property: 'TestProperty', namedTest: 'TestMethod(DisplayName = ' });
+    // The JUnit logger writes the method name of an xUnit test, so the Zephyr Scale case key is there, not in DisplayName.
+    const xunit = combo('cs-tms-zephyr-scale-xunit-single');
+    const link = text(gen(xunit), `${csLayoutOf(resolveCs(xunit)).testsDir}/Tests/Tms/ZephyrScaleLinkTests.cs`);
+    expect(link).toContain('public void PROJ_T1_IsLinkedToItsZephyrScaleCase()');
+    expect(link).not.toContain('DisplayName =');
+  });
+
+  it('sends results to ReportPortal with the logger of .runsettings in every xUnit v3 and MSTest project (R-C301)', () => {
+    for (const name of ['cs-reportportal-xunit-multi', 'cs-reportportal-mstest-single']) {
+      const tree = gen(combo(name));
+      const ids = packageVersions(text(tree, 'Directory.Packages.props')).map((p) => p.id);
+      expect(ids, name).toContain('ReportPortal.VSTest.TestLogger');
+      expect(ids, name).not.toContain('ReportPortal.NUnit');
+      expect(tree.has('Directory.Build.targets'), name).toBe(false);
+      const projects = csTestProjects(csLayoutOf(resolveCs(combo(name))));
+      expect(projects.length, name).toBe(name.endsWith('-multi') ? 2 : 1);
+      for (const { dir } of projects) {
+        expect(text(tree, `${dir}/.runsettings`), dir).toContain('<Logger friendlyName="ReportPortal" />');
+        expect(JSON.parse(text(tree, `${dir}/ReportPortal.json`)), dir).toMatchObject({ enabled: false, analytics: { enabled: false } });
+      }
+      expect([...tree.keys()].filter((p) => p.endsWith('/ReportPortal.json')).length, name).toBe(projects.length);
+    }
+    expect(text(gen(combo('cs-reportportal-single')), 'tests/CsReportportalSingle.Tests/.runsettings')).not.toContain('friendlyName="ReportPortal"');
+  });
+
+  it('never gives the ReportPortal logger a file of an MSTest result on Linux (R-C310)', () => {
+    const base = combo('cs-reportportal-mstest-single');
+    for (const web of ['playwright', 'selenium']) {
+      const tree = gen({ ...base, choices: { ...base.choices, web: [web] } });
+      const dir = 'tests/CsReportportalMstestSingle.Tests';
+      expect(text(tree, `${dir}/Support/ResultFiles.cs`), web).toContain('!OperatingSystem.IsWindows()');
+      const baseTest = text(tree, `${dir}/Support/BaseTest.cs`);
+      expect(baseTest, web).toContain('ResultFiles.Add(TestContext, ');
+      expect(baseTest, web).not.toContain('TestContext.AddResultFile(');
+      expect(text(tree, 'README.md'), web).toContain(`screenshot and ${web === 'selenium' ? 'page source' : 'Playwright trace'} of a failed test`);
+    }
+    const multi = gen({ ...base, structure: 'multi' });
+    expect([...multi.keys()].filter((p) => p.endsWith('/ResultFiles.cs'))).toEqual(['tests/CsReportportalMstestSingle.Web.Tests/Support/ResultFiles.cs']);
+    const off = gen({ ...base, choices: { ...base.choices, reports: [] } });
+    expect([...off.keys()].some((p) => p.endsWith('/ResultFiles.cs'))).toBe(false);
+  });
+
+  it('names the files a failed web test really sends to Qase and Allure TestOps', () => {
+    for (const name of ['cs-tms-qase-single', 'cs-tms-allure-testops-single']) {
+      const base = combo(name);
+      for (const web of ['playwright', 'selenium']) {
+        const readme = text(gen({ ...base, choices: { ...base.choices, web: [web] } }), 'README.md').replace(/\s+/g, ' ');
+        expect(readme, `${name} ${web}`).toContain(`screenshot and ${web === 'selenium' ? 'page source' : 'Playwright trace'} of a failed test`);
+      }
+    }
+  });
+
+  it('copies the whole TestData folder for the file helpers, also without the examples (R-C311)', () => {
+    for (const name of ['cs-data-files-single', 'cs-data-files-xunit-single', 'cs-data-files-mstest-multi']) {
+      for (const includeExamples of [true, false]) {
+        const selection = combo(name);
+        const chosen = { ...selection, project: { ...selection.project, includeExamples } };
+        const layout = csLayoutOf(resolveCs(chosen));
+        const csproj = layout.projects.find((p) => p.dir === layout.frameworkDir)!.csproj;
+        const rules = text(gen(chosen), csproj).split('\n').filter((line) => line.includes('TestData/'));
+        expect(rules, `${name} ${includeExamples}`).toEqual(['    <None Update="TestData/**" CopyToOutputDirectory="PreserveNewest" />']);
+      }
+    }
+  });
+
+  it('reads the reports of every test project (R-C303)', () => {
+    const xray = text(gen(combo('cs-tms-xray-xunit-multi')), ci);
+    expect(xray).toContain('path: tests/*/TestResults/*.junit.xml');
+    expect(xray).toContain('for report in test-results/**/*.junit.xml; do');
+    const allure = gen(combo('cs-reportportal-nunit-multi'));
+    for (const area of ['Api', 'Web']) {
+      const dir = `tests/CsReportportalNunitMulti.${area}.Tests/bin/Debug/net10.0/allure-results`;
+      const exists = [...allure.keys()].some((p) => p.startsWith(`tests/CsReportportalNunitMulti.${area}.Tests/`));
+      expect(text(allure, ci).includes(`--results ${dir}`), area).toBe(exists);
+      expect(text(allure, 'README.md').includes(dir), area).toBe(exists);
+    }
+  });
+
+  it('refuses the reporters that do not work on VSTest or have no stable package for a runner (R-C300)', () => {
+    const conflictsOf = (id: string) =>
+      (catalog.options.find((o) => o.id === id)?.constraints ?? []).flatMap((c) => (c.type === 'conflictsWith' ? c.options : []));
+    const nunitOnly = [['reports', 'allure3'], ['tms', 'allure-testops'], ['tms', 'qase']] as const;
+    for (const runner of ['xunit-v3', 'mstest']) {
+      for (const [step, id] of nunitOnly) {
+        const base = combo('cs-tms-xray-mstest-single');
+        const selection = { ...base, choices: { ...base.choices, runner: [runner], [step]: [id] } };
+        expect(() => resolveCs(selection), `${runner} ${id}`).toThrow(new RegExp(`SELECTED_DISABLED\\([^)]*${id}`));
+        expect(conflictsOf(id), `${runner} ${id}`).toContain(runner);
+      }
+    }
+    const mstest = combo('cs-data-files-mstest-multi');
+    expect(() => resolveCs({ ...mstest, choices: { ...mstest.choices, assertions: ['snapshot'] } })).toThrow(/SELECTED_DISABLED\(snapshot\)/);
+    expect(conflictsOf('snapshot')).toEqual(['mstest']);
+    const ids = packageVersions(text(gen(combo('cs-data-files-xunit-single')), 'Directory.Packages.props')).map((p) => p.id);
+    expect(ids).toContain('Snapshooter.Xunit3');
+    expect(ids).not.toContain('Snapshooter.NUnit');
+  });
+
+  it('writes no memory dump of a hung test in any CI: it would put the tokens of the run into the artifacts (R-C308)', () => {
+    let runs = 0;
+    for (const [name, selection] of combos) {
+      for (const [path, content] of textFiles(gen(selection))) {
+        for (const line of content.split('\n').filter((l) => l.includes('--blame-hang-timeout'))) {
+          runs++;
+          expect(line, `${name}: ${path}`).toMatch(/--blame-hang-timeout \d+m --blame-hang-dump-type none/);
+        }
+      }
+    }
+    expect(runs).toBeGreaterThan(0);
+  });
+
+  it('takes snapshots with Snapshooter, never with Verify (OSMF EULA, D-22)', () => {
+    const ids = packageVersions(text(gen(combo('cs-shouldly-snapshot-single')), 'Directory.Packages.props')).map((p) => p.id);
+    expect(ids).toContain('Snapshooter.NUnit');
+    expect(ids.some((id) => /^Verify(\.|$)/.test(id))).toBe(false);
+  });
+});
+
+describe('utilities, devices, non-functional checks and analyzers (plan 10f)', () => {
+  it('leaves the Docker category out of dotnet test and runs it in the docker job of the CI exactly with a container option', () => {
+    const docker = gen(combo('cs-utilities-docker-single'));
+    expect(text(docker, 'Directory.Build.props')).toContain('<VSTestTestCaseFilter>Category!=Docker</VSTestTestCaseFilter>');
+    expect(text(docker, '.github/workflows/tests.yml')).toContain('--filter Category=Docker');
+    const offline = gen(combo('cs-utilities-offline-single'));
+    expect(text(offline, 'Directory.Build.props')).not.toContain('VSTestTestCaseFilter');
+    expect(text(offline, '.github/workflows/tests.yml')).not.toContain('Category=Docker');
+  });
+
+  it('uploads the non-functional reports only with an option that writes them', () => {
+    expect(text(gen(combo('cs-a11y-visual-playwright-single')), '.github/workflows/tests.yml')).toContain('**/nonfunctional-reports/');
+    expect(text(gen(combo('cs-hardware-simulators-single')), '.github/workflows/tests.yml')).not.toContain('nonfunctional-reports');
+  });
+
+  it('writes the StyleCop section of .editorconfig and the sonar job only for their options', () => {
+    const analyzers = gen(combo('cs-quality-analyzers-single'));
+    expect(text(analyzers, '.editorconfig')).toContain('dotnet_diagnostic.SA1101.severity = none');
+    expect(text(analyzers, '.github/workflows/tests.yml')).toContain('dotnet sonarscanner begin');
+    const defaults = gen(combo('cs-defaults-single'));
+    expect(text(defaults, '.editorconfig')).not.toContain('StyleCop');
+    expect(text(defaults, '.github/workflows/tests.yml')).not.toContain('sonar');
+  });
+
+  it('writes the examples of every option with the attributes and assertions of the chosen runner (R-C331)', () => {
+    const forbidden: Record<string, RegExp> = {
+      'cs-10f-all-xunit-multi': /\[Test\]|\[TestMethod\]|Assert\.That\(|Assert\.IsTrue\(|NUnit\./,
+      'cs-10f-all-mstest-multi': /\[Test\]|\[Fact\]|Assert\.That\(|Assert\.Equal\(|NUnit\.|Xunit/,
+    };
+    for (const [name, foreign] of Object.entries(forbidden)) {
+      const sources = textFiles(gen(combo(name))).filter(([path]) => path.endsWith('.cs'));
+      expect(sources.filter(([, content]) => foreign.test(content)).map(([path]) => path), name).toEqual([]);
+      for (const file of ['LoadTests.cs', 'SecurityScanTests.cs', 'OpcUaDeviceDockerTests.cs', 'SshCommandsTests.cs', 'AccessibilityTests.cs']) {
+        expect(sources.some(([path]) => path.endsWith(`/${file}`)), `${name}: ${file}`).toBe(true);
+      }
+    }
+  });
+
+  it('gives the analyzers to every project of a multi solution and the test doubles only to the test projects (R-C337)', () => {
+    for (const name of ['cs-10f-all-xunit-multi', 'cs-10f-all-mstest-multi']) {
+      const projects = textFiles(gen(combo(name))).filter(([path]) => path.endsWith('.csproj'));
+      expect(projects.length).toBeGreaterThanOrEqual(3);
+      for (const [path, content] of projects) {
+        const references = packageReferences(content);
+        for (const analyzer of ['StyleCop.Analyzers', 'Roslynator.Analyzers', 'Microsoft.CodeAnalysis.NetAnalyzers']) expect(references, path).toContain(analyzer);
+        if (path.startsWith('src/')) expect(references, path).not.toContain('NSubstitute');
+      }
+    }
+  });
+
+  it('publishes the container ports on 127.0.0.1 and gates every Docker test on the engine (R-C330, R-C333)', () => {
+    for (const name of ['cs-10f-all-xunit-multi', 'cs-10f-all-mstest-multi', 'cs-utilities-docker-single', 'cs-nonfunctional-docker-single', 'cs-hardware-opcua-docker-single']) {
+      const selection = combo(name);
+      const attrs = runnerAttrsOf(selection.choices.runner![0]!, 0, 'other');
+      for (const [path, content] of textFiles(gen(selection)).filter(([file]) => file.endsWith('.cs'))) {
+        if (content.includes('.WithPortBinding(')) expect(content, `${name}: ${path}`).toContain('DockerRuntime.OnLoopback');
+        if (path.includes('/Tests/') && content.includes(attrs.docker)) expect(content, `${name}: ${path}`).toContain('DockerRuntime.');
+      }
+    }
+  });
+
+  it('writes the utilities section and folder into the README only when the project has them (review 10f M2, M3)', () => {
+    const polly = text(gen(combo('cs-api-all-single')), 'README.md');
+    expect(polly).not.toContain('## Utilities, devices and non-functional checks');
+    expect(polly).not.toContain('  Utilities/ ');
+    for (const name of ['cs-utilities-offline-single', 'cs-utilities-docker-single', 'cs-10f-no-examples-single', 'cs-10f-all-xunit-multi']) {
+      const tree = gen(combo(name));
+      const readme = text(tree, 'README.md');
+      expect(readme, name).toContain('## Utilities, devices and non-functional checks');
+      expect(readme.includes('  Utilities/ '), name).toBe([...tree.keys()].some((path) => path.includes('/Utilities/') && !path.includes('/Tests/')));
+      expect(readme, name).not.toContain('docker.junit.xml');
+    }
+  });
+
+  it('adds the Loadable Component and axe for Selenium only with Selenium (R-C338, R-C339)', () => {
+    const tree = gen(combo('cs-patterns-selenium-single'));
+    const file = (end: string): string => textFiles(tree).find(([path]) => path.endsWith(end))?.[1] ?? '';
+    expect(file('/Pages/LoginPageLoadable.cs')).toContain(': LoadableComponent<LoginPageLoadable>');
+    expect(file('/Nonfunctional/AccessibilityChecker.cs')).toContain('new AxeBuilder(driver)');
+    expect(file('/Nonfunctional/AccessibilityChecker.cs')).not.toContain('Playwright');
+    const playwright = combo('cs-a11y-visual-playwright-single');
+    const choices = { ...playwright.choices, patterns: ['loadable-component'], nonfunctional: ['axe-selenium'] };
+    expect(validateSelection(catalog, { ...playwright, choices }).map((issue) => `${issue.code} ${issue.optionId}`)).toEqual(
+      expect.arrayContaining(['SELECTED_DISABLED loadable-component', 'SELECTED_DISABLED axe-selenium']),
+    );
   });
 });

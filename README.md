@@ -14,7 +14,7 @@ The builder generates frameworks in four programming languages. Each language ha
 | Java (default) | `catalog/java` | Maven or Gradle (Kotlin DSL), JDK 17/21/25 | JUnit 5/6 or TestNG (Cucumber, Serenity BDD and Karate as options) | single, multi-module |
 | TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test (default), Vitest or Jest | single, multi-module (workspaces) |
 | Python | `catalog/python` | uv, Poetry or pip; Python 3.12, 3.13, 3.14 or 3.15 | pytest (pytest-playwright) | single, multi-module |
-| C# | `catalog/csharp` | .NET 10 SDK, `.slnx` with Central Package Management | NUnit 4 (Playwright for .NET) | single |
+| C# | `catalog/csharp` | .NET 10 or 11 SDK, `.slnx` with Central Package Management | NUnit 4 (default), xUnit v3 or MSTest 4 | single, multi-project |
 
 **Picking TypeScript.** In the wizard, choose the language in the header before step 1. Switching asks for
 confirmation when the current selection differs from that language's defaults; the selection of each language stays
@@ -141,7 +141,8 @@ structlog as the alternative to loguru. Reports: ReportPortal (off until `RP_ENA
 (`npx allure@<version> … --host 127.0.0.1`). The new test management step: Xray, Zephyr Scale and TestRail import the
 JUnit XML in a separate GitHub Actions job; Qase (`QASE_MODE` off by default) and Allure TestOps (`allurectl watch`,
 the binary checked by SHA-256) report while the tests run; Azure Test Plans publishes runs in Azure Pipelines. Uploads
-and ReportPortal run only on nightly and manual runs, so pull-request runs never receive their secrets. All of them work
+and ReportPortal run only on nightly and manual runs, so pull-request runs never receive their secrets; in the other CI
+systems Qase and ReportPortal are switched off for pull requests too (CircleCI and TeamCity: for every push). All of them work
 with uv, Poetry and pip, single and multi-module.
 
 **Python plan 9f.** Four new steps mirror Java and TypeScript. Hardware (QAT): Modbus (pymodbus), MQTT (paho-mqtt),
@@ -206,7 +207,7 @@ show the value, so tests check token lengths or claims, never the text. HashiCor
 Secrets Manager (boto3 1.45.0, the pin of the `aws-sdk` option) implement one `SecretStore` protocol; the Vault
 address follows the same URL rules, also without a query or fragment (`VAULT_ALLOW_HTTP=1` allows http to a test
 server). Smoke tests run against in-process stubs; Keycloak, Vault and the moto emulator run in Docker under
-`pytest -m docker`, real cloud services only under `pytest -m cloud`, and neither runs in the generated CI. With any
+`pytest -m docker`, which the generated CI runs only when `RUN_DOCKER_TESTS` is true, and real cloud services only under `pytest -m cloud`, which it never runs. With any
 of these options the conftest hook of `infra/redact.py` masks `AUTH_CLIENT_SECRET`, `AUTH_PASSWORD`, `VAULT_TOKEN`
 and the AWS secret keys with `***` in the terminal, junit.xml and the HTML report, also without a remote browser.
 
@@ -264,8 +265,14 @@ JSON test data, Microsoft.Extensions.Configuration, DotNetEnv, Serilog, Allure, 
 Docker, the English and Ukrainian tutorials, ADRs, `AGENTS.md`, and GitHub with GitHub Actions; 10b adds .NET 11, xUnit.net v3,
 MSTest, Selenium WebDriver, retries of failed tests, Dependabot and gitleaks (both on by default), GitLab, Bitbucket and
 Azure DevOps Repos, and GitLab CI/CD, Azure Pipelines, Bitbucket Pipelines, CircleCI, Jenkins and TeamCity, with the
-starters `minimal` and `web-api`; only
-packages that pass the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
+starters `minimal` and `web-api`; 10d adds databases (ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL,
+MySQL, MariaDB, SQL Server and Oracle, MongoDB, Redis, migrations with DbUp or FluentMigrator, and throwaway servers with
+Testcontainers); 10e adds CSV, YAML and Excel test data, AutoFixture, dependency injection, NLog, Shouldly,
+Snapshooter, Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps and
+Azure Test Plans); 10f adds utilities (cloud storage SDKs, mail, SSH, PDF, HTML, JWT, mapping, test doubles), hardware
+clients with simulators, non-functional checks (axe-core, k6, OWASP ZAP, Toxiproxy, visual comparison, NuGet audit),
+StyleCop, Roslynator, .NET analyzers, Renovate, SonarQube, Object Mother and Loadable Component; only packages that pass
+the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
 are offered, and the harness audits the licence of every resolved package. `fb freshness`, `fb metrics`, `fb status`
 and `fb upgrade` do not support C# yet (plan 10i adds NuGet).
 
@@ -508,10 +515,12 @@ What the generated project can use:
   (JUnit extensions 1.1.0 with JUnit 6, 0.12.0 with JUnit 5; the report is imported through the Xray Cloud
   REST API), Zephyr Scale Cloud (Surefire XML through the REST API), TestRail (the Python `trcli` 1.16.0) and Allure
   TestOps (`allurectl watch`; needs Allure Report 2). The last three add nothing to the build. `@QaseId` / `@XrayTest`
-  example tests, a README section with the upload command and, with GitHub Actions, an upload step that runs only when its
-  secret is set (Xray, Zephyr Scale and TestRail: never for a pull request). ⚠ The uploads were not run against live services. Azure DevOps Test Plans (only with Azure Pipelines):
-  the pipeline always publishes the JUnit results (`PublishTestResults@2`) for association with test cases, and the
-  runtime parameter `testPlan` runs a plan's automated tests with `AzureTestPlan@0`. Zephyr Essential is not offered.
+  example tests, a README section with the upload command and, with GitHub Actions, an upload that runs only when its
+  secret is set and never for a pull request. In the other CI systems Qase and ReportPortal are switched off for pull requests too
+  (CircleCI and TeamCity: for every push). ⚠ The uploads were not run against live services. Azure DevOps Test Plans
+  (only with Azure Pipelines): the pipeline always publishes the JUnit results (`PublishTestResults@2`) for
+  association with test cases, and the runtime parameter `testPlan` runs a plan's automated tests with
+  `AzureTestPlan@0`. Zephyr Essential is not offered.
 - **Non-functional testing** (step 19, multi-select, optional; nothing is preselected). Accessibility with axe-core
   4.14.1 (Deque) for Selenium / Selenide or Playwright: `AccessibilityChecker` and a text report in `target/a11y/` (and
   Allure); a smoke check that the login page has no critical or serious violation, a WCAG 2.2 AA scan of every demo page
@@ -567,7 +576,7 @@ What the generated project can use:
   pushes (not on the nightly run).
 - **Infrastructure** (step 24, multi-select, optional; Docker is preselected in a fresh wizard). Containers: Docker or
   Podman get a `Dockerfile` whose image runs the smoke tests (the Playwright image or the Selenium standalone image of the
-  default browser with the Temurin JDK copied in, otherwise `eclipse-temurin`; tags pinned, Selenium images amd64 only),
+  default browser with the Temurin JDK copied in, otherwise `eclipse-temurin`; tags pinned; the Selenium images of Edge are amd64 only),
   `.dockerignore` and a `docker-compose.yml` with the `tests` service and, behind compose profiles, the services the
   selection needs (Selenium Grid, Playwright server, Keycloak, Vault, Kafka, RabbitMQ, SonarQube). Remote browsers:
   Selenium Grid 4.54.0 (Selenium, Selenide) or the Playwright 1.66.0 server, switched on by `browser.remote.url`

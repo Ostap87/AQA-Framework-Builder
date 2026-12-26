@@ -1,0 +1,70 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using Opc.Ua;
+
+namespace {{cs.name}}.Tests.Hardware;
+
+/// <summary>How the node ids of a plant model read: namespace index, identifier and its type, without a server.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class OpcUaNodeIdTests
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void ParsesAStringNodeId()
+    {
+        var nodeId = NodeId.Parse("ns=2;s=Line1.Press.Temperature");
+
+{{#if has.awesomeAssertions}}
+        nodeId.NamespaceIndex.Should().Be(2);
+        nodeId.IdType.Should().Be(IdType.String);
+        nodeId.IdentifierAsString.Should().Be("Line1.Press.Temperature");
+{{else if cs.xunit}}
+        Assert.Equal(2, nodeId.NamespaceIndex);
+        Assert.Equal(IdType.String, nodeId.IdType);
+        Assert.Equal("Line1.Press.Temperature", nodeId.IdentifierAsString);
+{{else if cs.mstest}}
+        Assert.AreEqual(2, nodeId.NamespaceIndex);
+        Assert.AreEqual(IdType.String, nodeId.IdType);
+        Assert.AreEqual("Line1.Press.Temperature", nodeId.IdentifierAsString);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(nodeId.NamespaceIndex, Is.EqualTo(2));
+            Assert.That(nodeId.IdType, Is.EqualTo(IdType.String));
+            Assert.That(nodeId.IdentifierAsString, Is.EqualTo("Line1.Press.Temperature"));
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void KnowsTheNodesOfTheStandard()
+    {
+        var currentTime = NodeId.Parse("i=2258");
+
+{{#if has.awesomeAssertions}}
+        currentTime.Should().Be(VariableIds.Server_ServerStatus_CurrentTime);
+{{else if cs.xunit}}
+        Assert.Equal(VariableIds.Server_ServerStatus_CurrentTime, currentTime);
+{{else if cs.mstest}}
+        Assert.AreEqual(VariableIds.Server_ServerStatus_CurrentTime, currentTime);
+{{else}}
+        Assert.That(currentTime, Is.EqualTo(VariableIds.Server_ServerStatus_CurrentTime));
+{{/if}}
+    }
+}
+{{/if}}

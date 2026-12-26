@@ -134,7 +134,7 @@ describe('Qase', () => {
 
   it('the workflow keeps Qase off without the secret', () => {
     const workflow = text(treeOf({ tms: ['qase'], ...CI }), WORKFLOW);
-    expect(workflow).toContain("QASE_MODE: ${{ secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}");
+    expect(workflow).toContain("QASE_MODE: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && secrets.QASE_TESTOPS_API_TOKEN != '' && 'testops' || 'off' }}");
     expect(() => parseYaml(workflow)).not.toThrow();
   });
 });

@@ -1,0 +1,50 @@
+id: roslynator
+step: quality
+group: checks
+name: Roslynator
+summary:
+  en: >-
+    Roslynator.Analyzers 5.1.0: about 200 Roslyn analyzers for simplifications, redundant code and common mistakes; they
+    report suggestions in the IDE and the build output, and a rule raised to a warning in .editorconfig fails the CI build.
+  uk: >-
+    Roslynator.Analyzers 5.1.0: близько 200 аналізаторів Roslyn для спрощень, зайвого коду й типових помилок; вони
+    показують підказки в IDE та виводі збірки, а правило, підняте до попередження в .editorconfig, ламає CI-збірку.
+details:
+  en: >-
+    Why chosen: Roslynator is the widest free set of C# analyzers with code fixes in the IDE (the PMD of .NET) and
+    runs inside the compiler, with no server. What is generated: the package in Directory.Packages.props and the test
+    project, with the rules at their own severities (mostly suggestions), so it never fails a build the other options
+    keep green. Raise the rules your team agrees on in .editorconfig (dotnet_diagnostic.RCS1xxx.severity = warning, or
+    dotnet_analyzer_diagnostic.category-roslynator.severity = warning for all) and turn on more
+    (roslynator_analyzers.enabled_by_default = true). Licence: Apache-2.0. When not:
+    the .NET analyzers of the SDK and StyleCop already cover what your team wants to check.
+  uk: >-
+    Чому обирають: Roslynator — найширший безкоштовний набір аналізаторів C# з виправленнями коду в IDE (PMD для .NET),
+    що працює всередині компілятора, без сервера. Що генерується: пакет у Directory.Packages.props і тестовому
+    проєкті з правилами на їхніх власних рівнях (здебільшого підказки), тож він не ламає збірку, яку інші опції
+    тримають зеленою. Правила, про які домовилася команда, підніміть у .editorconfig (dotnet_diagnostic.RCS1xxx.severity =
+    warning або dotnet_analyzer_diagnostic.category-roslynator.severity = warning — для всіх) і вмикайте більше
+    (roslynator_analyzers.enabled_by_default = true). Ліцензія: Apache-2.0. Коли не
+    підходить: аналізатори .NET з SDK і StyleCop уже покривають те, що команда хоче перевіряти.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+default: false
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 5.1.0
+    artifacts: []
+    nuget:
+      - id: Roslynator.Analyzers
+        version: 5.1.0
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Roslynator.Analyzers/5.1.0
+  - https://josefpihrt.github.io/docs/roslynator/configuration
+docsUrl: https://josefpihrt.github.io/docs/roslynator/
+githubRepo: dotnet/roslynator

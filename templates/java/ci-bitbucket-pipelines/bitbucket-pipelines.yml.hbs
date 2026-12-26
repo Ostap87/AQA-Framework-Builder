@@ -8,6 +8,12 @@ image:
   run-as-user: 1001
 
 definitions:
+{{#if has.containers}}
+  services:
+    docker:
+      # docker build runs in this service; its default 1024 MB are little for an image with browsers and dependencies.
+      memory: 2048
+{{/if}}
   steps:
     - step: &tests
         name: Tests
@@ -22,6 +28,10 @@ definitions:
 {{#if has.playwrightEdge}}
           # Playwright runs Edge through the installed Microsoft Edge, which the image does not have.
           - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup versions "playwright.version")}} install msedge
+{{/if}}
+{{#if (or has.qase has.reportportal)}}
+          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the repository variables say.
+          - if [ -n "${BITBUCKET_PR_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
 {{/if}}
           # SUITE and TEST_ENV come from the custom pipeline run-tests; pull requests use the defaults.
 {{#if has.browserMatrix}}
@@ -153,6 +163,9 @@ pipelines:
 {{#if @root.has.playwrightEdge}}
                 - command -v microsoft-edge-stable >/dev/null || npx --yes playwright@{{minorVersion (lookup @root.versions "playwright.version")}} install msedge
 {{/if}}
+{{#if (or @root.has.qase @root.has.reportportal)}}
+                - export{{#if @root.has.qase}} QASE_MODE=off{{/if}}{{#if @root.has.reportportal}} RP_ENABLE=false{{/if}}
+{{/if}}
                 - BROWSER_NAME={{this}} ./mvnw -B test -Psmoke -Denv={{@root.defaultEnv}}
 {{/each}}
 {{#if has.qualityChecks}}
@@ -239,5 +252,19 @@ pipelines:
     # Schedule it in Pipelines > Schedules (for example nightly or weekly).
     nonfunctional:
       - step: *nonfunctional
+{{/if}}
+{{#if has.containers}}
+    # Schedule it in Pipelines > Schedules (for example nightly): docker compose config validates
+    # docker-compose.yml, docker build builds the image of the Dockerfile under a local tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}.
+    docker:
+      - step:
+          name: Docker checks
+          image: docker:29.10.2-cli
+          max-time: 30
+          services:
+            - docker
+          script:
+            - docker compose config -q
+            - docker build -t {{project.artifactId}}-tests:ci .
 {{/if}}
 {{/cmd}}

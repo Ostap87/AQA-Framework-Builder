@@ -1,0 +1,12 @@
+{{#if project.includeExamples}}
+using {{cs.name}}.Data;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>Finds the users of a directory service; the tests of <see cref="LoginService"/> substitute it.</summary>
+public interface IUserDirectory
+{
+    /// <summary>The user with this name, or null.</summary>
+    User? Find(string username);
+}
+{{/if}}

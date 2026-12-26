@@ -4,6 +4,64 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.40
+    date: 2026-12-26
+    source: "plan v5: Docker checks in the other CI systems, results of pull requests"
+    summary:
+      en: Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket Pipelines configurations check the container files (docker compose config, docker build) nightly and on manual runs, and all but Bitbucket run the docker tests when RUN_DOCKER_TESTS is true, never for a pull request. The results of a pull request no longer go to ReportPortal or Azure Test Plans in any CI system.
+      uk: Згенеровані конфігурації GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI і Bitbucket Pipelines перевіряють контейнерні файли (docker compose config, docker build) вночі та під час ручних запусків, а всі, крім Bitbucket, запускають тести docker, коли RUN_DOCKER_TESTS має значення true. Для pull request цього немає. Результати pull request більше не надходять до ReportPortal та Azure Test Plans у жодній CI-системі.
+    changes:
+      options:
+        changed:
+          - id: azure-pipelines
+            name: Azure Pipelines
+            output: true
+          - id: azure-test-plans
+            name: Azure Test Plans
+            output: true
+          - id: bitbucket-pipelines
+            name: Bitbucket Pipelines
+            output: true
+          - id: circleci
+            name: CircleCI
+            output: true
+          - id: github-actions
+            name: GitHub Actions
+            output: true
+          - id: gitlab-ci
+            name: GitLab CI/CD
+            output: true
+          - id: jenkins
+            name: Jenkins (declarative pipeline)
+            output: true
+          - id: reportportal
+            name: ReportPortal
+            output: true
+          - id: teamcity
+            name: TeamCity (Kotlin DSL)
+            output: true
+  - catalogVersion: 2026.12.39
+    date: 2026-12-25
+    source: "plan v5: Qase and Allure TestOps on pull requests"
+    summary:
+      en: "Generated CI: a run started by a pull request no longer sends results to Qase or Allure TestOps. In GitHub Actions their tokens reach only the nightly and the manual runs, as already with TestRail, Xray and Zephyr Scale."
+      uk: "Згенеровані CI: запуск, який почав pull request, більше не надсилає результатів до Qase чи Allure TestOps. У GitHub Actions їхні токени отримують лише нічні й ручні запуски, як уже було з TestRail, Xray і Zephyr Scale."
+    notes:
+      - en: "Qase in the other CI systems: GitLab, Bitbucket, Azure Pipelines and Jenkins set `QASE_MODE=off` in a run of a pull request, even when the variables of the project say `testops`. CircleCI and TeamCity build every push, so Qase stays off there except in the nightly run and in a run started by hand that asks for it (`qase` = `on`, `env.QASE_MODE` = `testops`)."
+        uk: "Qase в інших CI-системах: GitLab, Bitbucket, Azure Pipelines і Jenkins ставлять `QASE_MODE=off` у запуску pull request, навіть якщо у змінних проєкту задано `testops`. CircleCI і TeamCity запускають збірку на кожен push, тож там Qase вимкнено, крім нічного запуску й ручного, у якому це вибрано (`qase` = `on`, `env.QASE_MODE` = `testops`)."
+      - en: "Allure TestOps outside GitHub Actions: the generated configuration does not run allurectl; the README asks to run it only in nightly and manual runs."
+        uk: "Allure TestOps поза GitHub Actions: згенерована конфігурація не запускає allurectl; README просить запускати його лише в нічних і ручних збірках."
+      - en: No versions change.
+        uk: Версії не змінилися.
+    changes:
+      options:
+        changed:
+          - id: allure-testops
+            name: Allure TestOps
+            output: true
+          - id: qase
+            name: Qase
+            output: true
   - catalogVersion: 2026.12.38
     date: 2026-12-25
     source: "plan h2: test management uploads and GitLab artifacts"

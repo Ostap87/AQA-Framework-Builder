@@ -1,0 +1,14 @@
+namespace {{cs.name}}.Nonfunctional;
+
+/// <summary>What a visual comparison found.</summary>
+public enum VisualOutcome
+{
+    /// <summary>The screenshot matches.</summary>
+    Matched,
+
+    /// <summary>The screenshot differs: see the actual and the difference image.</summary>
+    Mismatched,
+
+    /// <summary>There was no baseline: the screenshot is now the baseline.</summary>
+    Recorded,
+}

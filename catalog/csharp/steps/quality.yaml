@@ -29,3 +29,7 @@ groups:
     title:
       en: "Test retries (flaky tests)"
       uk: "Повтори тестів (нестабільні тести)"
+  - id: platforms
+    title:
+      en: "Code quality platforms (CI job)"
+      uk: "Платформи якості коду (завдання CI)"
