@@ -146,6 +146,20 @@ def api_base_url() -> str:
     """Base URL of the API under test of the selected environment (API_BASE_URL)."""
     return settings.api_base_url
 {{/if}}
+{{#if (and has.qase has.playwrightWeb)}}
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _no_playwright_traces_in_qase(pytestconfig: pytest.Config) -> None:
+    """Keeps the Playwright traces out of Qase, unless SEND_PLAYWRIGHT_TRACES=true: they hold tokens and passwords.
+
+    qase-pytest attaches the trace of a failed test when --tracing is on. The trace itself is still recorded, in
+    test-results/playwright/.
+    """
+    qase = getattr(pytestconfig, "qase", None)  # absent with `-p no:qase_pytest`
+    if qase is not None and not settings.send_playwright_traces:
+        qase.config.framework.playwright.set_trace("off")
+{{/if}}
 {{#if has.playwrightWeb}}
 {{#if py.browsers.chosen}}
 

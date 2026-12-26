@@ -849,6 +849,14 @@ record for each new decision and list it in `docs/adr/README.md`.
   that project while the tests run.{{#if has.githubActions}} The GitHub Actions workflow sets `QASE_MODE=testops` once the
   QASE_TESTOPS_API_TOKEN secret exists, on the nightly and manual runs only (never for a pull request; the project code is the QASE_TESTOPS_PROJECT variable).{{/if}}{{#if has.mypy}} qase-pytest has no
   type hints, so under mypy strict the `@qase.id(...)` line carries `# type: ignore[untyped-decorator]`.{{/if}}
+{{#if has.playwrightWeb}}
+
+  **Playwright traces are not sent.** A trace holds the headers of every request (tokens) and the typed text
+  (passwords), so `conftest.py` keeps it out of Qase; it stays in `test-results/playwright/`.
+  `SEND_PLAYWRIGHT_TRACES=true` sends it too: use it only when everybody who can open the Qase project may see those
+  values. Screenshots that a test attaches itself (`qase.attach`) and, with `--video`, videos are sent: they show what
+  was on the page.
+{{/if}}
 {{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
 
   In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` and `QASE_TESTOPS_API_TOKEN` as
@@ -1430,7 +1438,7 @@ tests pass, commit it, and add `-c constraints.txt` to every `pip install`.{{/if
   allure-pytest writes them, a text attachment right after it is written; masking never fails a run: a text attachment
   it cannot mask is deleted with a warning that names only the file){{/if}}. Only whole values are masked: values shorter than 6 characters, a part of a
   value (pytest shortens a long value in an assertion message; the password of a URL taken apart with `urlsplit`), the
-  warnings summary, the test ids (a parametrize value in a test name), output pytest does not capture (`-s`, `log_cli`){{#if has.allurePytest}},
+  warnings summary, the test ids (a parametrize value in a test name), the message and values of a `subtests.test(...)` in the terminal, output pytest does not capture (`-s`, `log_cli`){{#if has.allurePytest}},
   binary attachments (screenshots, traces, videos){{/if}}{{#if has.playwrightWeb}}, Playwright traces{{/if}} and values obtained during the run (issued tokens, the values read from a
   secret store) are not masked by it: the checks above keep those out of the reports{{#if has.pytestCheck}}, except from the helpers of pytest-check (`check.equal`)
   that print their operands{{/if}}{{#if (and has.authClient has.playwrightRequest)}}, not out of a Playwright trace{{/if}}.
@@ -1730,7 +1738,7 @@ hooks mask the values of `SECRET_VARIABLES` (`{{py.packages.core}}.infra`: {{#if
 the test reports (terminal, junit.xml, HTML{{#if has.allurePytest}}, `allure-results` with its text attachments{{/if}}){{#if (or has.qase has.reportportal)}} and in what goes to {{#if has.qase}}Qase{{#if has.reportportal}} and {{/if}}{{/if}}{{#if has.reportportal}}ReportPortal{{/if}} (messages, parameters,
 steps, logs and text attachments){{/if}}.
 Only whole values are masked: values shorter than 6 characters, a part of a value (pytest shortens a long value in an
-assertion message; the password of a URL taken apart with `urlsplit`), the warnings summary, the test ids, output pytest
+assertion message; the password of a URL taken apart with `urlsplit`), the warnings summary, the test ids, the message and values of a `subtests.test(...)` in the terminal, output pytest
 does not capture (`-s`, `log_cli`){{#if has.allurePytest}}, binary attachments{{/if}} and the Playwright traces (a
 trace records the headers of the connection) are not masked. `pytest --full-trace` turns off the hiding of the frames
 that hold the keys: do not use it with real keys.

@@ -144,7 +144,7 @@ def final_redaction(names: Iterable[str]) -> tuple[ReportHook, CollectHook]:
         if isinstance(getattr(report, "wasxfail", None), str):
             report.wasxfail = redact(report.wasxfail, secrets)
         report.user_properties = [
-            (name, redact(value, secrets) if isinstance(value, str) else value)
+            (redact(name, secrets), redact(value, secrets) if isinstance(value, str) else value)
             for name, value in report.user_properties
         ]
 

@@ -23,25 +23,23 @@ import warnings
 {{/if}}
 from collections.abc import Callable
 {{#if has.qase}}
-from enum import Enum
 from pathlib import Path
 {{/if}}
 from typing import Any, Final
 
 import pytest
 {{#if has.qase}}
+from qase.commons.models.basemodel import BaseModel
 from qase.commons.reporters.core import QaseCoreReporter
 {{/if}}
 {{#if has.reportportal}}
-from reportportal_client import BatchedRPClient, RPClient, ThreadedRPClient
+from reportportal_client import BatchedRPClient, RPClient, ThreadedRPClient  # type: ignore[import-untyped]
 {{/if}}
 
 {{pyImport py.packages.core ".infra" "SECRET_VARIABLES"}}
 {{pyImport py.packages.core ".infra.redact" "environ_secrets, redact"}}
 
-{{#if has.qase}}
-NOT_SHOWN: Final = "Not shown: the texts of this result could not be masked."
-{{/if}}
+NOT_SHOWN: Final = "Not shown: the text could not be masked."
 {{#if has.reportportal}}
 RP_CLIENTS: Final = (RPClient, ThreadedRPClient, BatchedRPClient)
 RP_CALLS: Final = ("start_launch", "start_test_item", "update_test_item", "finish_test_item", "finish_launch", "log")
@@ -49,24 +47,29 @@ RP_CALLS: Final = ("start_launch", "start_test_item", "update_test_item", "finis
 
 
 def masked(value: Any, secrets: list[str]) -> Any:
-    """The value with every secret replaced in its texts: str, UTF-8 bytes, and the items of lists, tuples and dicts."""
+    """The value with every secret replaced in its texts: str, UTF-8 bytes, and the items of lists, tuples and dicts.
+
+    Any other object, which the client sends as text, is never changed: when its text holds a secret, the masked text
+    takes its place.
+    """
     __tracebackhide__ = True  # pytest prints no local of this frame: the secrets
-{{#if has.qase}}
-    if isinstance(value, Enum):
+    if value is None or isinstance(value, (bool, int, float{{#if has.qase}}, BaseModel{{/if}})):
         return value
-{{/if}}
-    if isinstance(value, str):
-        return redact(value, secrets)
     if isinstance(value, bytes):
         try:
             return redact(value.decode("utf-8"), secrets).encode("utf-8")
         except UnicodeDecodeError:
             return value
-    if isinstance(value, dict):
+    if type(value) is dict:
         return {masked(key, secrets): masked(item, secrets) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
+    if type(value) in (list, tuple):
         return type(value)(masked(item, secrets) for item in value)
-    return value
+    try:
+        text = str(value)
+    except Exception:  # fail closed: a text that cannot be read cannot be checked
+        return NOT_SHOWN
+    shown = redact(text, secrets)
+    return value if shown == text else shown
 {{#if has.qase}}
 
 
@@ -79,7 +82,7 @@ def _mask_model(model: Any, secrets: list[str]) -> None:
     elif isinstance(model, (list, tuple)):
         for item in model:
             _mask_model(item, secrets)
-    elif hasattr(model, "__dict__") and not isinstance(model, (Enum, type)):
+    elif isinstance(model, BaseModel):
         if getattr(model, "file_path", None):
             _load_text_file(model, secrets)
         for name, value in vars(model).items():

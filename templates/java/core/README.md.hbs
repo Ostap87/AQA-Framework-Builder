@@ -1276,7 +1276,7 @@ Every Playwright browser context records a trace (screenshots and DOM snapshots)
 
 - `traces/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.zip`: the Playwright trace;
 - `videos/{{#if has.cucumber}}<scenario>{{else}}<Class>.<method>{{/if}}.webm`: the video of the page{{#if has.allure}};
-- the same two files as attachments ("Playwright trace" and "Video") of the {{#if has.cucumber}}scenario{{else}}test{{/if}} in the Allure report{{/if}}.
+- the same two files as attachments ("Playwright trace" and "Video") of the {{#if has.cucumber}}scenario{{else}}test{{/if}} in the Allure report{{#if has.allureTestops}} (not the trace when the results go to Allure TestOps, see below){{/if}}{{/if}}.
 
 A retried or repeated {{#if has.cucumber}}scenario{{else}}test{{/if}} keeps the files of every attempt (suffix `-2`, `-3` and so on).
 Open a trace with the Playwright trace viewer; it needs Node.js, and the version should match the Playwright Java library
@@ -2131,6 +2131,15 @@ run:
 export ALLURE_ENDPOINT=https://<your>.testops.cloud ALLURE_TOKEN=<token> ALLURE_PROJECT_ID=<id> ALLURE_RESULTS=target/allure-results
 allurectl watch -- ./mvnw test -Psmoke -Denv={{defaultEnv}}
 ```
+{{#if has.playwright}}
+
+**Playwright traces are not sent.** A trace holds the headers of every request (tokens) and the typed text (passwords),
+so when `ALLURE_TOKEN` is set the trace of a failed {{#if has.cucumber}}scenario{{else}}test{{/if}} stays in `target/traces/` and is not attached to the results.
+`SEND_PLAYWRIGHT_TRACES=true` attaches it again: use it only when everybody who can open the TestOps project may see those
+values. Without `ALLURE_TOKEN` the trace is in the results: before you upload the `target/allure-results` of such a run,
+for example of a run in a container, run the tests with `PLAYWRIGHT_TRACE=off`. Screenshots, page sources and videos are sent: they
+show what was on the page.
+{{/if}}
 {{#if has.github-actions}}
 
 In GitHub Actions add the `ALLURE_TOKEN` secret and the `ALLURE_ENDPOINT` and `ALLURE_PROJECT_ID` variables; the

@@ -8,19 +8,25 @@ entries:
     date: 2026-12-26
     source: "plan v5: secrets in the reports"
     summary:
-      en: "TypeScript: ReportPortal no longer gets Playwright traces (they hold request headers and typed passwords), PW_TEST_CONNECT_WS_ENDPOINT with a password is refused without showing it, and AuthClient masks the secret in the provider's error text."
-      uk: "TypeScript: ReportPortal більше не отримує трасувань Playwright (у них є заголовки запитів і введені паролі); PW_TEST_CONNECT_WS_ENDPOINT з паролем відхиляється без показу значення; AuthClient приховує секрет у тексті помилки провайдера."
+      en: "TypeScript: ReportPortal, Qase and Allure TestOps no longer get Playwright traces (they hold request headers and typed passwords), PW_TEST_CONNECT_WS_ENDPOINT with a password is refused without showing it, and AuthClient masks the secret in the provider's error text."
+      uk: "TypeScript: ReportPortal, Qase й Allure TestOps більше не отримують трасувань Playwright (у них є заголовки запитів і введені паролі); PW_TEST_CONNECT_WS_ENDPOINT з паролем відхиляється без показу значення; AuthClient приховує секрет у тексті помилки провайдера."
     notes:
-      - en: "Existing projects: set uploadTrace to false in reportPortal.ts. The traces stay in test-results."
-        uk: "Наявні проєкти: задайте uploadTrace: false у reportPortal.ts. Трасування лишаються в test-results."
+      - en: "Existing projects: set uploadTrace to false in reportPortal.ts. For Qase and Allure TestOps take over src/reporting (withoutTraces.ts with qaseReporter.ts or allureReporter.ts), the reporter lines of playwright.config.ts and sendPlaywrightTraces (allureTestops) of env.ts; SEND_PLAYWRIGHT_TRACES=true sends the traces to Qase or TestOps as before. The traces stay in test-results and in the HTML report. Delete earlier traces from these services if they hold real secrets, and replace those secrets."
+        uk: "Наявні проєкти: задайте uploadTrace: false у reportPortal.ts. Для Qase й Allure TestOps перенесіть src/reporting (withoutTraces.ts разом із qaseReporter.ts або allureReporter.ts), рядки репортерів у playwright.config.ts і sendPlaywrightTraces (allureTestops) з env.ts; SEND_PLAYWRIGHT_TRACES=true надсилає трасування до Qase або TestOps, як раніше. Трасування лишаються в test-results і в HTML-звіті. Якщо попередні трасування в цих сервісах містять справжні секрети, видаліть їх і замініть секрети."
     changes:
       options:
         changed:
+          - id: allure-testops
+            name: Allure TestOps
+            output: true
           - id: auth-client
             name: OIDC token client
             output: true
           - id: playwright-server
             name: Playwright server (Docker)
+            output: true
+          - id: qase
+            name: Qase
             output: true
           - id: reportportal
             name: ReportPortal

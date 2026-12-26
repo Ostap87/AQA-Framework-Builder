@@ -8,14 +8,17 @@ entries:
     date: 2026-12-26
     source: "plan v5: secrets in the reports"
     summary:
-      en: "Java: a session that the browser farm, the Selenium Grid or Appium refuses no longer prints the capabilities with the access key; the Playwright server address with a password is refused; no text advises a secret as a -D property."
-      uk: "Java: коли ферма браузерів, Selenium Grid або Appium відмовляє в сесії, capabilities з ключем доступу більше не друкуються; адреса Playwright-сервера з паролем відхиляється; тексти не радять передавати секрет через -D."
+      en: "Java: a session that the browser farm, the Selenium Grid or Appium refuses no longer prints the capabilities with the access key; the Playwright server address with a password is refused; no text advises a secret as a -D property. With ALLURE_TOKEN set, the Playwright trace is no longer attached to the results that go to Allure TestOps."
+      uk: "Java: коли ферма браузерів, Selenium Grid або Appium відмовляє в сесії, capabilities з ключем доступу більше не друкуються; адреса Playwright-сервера з паролем відхиляється; тексти не радять передавати секрет через -D. Коли задано ALLURE_TOKEN, трасування Playwright більше не додається до результатів, що йдуть в Allure TestOps."
     notes:
-      - en: "Existing projects: take over ui.remote.RemoteBrowser and mobile.MobileDriverFactory, and pass secrets as environment variables: Surefire writes the -D properties into its XML reports. Selenide starts the browser itself, so its error still lists the capabilities; the README says so."
-        uk: "Наявні проєкти: перенесіть ui.remote.RemoteBrowser і mobile.MobileDriverFactory та передавайте секрети змінними середовища: Surefire записує властивості -D у свої XML-звіти. Selenide запускає браузер сам, тому його помилка й далі показує capabilities; README про це попереджає."
+      - en: "Existing projects: take over ui.remote.RemoteBrowser and mobile.MobileDriverFactory, and pass secrets as environment variables: Surefire writes the -D properties into its XML reports. Selenide starts the browser itself, so its error still lists the capabilities; the README says so. Allure TestOps: a trace holds the request headers (tokens) and the typed passwords, so it stays in target/traces; take over Config.attachPlaywrightTrace and its use in PlaywrightTest or Hooks, or set SEND_PLAYWRIGHT_TRACES=true to send it as before. Delete earlier traces from TestOps if they hold real secrets, and replace those secrets."
+        uk: "Наявні проєкти: перенесіть ui.remote.RemoteBrowser і mobile.MobileDriverFactory та передавайте секрети змінними середовища: Surefire записує властивості -D у свої XML-звіти. Selenide запускає браузер сам, тому його помилка й далі показує capabilities; README про це попереджає. Allure TestOps: трасування містить заголовки запитів (токени) і введені паролі, тому лишається в target/traces; перенесіть Config.attachPlaywrightTrace та його виклик у PlaywrightTest або Hooks чи задайте SEND_PLAYWRIGHT_TRACES=true, щоб надсилати його, як раніше. Якщо попередні трасування в TestOps містять справжні секрети, видаліть їх і замініть секрети."
     changes:
       options:
         changed:
+          - id: allure-testops
+            name: Allure TestOps
+            output: true
           - id: appium-android
             name: Appium — Android (UiAutomator2)
             output: true

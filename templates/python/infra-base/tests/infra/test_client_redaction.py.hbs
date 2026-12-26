@@ -10,6 +10,9 @@ from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 {{/if}}
 from pathlib import Path
+{{#if has.qase}}
+from types import SimpleNamespace
+{{/if}}
 
 import pytest
 {{#if has.qase}}
@@ -29,12 +32,29 @@ FAKE_KEY = "Fake Key/Value-1"
 """Not a real key; the upper case, the space and the "/" are what the test id of a report changes."""
 
 LEAKING_TESTS = """
+import dataclasses
 import logging
 import os
+from typing import NamedTuple
 
 import pytest
 
 KEY = os.environ["{variable}"]
+
+
+@dataclasses.dataclass(frozen=True)
+class Login:
+    password: str
+
+
+class Point(NamedTuple):
+    x: int
+    label: str
+
+
+@pytest.mark.parametrize("value", [Login(KEY), Point(1, KEY), Point(2, "open")])
+def test_object(value):
+    pass
 
 
 @pytest.fixture
@@ -70,6 +90,10 @@ def leaking_run(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> p
     module = redaction_hooks.__module__
     package = module.rpartition(".")[0]
     monkeypatch.setenv(SECRET_VARIABLES[0], FAKE_KEY)
+{{#if has.qase}}
+    monkeypatch.setenv("QASE_MODE", "off")  # whatever the outer run uses: these results are never sent
+    monkeypatch.setenv("QASE_FALLBACK", "off")
+{{/if}}
     monkeypatch.setenv("PYTHONPATH", str(Path(inspect.getfile(redaction_hooks)).parents[module.count(".")]))
     pytester.makeconftest(
 {{#if has.qase}}
@@ -97,15 +121,26 @@ def _assert_masked(text: str, *shown: str) -> None:
 def test_the_results_of_qase_hold_no_secret(leaking_run: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
     # QASE_MODE=report writes the results that testops mode sends to a local folder: no request leaves this machine.
     monkeypatch.setenv("QASE_MODE", "report")
-    monkeypatch.setenv("QASE_FALLBACK", "off")
     monkeypatch.setenv("QASE_PYTEST_CAPTURE_LOGS", "true")
-    leaking_run.runpytest_subprocess("-p", "no:cacheprovider").assert_outcomes(errors=1, failed=1, xfailed=1, skipped=1)
+    run = leaking_run.runpytest_subprocess("-p", "no:cacheprovider")
+    run.assert_outcomes(errors=1, failed=1, passed=3, xfailed=1, skipped=1)
     folder = leaking_run.path / "build" / "qase-report"
     files = [path for path in folder.rglob("*") if path.is_file()]
     results = [path for path in files if path.parent.name == "results"]
-    assert len(results) == 4
+    assert len(results) == 7
     text = "\n".join(path.read_text(encoding="utf-8") for path in files)
     _assert_masked(text, "message ***", "setup ***", "reason ***", "log ***", "stdout ***")
+
+
+@pytest.mark.smoke
+def test_masking_a_qase_result_changes_no_object_of_the_test(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(SECRET_VARIABLES[0], FAKE_KEY)
+    login = SimpleNamespace(password=FAKE_KEY)
+    result = Result(title="login", signature="test_x")
+    result.params["login"] = login
+    client_redaction.mask_result(result)
+    assert login.password == FAKE_KEY
+    _assert_masked(str(result), "namespace(password='***')")
 
 
 @pytest.mark.smoke
@@ -163,8 +198,10 @@ def test_the_requests_to_reportportal_hold_no_secret(
     monkeypatch.setenv("RP_API_KEY", "not-a-key")
     options = [f"-orp_endpoint={url}", "-orp_project=demo", "-orp_launch=demo"]
     run = leaking_run.runpytest_subprocess("--reportportal", "-p", "no:cacheprovider", *options)
-    run.assert_outcomes(errors=1, failed=1, xfailed=1, skipped=1)
-    _assert_masked("\n".join(bodies), "message ***", "setup ***", "log ***", "test_failure[")
+    run.assert_outcomes(errors=1, failed=1, passed=3, xfailed=1, skipped=1)
+    text = "\n".join(bodies)
+    _assert_masked(text, "message ***", "setup ***", "log ***", "test_failure[")
+    _assert_masked(text, "Login(password='***')", "Point(x=1, label='***')", "Point(x=2, label='open')")
 {{/if}}
 {{/if}}
 {{/if}}

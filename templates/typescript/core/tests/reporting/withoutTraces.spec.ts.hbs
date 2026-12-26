@@ -1,0 +1,21 @@
+{{#if (or has.qase has.allureTestops)}}
+{{#if project.includeExamples}}
+import { expect, test } from '@playwright/test';
+import type { TestResult } from '@playwright/test/reporter';
+import { withoutTraces } from '{{importOf "src/reporting/withoutTraces.ts"}}';
+
+// What {{#if has.qase}}Qase{{else}}Allure TestOps{{/if}} gets of a failed test: no trace (it holds tokens and typed passwords), everything else unchanged.
+test('a result goes to the test management service without its trace', { tag: '@smoke' }, () => {
+  const trace = { name: 'trace', contentType: 'application/zip', path: 'trace.zip' };
+  const screenshot = { name: 'screenshot', contentType: 'image/png', path: 'test-failed-1.png' };
+  const result = { status: 'failed', retry: 1, attachments: [screenshot, trace] } as unknown as TestResult;
+
+  const sent = withoutTraces(result);
+
+  expect(sent.attachments).toEqual([screenshot]);
+  expect([sent.status, sent.retry]).toEqual(['failed', 1]);
+  // The other reporters get the original: the trace stays in the HTML report.
+  expect(result.attachments).toEqual([screenshot, trace]);
+});
+{{/if}}
+{{/if}}

@@ -14,12 +14,13 @@ edit this file by hand.
 
 ## 2026.12.41 - 2026-12-26
 
-Java: a session that the browser farm, the Selenium Grid or Appium refuses no longer prints the capabilities with the access key; the Playwright server address with a password is refused; no text advises a secret as a -D property. _(plan v5: secrets in the reports)_
+Java: a session that the browser farm, the Selenium Grid or Appium refuses no longer prints the capabilities with the access key; the Playwright server address with a password is refused; no text advises a secret as a -D property. With ALLURE_TOKEN set, the Playwright trace is no longer attached to the results that go to Allure TestOps. _(plan v5: secrets in the reports)_
 
-- Existing projects: take over ui.remote.RemoteBrowser and mobile.MobileDriverFactory, and pass secrets as environment variables: Surefire writes the -D properties into its XML reports. Selenide starts the browser itself, so its error still lists the capabilities; the README says so.
+- Existing projects: take over ui.remote.RemoteBrowser and mobile.MobileDriverFactory, and pass secrets as environment variables: Surefire writes the -D properties into its XML reports. Selenide starts the browser itself, so its error still lists the capabilities; the README says so. Allure TestOps: a trace holds the request headers (tokens) and the typed passwords, so it stays in target/traces; take over Config.attachPlaywrightTrace and its use in PlaywrightTest or Hooks, or set SEND_PLAYWRIGHT_TRACES=true to send it as before. Delete earlier traces from TestOps if they hold real secrets, and replace those secrets.
 
 ### Changed
 
+- **Allure TestOps** (`allure-testops`): generated output changed (see the notes).
 - **Appium — Android (UiAutomator2)** (`appium-android`): generated output changed (see the notes).
 - **Appium — iOS (XCUITest)** (`appium-ios`): generated output changed (see the notes).
 - **BrowserStack Automate** (`browserstack-web`): generated output changed (see the notes).

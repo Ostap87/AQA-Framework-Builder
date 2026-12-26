@@ -14,14 +14,16 @@ edit this file by hand.
 
 ## 2026.12.42 - 2026-12-26
 
-TypeScript: ReportPortal no longer gets Playwright traces (they hold request headers and typed passwords), PW_TEST_CONNECT_WS_ENDPOINT with a password is refused without showing it, and AuthClient masks the secret in the provider's error text. _(plan v5: secrets in the reports)_
+TypeScript: ReportPortal, Qase and Allure TestOps no longer get Playwright traces (they hold request headers and typed passwords), PW_TEST_CONNECT_WS_ENDPOINT with a password is refused without showing it, and AuthClient masks the secret in the provider's error text. _(plan v5: secrets in the reports)_
 
-- Existing projects: set uploadTrace to false in reportPortal.ts. The traces stay in test-results.
+- Existing projects: set uploadTrace to false in reportPortal.ts. For Qase and Allure TestOps take over src/reporting (withoutTraces.ts with qaseReporter.ts or allureReporter.ts), the reporter lines of playwright.config.ts and sendPlaywrightTraces (allureTestops) of env.ts; SEND_PLAYWRIGHT_TRACES=true sends the traces to Qase or TestOps as before. The traces stay in test-results and in the HTML report. Delete earlier traces from these services if they hold real secrets, and replace those secrets.
 
 ### Changed
 
+- **Allure TestOps** (`allure-testops`): generated output changed (see the notes).
 - **OIDC token client** (`auth-client`): generated output changed (see the notes).
 - **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
+- **Qase** (`qase`): generated output changed (see the notes).
 - **ReportPortal** (`reportportal`): generated output changed (see the notes).
 
 ## 2026.12.41 - 2026-12-26

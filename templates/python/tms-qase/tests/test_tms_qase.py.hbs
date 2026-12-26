@@ -2,8 +2,16 @@
 """A test linked to a Qase case: @qase.id holds the case id in the project of QASE_TESTOPS_PROJECT (replace 1 with your
 case). With QASE_MODE=testops the result goes to that case; with QASE_MODE off (the default) the marker does nothing."""
 
+{{#if (and has.qase has.playwrightWeb)}}
+from typing import Any
+
+{{/if}}
 import pytest
 from qase.pytest import qase
+{{#if (and has.qase has.playwrightWeb)}}
+
+{{pyImport py.packages.core ".config.env" "settings"}}
+{{/if}}
 
 
 @pytest.mark.smoke
@@ -12,4 +20,13 @@ def test_is_linked_to_its_qase_case(request: pytest.FixtureRequest) -> None:
     marker = request.node.get_closest_marker("qase_id")
     assert marker is not None
     assert marker.kwargs == {"id": 1}
+{{#if (and has.qase has.playwrightWeb)}}
+
+
+@pytest.mark.smoke
+def test_qase_gets_a_playwright_trace_only_when_allowed(request: pytest.FixtureRequest) -> None:
+    config: Any = request.config
+    sent = config.qase.config.framework.playwright.trace.value != "off"
+    assert sent == (settings.send_playwright_traces and config.option.tracing != "off")
+{{/if}}
 {{/if}}

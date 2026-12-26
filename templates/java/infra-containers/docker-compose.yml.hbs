@@ -51,6 +51,9 @@ services:
 {{#if has.playwright}}
       - PLAYWRIGHT_TRACE
       - PLAYWRIGHT_VIDEO
+{{#if has.allureTestops}}
+      - SEND_PLAYWRIGHT_TRACES
+{{/if}}
 {{/if}}
 {{#if has.hardware}}
       - QAT_STATION

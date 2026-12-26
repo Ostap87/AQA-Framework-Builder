@@ -59,7 +59,12 @@ export default defineConfig({
     ['list'],
     ['html', { open: 'never' }],
 {{#if has.allurePlaywright}}
+{{#if has.allureTestops}}
+    // allure-playwright; no trace in the results that allurectl sends to Allure TestOps (src/reporting/allureReporter.ts).
+    ['./{{pathOf "src/reporting/allureReporter.ts"}}', { resultsDir: 'allure-results' }],
+{{else}}
     ['allure-playwright', { resultsDir: 'allure-results' }],
+{{/if}}
 {{/if}}
 {{#if has.ci}}
     // JUnit XML for the test results view of the CI server (the files under .github, .gitlab-ci.yml, Jenkinsfile, ...).
@@ -76,8 +81,9 @@ export default defineConfig({
     ...reportPortalReporter(env.reportPortal, env.name),
 {{/if}}
 {{#if has.qase}}
-    // Qase, only when QASE_MODE is not off; the reporter reads QASE_MODE and the other QASE_* variables itself.
-    ...(env.qaseMode === 'off' ? [] : [['playwright-qase-reporter', {}] as const]),
+    // Qase, only when QASE_MODE is not off; the reporter reads QASE_MODE and the other QASE_* variables itself. It is
+    // playwright-qase-reporter without the Playwright traces (src/reporting/qaseReporter.ts).
+    ...(env.qaseMode === 'off' ? [] : [['./{{pathOf "src/reporting/qaseReporter.ts"}}', {}] as const]),
 {{/if}}
 {{#if has.azureTestPlans}}
     // Azure Test Plans, only when AZURE_TEST_PLAN_ID is set (src/reporting/azureTestPlans.ts).

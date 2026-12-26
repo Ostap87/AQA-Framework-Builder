@@ -14,9 +14,9 @@ edit this file by hand.
 
 ## 2026.12.21 - 2026-12-26
 
-Python: the values of the secret environment variables are masked in everything the Qase and ReportPortal clients send, in the reasons of xfail and in collection errors. _(plan v5: secrets in the reports)_
+Python: the values of SECRET_VARIABLES (the secrets of the chosen options) are masked in everything the Qase and ReportPortal clients send, in the reasons of xfail and in collection errors; Qase no longer gets Playwright traces. _(plan v5: secrets in the reports)_
 
-- Existing projects: qase-pytest read the exception itself, not the masked pytest report, so a secret in the text of a failed test could reach Qase. Take over infra/redact.py, infra/client_redaction.py and the two lines of conftest.py (pytest_plugins, final_redaction). If earlier results in Qase or ReportPortal show a secret, delete them and replace the secret.
+- Existing projects: qase-pytest read the exception itself, not the masked pytest report, so a secret in the text of a failed test could reach Qase. Take over infra/redact.py, infra/client_redaction.py and the two lines of conftest.py (pytest_plugins, final_redaction). If earlier results in Qase or ReportPortal show a secret, delete them and replace the secret. A Playwright trace holds the request headers (tokens) and the typed passwords: take over the fixture _no_playwright_traces_in_qase of conftest.py and send_playwright_traces of config/env.py; SEND_PLAYWRIGHT_TRACES=true sends the traces as before.
 
 ### Changed
 

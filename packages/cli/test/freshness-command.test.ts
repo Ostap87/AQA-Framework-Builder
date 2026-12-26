@@ -86,7 +86,7 @@ describe('fb freshness', { timeout: 30_000 }, () => {
       const newLines = after.get(path)!.split('\n');
       expect(newLines).toHaveLength(oldLines.length);
       const diff = newLines.filter((line, i) => line !== oldLines[i]);
-      for (const line of diff) expect(line).toMatch(new RegExp(`33\\.8\\.1-jre|verifiedAt: "?${TODAY}|"catalogVersion": "2026\\.12\\.41"`));
+      for (const line of diff) expect(line).toMatch(new RegExp(`33\\.8\\.1-jre|verifiedAt: "?${TODAY}|"catalogVersion": "2026\\.12\\.42"`));
     }
     const catalog = await loadCatalogFromDir(dir);
     expect(catalog.catalogVersion).toBe('2026.12.42');

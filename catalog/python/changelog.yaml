@@ -8,11 +8,11 @@ entries:
     date: 2026-12-26
     source: "plan v5: secrets in the reports"
     summary:
-      en: "Python: the values of the secret environment variables are masked in everything the Qase and ReportPortal clients send, in the reasons of xfail and in collection errors."
-      uk: "Python: значення секретних змінних середовища приховуються в усьому, що надсилають клієнти Qase і ReportPortal, у поясненнях xfail і в помилках збирання тестів."
+      en: "Python: the values of SECRET_VARIABLES (the secrets of the chosen options) are masked in everything the Qase and ReportPortal clients send, in the reasons of xfail and in collection errors; Qase no longer gets Playwright traces."
+      uk: "Python: значення SECRET_VARIABLES (секрети обраних опцій) приховуються в усьому, що надсилають клієнти Qase і ReportPortal, у поясненнях xfail і в помилках збирання тестів; Qase більше не отримує трасувань Playwright."
     notes:
-      - en: "Existing projects: qase-pytest read the exception itself, not the masked pytest report, so a secret in the text of a failed test could reach Qase. Take over infra/redact.py, infra/client_redaction.py and the two lines of conftest.py (pytest_plugins, final_redaction). If earlier results in Qase or ReportPortal show a secret, delete them and replace the secret."
-        uk: "Наявні проєкти: qase-pytest читав сам виняток, а не звіт pytest із прихованими значеннями, тож секрет із тексту невдалого тесту міг потрапити до Qase. Перенесіть infra/redact.py, infra/client_redaction.py і два рядки conftest.py (pytest_plugins, final_redaction). Якщо попередні результати в Qase або ReportPortal показують секрет, видаліть їх і замініть секрет."
+      - en: "Existing projects: qase-pytest read the exception itself, not the masked pytest report, so a secret in the text of a failed test could reach Qase. Take over infra/redact.py, infra/client_redaction.py and the two lines of conftest.py (pytest_plugins, final_redaction). If earlier results in Qase or ReportPortal show a secret, delete them and replace the secret. A Playwright trace holds the request headers (tokens) and the typed passwords: take over the fixture _no_playwright_traces_in_qase of conftest.py and send_playwright_traces of config/env.py; SEND_PLAYWRIGHT_TRACES=true sends the traces as before."
+        uk: "Наявні проєкти: qase-pytest читав сам виняток, а не звіт pytest із прихованими значеннями, тож секрет із тексту невдалого тесту міг потрапити до Qase. Перенесіть infra/redact.py, infra/client_redaction.py і два рядки conftest.py (pytest_plugins, final_redaction). Якщо попередні результати в Qase або ReportPortal показують секрет, видаліть їх і замініть секрет. Трасування Playwright містить заголовки запитів (токени) і введені паролі: перенесіть фікстуру _no_playwright_traces_in_qase з conftest.py і send_playwright_traces з config/env.py; SEND_PLAYWRIGHT_TRACES=true надсилає трасування, як раніше."
     changes:
       options:
         changed:

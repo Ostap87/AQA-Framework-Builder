@@ -517,6 +517,12 @@ variables itself. Link a test to a case with the annotation `{ type: 'QaseID', d
 `{{pathOf "tests/tms/qase.spec.ts"}}`{{/if}}; a test without it creates a case from its title.{{#if has.githubActions}} The GitHub Actions workflow sets
 `QASE_MODE=testops` once the `QASE_TESTOPS_API_TOKEN` secret exists, on the nightly and manual runs only (never for a pull
 request), and reads `QASE_TESTOPS_PROJECT` from a repository variable.{{/if}}
+
+**Playwright traces are not sent.** A trace holds the headers of every request (tokens) and the typed text (passwords), so
+`{{pathOf "src/reporting/qaseReporter.ts"}}` leaves them out; they stay in `test-results/` and in the HTML report.
+`SEND_PLAYWRIGHT_TRACES=true` sends them too: use it only when everybody who can open the Qase project may see those
+values. Screenshots and the page snapshot of a failed test (`error-context`) are sent: they show what was on the page,
+the typed text included.
 {{#if (or has.jenkins has.gitlabCi has.azurePipelines has.bitbucketPipelines has.teamcity has.circleci)}}
 
 In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` and
@@ -559,6 +565,14 @@ Allure TestOps: [allurectl](https://github.com/allure-framework/allurectl/releas
 export ALLURE_ENDPOINT=https://allure.example.com ALLURE_PROJECT_ID=1 ALLURE_RESULTS=allure-results ALLURE_TOKEN=<token>
 allurectl watch -- {{@root.pm.test}}
 ```
+
+**Playwright traces are not sent.** A trace holds the headers of every request (tokens) and the typed text (passwords), so
+`{{pathOf "src/reporting/allureReporter.ts"}}` leaves them out when `ALLURE_TOKEN` is set; they stay in `test-results/` and in the
+HTML report. Without `ALLURE_TOKEN` the results hold them: before you upload the `allure-results/` of such a run, for
+example of a run in a container, run the tests with `--trace off`.
+`SEND_PLAYWRIGHT_TRACES=true` sends them too: use it only when everybody who can open the TestOps project may see those
+values. Screenshots and the page snapshot of a failed test (`error-context`) are sent: they show what was on the page,
+the typed text included.
 
 Link a test to a TestOps case with the metadata `@allure.id:<case id>` in its title (for example
 `test('login works @allure.id:123', ...)`); without it, TestOps matches the test by its full name.

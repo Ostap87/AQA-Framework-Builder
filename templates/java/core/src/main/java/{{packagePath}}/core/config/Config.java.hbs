@@ -167,6 +167,17 @@ public final class Config {
         return recordingMode("playwright.video");
     }
 
+{{#if has.allureTestops}}
+    /**
+     * Whether the Playwright trace is attached to the Allure results. A trace holds the headers of every request (tokens)
+     * and the typed text (passwords), so with {@code ALLURE_TOKEN} set, when allurectl sends the results to Allure TestOps,
+     * it stays in {@code target/traces}, unless {@code send.playwright.traces} ({@code SEND_PLAYWRIGHT_TRACES}) is true.
+     */
+    public static boolean attachPlaywrightTrace() {
+        return ConfigLoader.find("allure.token").isEmpty() || ConfigLoader.getBoolean("send.playwright.traces", false);
+    }
+
+{{/if}}
     private static String recordingMode(String key) {
         String value = ConfigLoader.get(key, "retain-on-failure").trim();
         if (!value.equals("off") && !value.equals("on") && !value.equals("retain-on-failure")) {

@@ -2,6 +2,9 @@
 package {{project.basePackage}}.tests.hooks;
 
 {{#if (or here.playwright here.selenium here.selenide)}}
+{{#if (and has.allureTestops has.playwright (or here.playwright has.multiWeb))}}
+import {{project.basePackage}}.core.config.Config;
+{{/if}}
 import {{project.basePackage}}.core.reporting.ArtifactPaths;
 {{/if}}
 {{#if has.logging}}
@@ -237,7 +240,11 @@ public class Hooks {
                 byte[] bytes = Files.readAllBytes(file);
                 if (file.getFileName().toString().endsWith(".webm")) {
                     scenario.attach(bytes, "video/webm", "Video");
+{{#if (and has.allureTestops has.playwright)}}
+                } else if (Config.attachPlaywrightTrace()) {
+{{else}}
                 } else {
+{{/if}}
                     scenario.attach(bytes, "application/zip", "Playwright trace");
                 }
             } catch (IOException | RuntimeException e) {

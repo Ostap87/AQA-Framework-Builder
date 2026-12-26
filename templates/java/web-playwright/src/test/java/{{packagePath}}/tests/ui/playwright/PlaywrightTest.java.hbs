@@ -1,5 +1,8 @@
 package {{project.basePackage}}.tests.ui.playwright;
 
+{{#if has.allureTestops}}
+import {{project.basePackage}}.core.config.Config;
+{{/if}}
 import {{project.basePackage}}.tests.BaseTest;
 import {{project.basePackage}}.ui.playwright.PlaywrightFactory;
 import com.microsoft.playwright.Page;
@@ -64,6 +67,11 @@ public abstract class PlaywrightTest extends BaseTest {
     private void attachRecordings(List<Path> files) {
         for (Path file : files) {
             boolean video = file.getFileName().toString().endsWith(".webm");
+{{#if has.allureTestops}}
+            if (!video && !Config.attachPlaywrightTrace()) {
+                continue;
+            }
+{{/if}}
             String name = video ? "Video" : "Playwright trace";
             String type = video ? "video/webm" : "application/zip";
             String extension = video ? "webm" : "zip";
@@ -118,6 +126,11 @@ public abstract class PlaywrightTest extends BaseTest {
     private void attachRecordings(List<Path> files) {
         for (Path file : files) {
             boolean video = file.getFileName().toString().endsWith(".webm");
+{{#if has.allureTestops}}
+            if (!video && !Config.attachPlaywrightTrace()) {
+                continue;
+            }
+{{/if}}
             String name = video ? "Video" : "Playwright trace";
             String type = video ? "video/webm" : "application/zip";
             String extension = video ? "webm" : "zip";

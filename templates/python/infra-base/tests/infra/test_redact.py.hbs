@@ -101,10 +101,10 @@ def test_the_final_hooks_mask_the_reason_of_an_xfail_and_a_collection_error(monk
     logreport, collectreport = final_redaction(("FAKE_ACCESS_KEY",))
     report = pytest.TestReport("test_x", ("test_x.py", 0, "test_x"), {}, "skipped", None, "call")
     report.wasxfail = f"reason: {FAKE_KEY}"
-    report.user_properties = [("url", f"https://example.com/?key={FAKE_KEY}"), ("count", 1)]
+    report.user_properties = [("url", f"https://example.com/?key={FAKE_KEY}"), (f"of {FAKE_KEY}", 1)]
     logreport(report)
     assert report.wasxfail == f"reason: {MASK}"
-    assert report.user_properties == [("url", f"https://example.com/?key={MASK}"), ("count", 1)]
+    assert report.user_properties == [("url", f"https://example.com/?key={MASK}"), (f"of {MASK}", 1)]
     collected = pytest.CollectReport("test_x.py", "failed", f"RuntimeError: {FAKE_KEY}", None)
     collectreport(collected)
     assert collected.longreprtext == f"RuntimeError: {MASK}"

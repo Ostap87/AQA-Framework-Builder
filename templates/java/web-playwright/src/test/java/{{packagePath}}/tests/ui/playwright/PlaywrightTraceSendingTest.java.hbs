@@ -1,0 +1,80 @@
+{{#if has.allureTestops}}
+{{#unless has.bdd}}
+{{#if project.includeExamples}}
+package {{project.basePackage}}.tests.ui.playwright;
+
+import {{project.basePackage}}.core.config.Config;
+{{#if has.testng}}
+import org.testng.Assert;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.Test;
+{{else}}
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+{{/if}}
+
+/** A Playwright trace holds tokens and typed passwords: it goes to Allure TestOps only when that is allowed. */
+{{#if has.testng}}
+public class PlaywrightTraceSendingTest {
+{{else}}
+@Tag("smoke")
+@DisplayName("Playwright traces and Allure TestOps")
+class PlaywrightTraceSendingTest {
+{{/if}}
+
+    private static final String TOKEN = "allure.token";
+    private static final String PERMISSION = "send.playwright.traces";
+
+{{#if has.testng}}
+    @AfterMethod(alwaysRun = true)
+    public void clearSettings() {
+{{else}}
+    @AfterEach
+    void clearSettings() {
+{{/if}}
+        System.clearProperty(TOKEN);
+        System.clearProperty(PERMISSION);
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "the trace is not attached when allurectl sends the results")
+    public void traceIsNotAttachedWhenTheResultsAreSent() {
+{{else}}
+    @Test
+    @DisplayName("the trace is not attached when allurectl sends the results")
+    void traceIsNotAttachedWhenTheResultsAreSent() {
+{{/if}}
+        System.setProperty(TOKEN, "not-a-token");
+        System.setProperty(PERMISSION, "false");
+
+{{#if has.testng}}
+        Assert.assertFalse(Config.attachPlaywrightTrace());
+{{else}}
+        Assertions.assertFalse(Config.attachPlaywrightTrace());
+{{/if}}
+    }
+
+{{#if has.testng}}
+    @Test(groups = "smoke", description = "SEND_PLAYWRIGHT_TRACES=true attaches the trace")
+    public void traceIsAttachedWhenAllowed() {
+{{else}}
+    @Test
+    @DisplayName("SEND_PLAYWRIGHT_TRACES=true attaches the trace")
+    void traceIsAttachedWhenAllowed() {
+{{/if}}
+        System.setProperty(TOKEN, "not-a-token");
+        System.setProperty(PERMISSION, "true");
+
+{{#if has.testng}}
+        Assert.assertTrue(Config.attachPlaywrightTrace());
+{{else}}
+        Assertions.assertTrue(Config.attachPlaywrightTrace());
+{{/if}}
+    }
+}
+{{/if}}
+{{/unless}}
+{{/if}}
