@@ -245,3 +245,18 @@ it('TypeScript: the CI files keep the single quotes Prettier wants, so format:ch
     expect(lines, file).toEqual([]);
   }
 });
+
+it('TeamCity: the README warns about a nightly build started by hand on the branch of a pull request', () => {
+  for (const [language, service] of [...SERVICE_CASES, ['java', 'qase'], ['typescript', 'qase']] as [Lang, keyof typeof SERVICES][]) {
+    const readme = (ci: string): string => flat(text(treeOf(language, ci, SERVICES[service].choice), 'README.md'));
+    expect(readme('teamcity'), `${language}, ${service}`).toMatch(/always use the variables of the project(, so|:) start them by hand only on the default branch/);
+    expect(readme('circleci'), `${language}, ${service}`).not.toContain('start them by hand only on the default branch');
+  }
+});
+
+it('Azure Pipelines, TypeScript: the non-functional job has no token, so it never names a test plan', () => {
+  const source = text(treeOf('typescript', 'azure-pipelines', { tms: ['azure-test-plans'], nonfunctional: ['axe-playwright'] }), 'azure-pipelines.yml');
+  const steps = source.split(/\n {6}- /).filter((step) => step.includes('displayName: Run the non-functional checks'));
+  expect(steps).toHaveLength(1);
+  expect(steps[0]).toContain('export AZURE_TEST_PLAN_ID=none\n');
+});

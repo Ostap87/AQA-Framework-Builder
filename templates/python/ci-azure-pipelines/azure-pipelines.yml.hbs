@@ -142,7 +142,7 @@ jobs:
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
 {{#if (or has.qase has.reportportal)}}
-          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the pipeline variables switch it on.
+          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the pipeline variables say.
           if [ "$BUILD_REASON" = "PullRequest" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
 {{/if}}
           if [ "$SUITE" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
@@ -154,7 +154,7 @@ jobs:
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
 {{#if (or has.qase has.reportportal)}}
-          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the pipeline variables switch it on.
+          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the pipeline variables say.
           if [ "$BUILD_REASON" = "PullRequest" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
 {{/if}}
           if [ "$SUITE" = full ]; then {{py.pm.ciRun}}{{py.propertyRun}}; fi

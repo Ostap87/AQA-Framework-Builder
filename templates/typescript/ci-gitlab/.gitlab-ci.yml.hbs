@@ -74,7 +74,7 @@ tests:
     - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
 {{/if}}
 {{#if (or has.qase has.reportportal has.azureTestPlans)}}
-    # A merge request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, even when the settings in the CI/CD variables switch it on.
+    # A merge request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever the variables in the CI/CD variables say.
     - if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; fi
 {{/if}}
     - if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi

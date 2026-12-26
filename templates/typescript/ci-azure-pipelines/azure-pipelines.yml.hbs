@@ -44,7 +44,7 @@ parameters:
       - full
 {{#if has.azureTestPlans}}
   - name: testPlan
-    displayName: 'Azure Test Plans: id of the test plan that receives the results (AZURE_TEST_PLAN_ID); none: not sent'
+    displayName: 'Azure Test Plans: id of the test plan that receives the results (AZURE_TEST_PLAN_ID); none: the plan of the pipeline variable, if any'
     type: string
     default: none
 {{/if}}
@@ -108,7 +108,7 @@ jobs:
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
 {{#if (or has.qase has.reportportal has.azureTestPlans)}}
-          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, even when the settings in the pipeline variables switch it on.
+          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever the variables in the pipeline variables say.
           if [ "$BUILD_REASON" = "PullRequest" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; fi
 {{/if}}
           if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi
@@ -260,6 +260,10 @@ jobs:
       # of test:visual must come from this agent image (see the README).{{/if}}{{#if has.dependencyAudit}} OSV-Scanner checks
       # {{@root.pm.lockFile}} against the OSV database and fails on any known vulnerability.{{/if}}
       - bash: |
+{{#if has.azureTestPlans}}
+          # This job has no Azure DevOps token, so it sends nothing to Azure Test Plans.
+          export AZURE_TEST_PLAN_ID=none
+{{/if}}
           status=0
 {{#if has.dependencyAudit}}
           docker run --rm -v "$PWD:/src:ro" -w /src ghcr.io/google/osv-scanner:v{{#each options}}{{#if (eq id "dependency-audit")}}{{version}}{{/if}}{{/each}} scan source --lockfile={{@root.pm.lockFile}} || status=1

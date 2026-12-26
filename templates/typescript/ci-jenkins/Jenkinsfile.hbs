@@ -127,13 +127,13 @@ pipeline {
         // A failed test marks the build failed but lets the {{#if (or has.axePlaywright stepScripts.nonfunctional.length has.playwrightVisual)}}non-functional stage{{else}}Docker stages{{/if}} run.
         catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
 {{#if (or has.qase has.reportportal has.azureTestPlans)}}
-          // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, even when the settings in the environment of the job switch it on.
+          // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever the variables in the environment of the job say.
 {{/if}}
           sh '{{#if (or has.qase has.reportportal has.azureTestPlans)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
         }
 {{else}}
 {{#if (or has.qase has.reportportal has.azureTestPlans)}}
-        // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, even when the settings in the environment of the job switch it on.
+        // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever the variables in the environment of the job say.
 {{/if}}
         sh '{{#if (or has.qase has.reportportal has.azureTestPlans)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{@root.pm.test}}; else {{@root.pm.run}} test:smoke; fi'
 {{/if}}

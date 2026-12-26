@@ -101,7 +101,7 @@ tests:
     - {{py.pm.ciRun}}{{py.openapiCheck}}
 {{/if}}
 {{#if (or has.qase has.reportportal)}}
-    # A merge request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the CI/CD variables switch it on.
+    # A merge request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the CI/CD variables say.
     - if [ "$CI_PIPELINE_SOURCE" = "merge_request_event" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
 {{/if}}
     - if [ "$SUITE" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi

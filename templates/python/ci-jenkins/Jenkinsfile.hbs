@@ -138,7 +138,7 @@ pipeline {
           sh '{{py.pm.agentRun}}{{py.openapiCheck}}'
 {{/if}}
 {{#if (or has.qase has.reportportal)}}
-          // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the environment of the job switch it on.
+          // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the environment of the job say.
           // Every sh step is its own shell, so each one has the check.
 {{/if}}
           sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'
@@ -153,7 +153,7 @@ pipeline {
         sh '{{py.pm.agentRun}}{{py.openapiCheck}}'
 {{/if}}
 {{#if (or has.qase has.reportportal)}}
-        // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the environment of the job switch it on.
+        // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the environment of the job say.
         // Every sh step is its own shell, so each one has the check.
 {{/if}}
         sh '{{#if (or has.qase has.reportportal)}}if [ -n "${CHANGE_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi; {{/if}}if [ "$SUITE" = full ]; then {{py.pm.agentRun}}pytest; else {{py.pm.agentRun}}pytest -m smoke; fi'

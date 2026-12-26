@@ -105,7 +105,7 @@ pipeline {
               }
               sh 'chmod +x mvnw'
 {{#if (or has.qase has.reportportal)}}
-              // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the environment of the job switch it on.
+              // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the environment of the job say.
 {{/if}}
 {{#if (or has.containers has.dockerTagged)}}
               // A failed test marks the build failed but lets the Docker stages run.
@@ -141,7 +141,7 @@ pipeline {
         }
         sh 'chmod +x mvnw'
 {{#if (or has.qase has.reportportal)}}
-        // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, even when the settings in the environment of the job switch it on.
+        // A pull request (CHANGE_ID) sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the environment of the job say.
 {{/if}}
 {{#if (or has.containers has.dockerTagged)}}
         // A failed test marks the build failed but lets the Docker stages run.

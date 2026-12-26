@@ -1316,7 +1316,9 @@ A system property wins over an environment variable, and an environment variable
 In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines "Azure Pipelines" has.bitbucketPipelines "Bitbucket Pipelines" has.teamcity "TeamCity" has.circleci "CircleCI"}} set `RP_ENABLE=true`, `RP_ENDPOINT`, `RP_PROJECT` and `RP_API_KEY` as
 variables of the project (`RP_API_KEY` as a secret). The results of a pull request are never sent: the generated
 configuration sets `RP_ENABLE=false` for it.{{#if (or has.teamcity has.circleci)}} {{listOf has.teamcity "TeamCity" has.circleci "CircleCI"}} build{{#unless (and has.teamcity has.circleci)}}s{{/unless}} every push, so there only the nightly run sends
-the results, and a run started by hand with {{#if has.teamcity}}`env.RP_ENABLE` = `true` (TeamCity){{/if}}{{#if (and has.teamcity has.circleci)}} or {{/if}}{{#if has.circleci}}the parameter `reportportal` = `on` (CircleCI){{/if}}.{{/if}}{{#if has.azurePipelines}} Azure
+the results, and a run started by hand with {{#if has.teamcity}}`env.RP_ENABLE` = `true` (TeamCity){{/if}}{{#if (and has.teamcity has.circleci)}} or {{/if}}{{#if has.circleci}}the parameter `reportportal` = `on` (CircleCI){{/if}}.{{#if has.teamcity}} The nightly
+builds of TeamCity{{#if nonfunctionalRuns.length}} and `Non-functional checks`{{/if}} always use the variables of the project, so start them by hand
+only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}{{#if has.azurePipelines}} Azure
 Pipelines gives a secret variable only to a step that names it: add `RP_API_KEY: $(RP_API_KEY)` to the
 `env:` of the step `Run the tests`{{#if has.nonfunctional}}
   and of `Run the non-functional checks`{{/if}}.{{/if}}
@@ -2036,6 +2038,8 @@ In {{listOf has.jenkins "Jenkins" has.gitlabCi "GitLab CI/CD" has.azurePipelines
 {{#if has.teamcity}}
 - TeamCity (parameters `env.QASE_*`): the `Tests` build of every commit keeps Qase off unless "Run..." chooses
   `testops`; the nightly build uses the values of the project.
+  The nightly builds{{#if nonfunctionalRuns.length}} and `Non-functional checks`{{/if}} always use the variables of the project: start them by hand only on the
+  default branch.
 {{/if}}
 {{#if has.circleci}}
 - CircleCI keeps Qase off for every push; the nightly run and a pipeline triggered with the parameter `qase` = `on` use
