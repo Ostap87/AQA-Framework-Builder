@@ -791,13 +791,15 @@ describe('databases (plan 10d)', () => {
 
   it('promises the database tests of the container run only where the TEST_* variables configure them', () => {
     const base = combo('cs-db-infra-docker-cloud-xunit-single');
-    const readme = (db: string[], infrastructure: string[]): string =>
-      text(gen({ ...base, choices: { ...base.choices, web: ['playwright'], db, infrastructure } }), 'README.md');
+    const readme = (db: string[], infrastructure: string[], includeExamples = true): string =>
+      text(gen({ ...base, project: { ...base.project, includeExamples }, choices: { ...base.choices, web: ['playwright'], db, infrastructure } }), 'README.md');
     const promise = 'The smoke run leaves out the tests that need a database server';
     expect(readme(['postgresql', 'dapper'], ['docker'])).toContain(promise);
     expect(readme(['mongodb'], ['docker'])).toContain(promise);
     // Testcontainers: the tests are of the category Docker and start their own server.
     expect(readme(['postgresql', 'dapper', 'testcontainers'], ['docker'])).not.toContain(promise);
+    // Without the examples no test reads the variables.
+    expect(readme(['postgresql', 'dapper'], ['docker'], false)).not.toContain(promise);
     // SQLite needs no server.
     expect(readme(['sqlite', 'dapper'], ['docker'])).not.toContain(promise);
   });
