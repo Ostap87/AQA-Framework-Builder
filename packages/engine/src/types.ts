@@ -404,6 +404,10 @@ export interface Step {
   learn?: I18n;
   select: 'single' | 'multi';
   required: boolean;
+  /** Plan v5: a key step, listed in the wizard's simple mode; the other steps keep what is chosen there. */
+  simple?: true;
+  /** Plan v5: the options do the same job, so the wizard marks the one with the most downloads or stars (`metrics`). */
+  popularity?: true;
   /** Optional headings that split a long step into sections, in display order. */
   groups?: { id: string; title: I18n }[];
   /**

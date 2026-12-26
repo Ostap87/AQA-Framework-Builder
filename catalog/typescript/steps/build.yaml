@@ -14,3 +14,4 @@ learn:
     CI має бути встановлена саме ця версія Node.js (її вказує .nvmrc).
 select: single
 required: true
+simple: true

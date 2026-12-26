@@ -2269,7 +2269,7 @@ gitleaks dir -v     # the working tree, including files Git does not track yet
 A false positive: add `gitleaks:allow` in a comment on the line, put the finding fingerprint into `.gitleaksignore`, or
 extend the allowlist in `.gitleaks.toml`. A real finding: rotate (revoke) the secret first; deleting it from the files or
 even rewriting the history does not make a pushed secret safe again. Keep the real values in `.env` (ignored by Git) or in
-the secret store of the CI system; `.env.example` lists the variable names only and is scanned like every other file.
+the secret store of the CI system; `.env.example` lists the variables without any secret and is scanned like every other file.
 {{#if has.anyCi}}
 
 The CI configuration runs the same scan over the whole git history on pull requests and manual runs (not on the nightly

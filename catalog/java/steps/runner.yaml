@@ -12,6 +12,8 @@ learn:
     теги чи групи, якими вибирають набір на кшталт smoke, і хуки, що виконуються до та після кожного тесту.
 select: single
 required: true
+simple: true
+popularity: true
 criteria:
   - id: javaFloor
     label:

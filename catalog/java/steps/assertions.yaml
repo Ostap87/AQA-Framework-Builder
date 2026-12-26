@@ -12,4 +12,5 @@ learn:
     (assertEquals); бібліотека assertions читається як речення й пише зрозуміліші повідомлення, коли перевірка падає.
 select: multi
 required: false
+simple: true
 overloadAt: 2

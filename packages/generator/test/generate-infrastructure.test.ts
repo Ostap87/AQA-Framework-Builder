@@ -391,18 +391,26 @@ describe('Infrastructure step (plan 3k)', () => {
       { web: ['selenium'], infrastructure: ['docker', 'browserstack-web', 'aws-secrets-manager'] },
       { web: ['selenium'], infrastructure: ['docker', 'sauce-labs-web'] },
       { web: ['selenium'], infrastructure: ['docker', 'testmu-ai-web'] },
+      { web: ['playwright', 'selenium'], db: ['jdbi', 'flyway'], reports: ['reportportal'], tms: ['qase'], infrastructure: ['docker', 'generic-oidc'] },
+      { hardware: ['scpi-socket'], infrastructure: ['docker'] },
       { mobile: ['appium-android', 'browserstack'], infrastructure: ['docker'] },
     ];
     for (const choices of variants) {
       const tree = treeOf('single', choices);
       if ('mobile' in choices) expect(text(tree, '.env.example')).toMatch(/^MOBILE_CLOUD=$/m);
-      const documented = [...text(tree, '.env.example').matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]!);
+      // "# RP_LAUNCH=" is documented too: a line to switch on, because its blank value would change the default.
+      const documented = [...text(tree, '.env.example').matchAll(/^(?:# (?=RP_LAUNCH=))?([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]!);
       expect(documented).toEqual(expect.arrayContaining(['BASE_URL', 'API_BASE_URL', 'DEMO_SUT_ENABLED', 'APP_USERNAME', 'APP_PASSWORD']));
       const env = composeOf(tree).services['tests']!.environment as string[];
       // Names without a value: the only fixed one is BROWSER_HEADLESS.
       expect(env.filter((entry) => entry.includes('='))).toEqual(['BROWSER_HEADLESS=true']);
       expect(new Set(env).size).toBe(env.length);
       expect(documented.filter((name) => !env.includes(name))).toEqual([]);
+      // And the other way round; BROWSER_REMOTE_URL is passed on even without a remote browser.
+      expect(env.filter((name) => !name.includes('=') && !documented.includes(name) && name !== 'BROWSER_REMOTE_URL')).toEqual([]);
+      // A blank value of these two would replace the launch name and give Qase an unknown mode.
+      expect(text(tree, '.env.example')).not.toMatch(/^(RP_LAUNCH|QASE_MODE)=$/m);
+      if (documented.includes('QASE_MODE')) expect(text(tree, '.env.example')).toMatch(/^QASE_MODE=off$/m);
       // Compose removes an ENV of the image when its name is listed here and not set.
       const image = [...text(tree, 'Dockerfile').matchAll(/^ENV ([A-Z0-9_]+)=/gm)].map((match) => match[1]!);
       expect(image.filter((name) => env.includes(name))).toEqual([]);
@@ -653,4 +661,13 @@ describe('Infrastructure step (plan 3k)', () => {
     // The configuration file of an old selection ends as before: no blank line after its last key.
     expect(text(treeOf('single', { web: ['selenium'] }), 'src/main/resources/config/dev.properties')).toMatch(/[^\n]\n$/);
   });
+});
+
+it('Java: DB_MIGRATE is offered only with the examples, the only code that reads it', () => {
+  for (const examples of [true, false]) {
+    const selection = selectionOf('single', { db: ['jdbi', 'flyway'], infrastructure: ['docker'] }, examples);
+    const tree = generate(resolve(catalog, selection), fsSource(TEMPLATES), META);
+    expect(text(tree, '.env.example').includes('DB_MIGRATE='), String(examples)).toBe(examples);
+    expect(text(tree, 'docker-compose.yml').includes('- DB_MIGRATE'), String(examples)).toBe(examples);
+  }
 });

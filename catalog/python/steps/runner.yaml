@@ -14,3 +14,4 @@ learn:
     маркерами на кшталт smoke вибирати набір тестів і запускати хуки до та після тестів.
 select: multi
 required: true
+simple: true
