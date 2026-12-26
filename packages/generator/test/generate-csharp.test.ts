@@ -117,7 +117,7 @@ describe('generateCsharp (plan 10a)', () => {
     expect(globalJson.sdk.version).toBe('10.0.100');
     expect(globalJson.test.runner).toBe('VSTest');
     expect(text(tree, 'Directory.Build.props')).toContain('<TargetFramework>net10.0</TargetFramework>');
-    expect(text(tree, 'README.md')).toMatch(/Visual Studio 2022 17\.13\+/);
+    expect(text(tree, 'README.md')).toContain('Visual Studio 2026 (18.0 or later');
   });
 
   it('derives the C# name from the artifact id', () => {

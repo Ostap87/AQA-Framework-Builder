@@ -6,7 +6,7 @@
 // Only a restore runs: nothing is built, so no code of a package runs. Its nuget.config names nuget.org alone.
 //
 // Usage: node harness/nuget-catalog-audit.mjs [--catalog catalog/csharp] [--base <catalog/csharp of the target branch>] (--count | --out <new folder>)
-//   --base   packages it already has at the same version are left out (without it: every package)
+//   --base   packages it already has at the same version, in the same options and for the same .NET versions, are left out (without it: every package)
 //   --count  writes packages=<number of new packages> to GITHUB_OUTPUT and stops
 //   --out    a folder that does not exist yet, for the projects
 // HARNESS_DOTNET: the dotnet to use (default: the one on PATH). Exit code 1 when a package is not allowed or not restored.
@@ -18,7 +18,10 @@ import { catalogDotnetMajors, optionsWith } from '../packages/cli/src/freshness/
 import { loadOptionFiles } from '../packages/cli/src/fs-catalog.ts';
 import { assetsPackagesFolder, auditAssets } from './nuget-licence-audit.mjs';
 
-/** The packages of `files` that `baseFiles` does not have at the same version: { id, version, optionIds }, sorted. */
+/**
+ * The packages of `files` to audit: { id, version, optionIds }, sorted. A package is left out only when `baseFiles` has it
+ * at the same version, every option that brings it brought it there too, and the .NET versions of the catalog are the same.
+ */
 export function newPackages(files, baseFiles) {
   const collect = (list) => {
     const found = new Map();
@@ -33,7 +36,10 @@ export function newPackages(files, baseFiles) {
     return found;
   };
   const known = collect(baseFiles);
-  return [...collect(files)].filter(([key]) => !known.has(key)).map(([, entry]) => entry).sort((a, b) => a.id.toLowerCase().localeCompare(b.id.toLowerCase()) || a.version.localeCompare(b.version));
+  const before = new Set(catalogDotnetMajors(baseFiles));
+  const newDotnet = catalogDotnetMajors(files).some((major) => !before.has(major));
+  const audited = (key, entry) => !newDotnet && entry.optionIds.every((id) => known.get(key)?.optionIds.includes(id));
+  return [...collect(files)].filter(([key, entry]) => !audited(key, entry)).map(([, entry]) => entry).sort((a, b) => a.id.toLowerCase().localeCompare(b.id.toLowerCase()) || a.version.localeCompare(b.version));
 }
 
 /** The project that references one package at exactly its version. The values come from a pull request: checked first. */
@@ -76,6 +82,9 @@ export function packageProblems(pkg, restored, chosen, packagesFolder) {
   return problems;
 }
 
+/** Below the 15 minutes of the workflow step, so the run ends with a message of its own. */
+const RESTORE_TIMEOUT_MS = 14 * 60_000;
+
 const NUGET_CONFIG = `<?xml version="1.0" encoding="utf-8"?>
 <configuration>
   <packageSources>
@@ -114,7 +123,7 @@ async function main() {
   writeFileSync(join(out, 'audit.slnx'), `<Solution>\n${projects.map(({ name }) => `  <Project Path="${name}/${name}.csproj" />\n`).join('')}</Solution>\n`);
 
   // Exit code 1 is normal here (a package without net10.0 support): each assets file says what happened.
-  const { error, stdout, stderr, status } = spawnSync(process.env.HARNESS_DOTNET || 'dotnet', ['restore', 'audit.slnx', '--disable-build-servers'], { cwd: out, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const { error, stdout, stderr, status } = spawnSync(process.env.HARNESS_DOTNET || 'dotnet', ['restore', 'audit.slnx', '--disable-build-servers'], { cwd: out, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: RESTORE_TIMEOUT_MS });
   if (error) throw error;
   const problems = [];
   for (const pkg of packages) {

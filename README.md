@@ -260,7 +260,7 @@ pinned once in `Directory.Packages.props` (Central Package Management), the shar
 `TestCategory=Smoke`), Playwright for .NET or Selenium WebDriver drives the browser (page objects in `Pages/`, a
 base test in `Support/`: on Playwright's `PageTest`, or with Selenium on a `DriverFactory`), and the examples run
 against a demo application (`DemoSut/`) the run starts on a free local port. The README of the project lists the IDE
-versions that open `.slnx` (Visual Studio 2022 17.13+ or 2026, Rider 2024.3+, VS Code with C# Dev Kit). The catalog has
+versions for it (Visual Studio 2026 18.0+, for .NET 11 18.12+; Rider 2025.3+; VS Code with C# Dev Kit). The catalog has
 25 options from 10a: .NET 10, NUnit, the classic approach, Playwright (web and API), RestSharp, AwesomeAssertions, Bogus,
 JSON test data, Microsoft.Extensions.Configuration, DotNetEnv, Serilog, Allure, Chrome, Edge, Firefox and WebKit, `dotnet format`,
 Docker, the English and Ukrainian tutorials, ADRs, `AGENTS.md`, and GitHub with GitHub Actions; 10b adds .NET 11, xUnit.net v3,
@@ -280,8 +280,8 @@ the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq o
 are offered, and the harness audits the licence of every resolved package.
 
 **Starters, domains and upgrades for C# (plan 10i).** C# has eleven starters: the Java set with BDD with Reqnroll for
-Cucumber, without TestNG + Selenium on Java 17, plus "Web UI + API, extended" (web and API tests with a database,
-non-functional checks and more quality tools). It has the fourteen domain presets of the other languages with .NET
+Cucumber, without TestNG + Selenium on Java 17, plus "Web UI + API, extended" (web and API tests with contract
+and schema checks, a database, accessibility, Polly and Docker files). It has the fourteen domain presets of the other languages with .NET
 libraries (RestSharp, Firely for FHIR, Bogus, k6, Polly, PdfPig) and simple mode in the wizard. Starters and domains
 select free options only; a paid or restrictive one (HashiCorp Vault, TestRail) is named and stays your choice.
 `fb freshness`, `fb metrics`, `fb status` and `fb upgrade` support C# through nuget.org, without a key. Newcomers

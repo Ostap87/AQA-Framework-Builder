@@ -25,7 +25,8 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    # The licence audit of new C# packages may take 15 min of them (a limit of its own).
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -65,6 +66,7 @@ jobs:
             11.0.x
       - name: Audit the licences of the new C# packages
         if: steps.nuget.outputs.packages != '0'
+        timeout-minutes: 15
         run: node harness/nuget-catalog-audit.mjs --base "$RUNNER_TEMP/base/catalog/csharp" --out "$RUNNER_TEMP/nuget-audit"
 
       # Also after a failed audit: the reviewer gets both verdicts.

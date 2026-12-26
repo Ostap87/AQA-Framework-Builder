@@ -1,3 +1,4 @@
+import { registryText } from '../registry-text.ts';
 import type { FreshnessReport, GroupResult, HeldBackRelease } from './check.ts';
 import type { ReviewNote } from './apply.ts';
 import { renderDotnetCi } from './dotnet-ci.ts';
@@ -156,7 +157,7 @@ export function renderMarkdown(report: FullReport): string {
       ...table(
         [label, 'Catalog', 'Release', 'Licence', 'Why', 'Options'],
         report.groups.flatMap((g) =>
-          (g.licence ?? []).map((l) => [coordinates(g), g.version, `${l.version}${l.newLine === true ? ' (new line)' : ''}`, l.licence, l.problem, options(g)]),
+          (g.licence ?? []).map((l) => [coordinates(g), g.version, `${l.version}${l.newLine === true ? ' (new line)' : ''}`, registryText(l.licence), registryText(l.problem), options(g)]),
         ),
       ),
     );
@@ -205,8 +206,8 @@ export function renderMarkdown(report: FullReport): string {
     ),
   );
   const errors = [
-    ...groups('error').map((g) => [coordinates(g), g.version, g.errors.join('; ')]),
-    ...report.generatorPins.filter((p) => p.status === 'error').map((p) => [p.key, p.version, p.errors.join('; ')]),
+    ...groups('error').map((g) => [coordinates(g), g.version, registryText(g.errors.join('; '))]),
+    ...report.generatorPins.filter((p) => p.status === 'error').map((p) => [p.key, p.version, registryText(p.errors.join('; '))]),
   ];
   lines.push('## Errors (not checked this run)', '');
   lines.push(...table([label, 'Catalog', 'Error'], errors));

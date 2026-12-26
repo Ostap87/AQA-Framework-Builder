@@ -15,8 +15,8 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 ## Prerequisites
 
 - **The .NET {{runtimeVersion}} SDK** ({{cs.sdkVersion}} or a later feature band, see `global.json`): `dotnet --version`.
-- An IDE that opens `.slnx` solutions, if you use one: Visual Studio 2022 17.13+ or Visual Studio 2026, JetBrains Rider
-  2024.3+, or VS Code with C# Dev Kit. `dotnet` alone builds and runs everything.
+- An IDE for .NET {{runtimeVersion}}, if you use one: Visual Studio 2026 (18.0 or later, for .NET 11 18.12 or later), JetBrains
+  Rider 2025.3 or later, or VS Code with C# Dev Kit. Visual Studio 2022 cannot target it. `dotnet` alone builds and runs everything.
 {{#if cs.playwright}}
 - **PowerShell 7** (`pwsh`) for Playwright's install script (`playwright.ps1`; on Linux and macOS install it once).
 {{#if cs.playwrightWeb}}

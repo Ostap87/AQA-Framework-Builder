@@ -11,8 +11,10 @@ entries:
       en: Nine new starters, the fourteen domain presets and simple mode for C#; NuGet downloads in the comparison table (plan v4, stage 10i).
       uk: Дев'ять нових стартерів, чотирнадцять галузевих пресетів і простий режим для C#; завантаження NuGet у таблиці порівняння (план v4, етап 10i).
     notes:
-      - en: "Starters and presets select free options only: a paid or restrictive one is a recommendation. Existing selections generate the same files."
-        uk: "Стартери й пресети вмикають лише безплатні варіанти: платні та з обмежувальною ліцензією лишаються рекомендацією. Наявні вибори генерують ті самі файли."
+      - en: "Starters and presets select free options only: a paid or restrictive one is a recommendation."
+        uk: "Стартери й пресети вмикають лише безплатні варіанти: платні та з обмежувальною ліцензією лишаються рекомендацією."
+      - en: "Existing selections: only one item of the README changes. It names the IDE versions that can target the .NET version of the project: Visual Studio 2026 18.0 or later (.NET 11: 18.12), Rider 2025.3 or later, or VS Code. Visual Studio 2022 cannot target .NET 10."
+        uk: "Наявні вибори: змінюється лише один пункт README. Він називає версії IDE, які підтримують версію .NET проєкту: Visual Studio 2026 18.0 чи новіша (для .NET 11 — 18.12), Rider 2025.3 чи новіший або VS Code. Visual Studio 2022 не підтримує .NET 10 як цільову версію."
     changes:
       starters:
         added: [ api-db, api-only, bdd-reqnroll, extended, hardware-qat, mobile-api, protocols, web-infrastructure, web-nonfunctional ]

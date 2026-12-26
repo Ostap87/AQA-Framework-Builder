@@ -134,6 +134,68 @@ describe('the upgrade merge of NuGet package lines', () => {
     expect(element.text).toContain(long);
   });
 
+  describe('a new package next to one you moved under a condition', () => {
+    const marked = (line: string) => `<<<<<<< yours\n=======\n${line}\n>>>>>>> generated`;
+    const moved = (open: string[], close: string[], line: string, ...rest: string[]) =>
+      ['<Project>', '  <ItemGroup>', ...rest, '  </ItemGroup>', ...open, line, ...close, '</Project>', ''].join('\n');
+    const forms: [string, string[], string[]][] = [
+      ['an ItemGroup', [`  <ItemGroup Condition="'$(CI)' == 'true'">`], ['  </ItemGroup>']],
+      ['an ItemGroup on two lines', ['  <ItemGroup', `      Condition="'$(CI)' == 'true'">`], ['  </ItemGroup>']],
+      ['a When', ['  <Choose>', `    <When Condition="'$(CI)' == 'true'">`, '  <ItemGroup>'], ['  </ItemGroup>', '    </When>', '  </Choose>']],
+    ];
+    for (const [name, open, close] of forms) {
+      for (const [path, line] of [[CSPROJ, reference], [PROPS, (id: string) => version(id, '1.0.0')]] as const) {
+        const [bogus, dapper, nunit] = [line('Bogus'), line('Dapper'), line('NUnit')];
+        const plain = (...lines: string[]) => ['<Project>', '  <ItemGroup>', ...lines, '  </ItemGroup>', '</Project>', ''].join('\n');
+        it(`goes to the unconditional group: ${name}, ${path}`, () => {
+          const { entry, text } = merge(path, plain(bogus, nunit), moved(open, close, bogus, nunit), plain(bogus, dapper, nunit));
+          expect(entry.status).toBe('merged');
+          expect(text).toBe(moved(open, close, bogus, dapper, nunit));
+        });
+        it(`is a conflict without an unconditional neighbour: ${name}, ${path}`, () => {
+          const { entry, text } = merge(path, plain(bogus), moved(open, close, bogus), plain(bogus, dapper));
+          expect(entry.status).toBe('conflict');
+          expect(text).toContain(dapper);
+          expect(text).toContain('>>>>>>> generated');
+        });
+      }
+    }
+
+    it('is a conflict when you gave the whole group a condition', () => {
+      const ours = base.replace('  <ItemGroup>', `  <ItemGroup Condition="'$(X)' == ''">`);
+      const theirs = props(version('Bogus', '35.0.0'), version('Dapper', '2.1.79'), version('NUnit', '4.6.0'), version('RestSharp', '113.0.0'));
+      const { entry, text } = merge(PROPS, base, ours, theirs);
+      expect(entry).toEqual({ path: PROPS, status: 'conflict', conflicts: 1 });
+      expect(text).toContain(marked(version('Dapper', '2.1.79')));
+    });
+  });
+
+  it('is a conflict, never a silent second entry, when you have the new package in a form it cannot merge', () => {
+    const line = version('NUnit.Analyzers', '4.16.0');
+    const theirs = props(version('Bogus', '35.0.0'), version('NUnit', '4.6.0'), line, version('RestSharp', '113.0.0'));
+    const forms = [
+      ['    <PackageVersion Include="NUnit.Analyzers" Version="4.1.0">', '    </PackageVersion>'],
+      ['    <PackageVersion Include="nunit.analyzers" Version="4.16.0" /> <!-- mine -->'],
+      ['    <PackageVersion', '        Include="NUnit.Analyzers" Version="4.1.0" />'],
+      ['    <PackageVersion Include="Humanizer;NUnit.Analyzers" Version="4.1.0" />'],
+      ['    <GlobalPackageReference Include="NUnit.Analyzers" Version="4.1.0" />'],
+    ];
+    for (const own of forms) {
+      const { entry, text } = merge(PROPS, base, base.replace('  </ItemGroup>', `${own.join('\n')}\n  </ItemGroup>`), theirs);
+      expect(entry, own.join()).toEqual({ path: PROPS, status: 'conflict', conflicts: 1 });
+      expect(text, own.join()).toContain(line);
+      expect(text, own.join()).toContain(own.join('\n'));
+    }
+  });
+
+  it('leaves versions of yours per .NET version alone', () => {
+    const group = (tfm: string, v: string) => `  <ItemGroup Condition="'$(TargetFramework)' == '${tfm}'">\n${version('Humanizer', v)}\n  </ItemGroup>`;
+    const ours = base.replace('</Project>', `${group('net10.0', '2.14.1')}\n${group('net11.0', '3.0.1')}\n</Project>`);
+    const { entry, text } = merge(PROPS, base, ours, base.replace('4.6.0', '4.6.1'));
+    expect(entry.status).toBe('merged');
+    expect(text).toBe(ours.replace('4.6.0', '4.6.1'));
+  });
+
   it('merges other files by lines as before', () => {
     const { entry } = merge('other.xml', base, base.replace('4.6.0', '4.5.0'), base.replace('35.0.0', '35.6.5'));
     expect(entry).toEqual({ path: 'other.xml', status: 'conflict', conflicts: 1 });

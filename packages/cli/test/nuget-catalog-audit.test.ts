@@ -19,6 +19,14 @@ describe('the licence audit of the C# packages of a pull request (plan 10i, R-C2
     expect(newPackages(base, base)).toEqual([]);
   });
 
+  it('audits an unchanged package again when another option brings it or the catalog gets a .NET version', () => {
+    const base = [file('a', ['Lib', '1.0.0'])];
+    expect(newPackages([...base, file('b', ['Lib', '1.0.0'])], base)).toEqual([{ id: 'Lib', version: '1.0.0', optionIds: ['a', 'b'] }]);
+    const dotnet = (...versions: string[]) => ({ option: { id: 'dotnet', step: 'build', versions: versions.map((version) => ({ version })) } as unknown as Option });
+    expect(newPackages([...base, dotnet('10', '11')], [...base, dotnet('10', '11')])).toEqual([]);
+    expect(newPackages([...base, dotnet('10', '11')], [...base, dotnet('10')])).toHaveLength(1);
+  });
+
   it('writes no value of the pull request into a project before checking it', () => {
     expect(auditProject({ id: 'Lib.Core', version: '1.0.0-rc.1' }, 'net10.0')).toContain('<PackageReference Include="Lib.Core" Version="[1.0.0-rc.1]" />');
     for (const id of ['a"/><Import Project="x', '$(PATH)', '../x', '']) expect(() => auditProject({ id, version: '1.0.0' }, 'net10.0'), id).toThrow('is not a NuGet package id');

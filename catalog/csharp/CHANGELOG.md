@@ -16,7 +16,8 @@ edit this file by hand.
 
 Nine new starters, the fourteen domain presets and simple mode for C#; NuGet downloads in the comparison table (plan v4, stage 10i). _(plan v4)_
 
-- Starters and presets select free options only: a paid or restrictive one is a recommendation. Existing selections generate the same files.
+- Starters and presets select free options only: a paid or restrictive one is a recommendation.
+- Existing selections: only one item of the README changes. It names the IDE versions that can target the .NET version of the project: Visual Studio 2026 18.0 or later (.NET 11: 18.12), Rider 2025.3 or later, or VS Code. Visual Studio 2022 cannot target .NET 10.
 
 ### Added
 

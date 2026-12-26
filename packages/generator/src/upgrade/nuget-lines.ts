@@ -4,7 +4,8 @@
  * The line merge of `diff3.ts` calls a package of yours next to a line the generation changes a conflict, and lists a
  * package twice when you had added it before an option did. Here a package is compared with itself, by its id (NuGet ids
  * are case-insensitive), wherever it stands: only a package both sides changed differently is a conflict. Every other
- * line of the file goes through the line merge. Pure: no Node.js APIs.
+ * line of the file goes through the line merge. Whichever merge ran, `checked` marks a new package that ended up under
+ * another condition, or a second time, as a conflict. Pure: no Node.js APIs.
  */
 import { conflictMarkers, mergeLines } from './diff3.ts';
 import type { MergeResult } from './diff3.ts';
@@ -12,11 +13,78 @@ import type { MergeResult } from './diff3.ts';
 /** Whether the upgrade merges the file at `path` with {@link mergePackageLines}. */
 export const hasPackageLines = (path: string): boolean => /(^|\/)Directory\.Packages\.props$|\.csproj$/i.test(path);
 
+/** A package element with an `Include`, wherever and however it is written. */
+interface PackageElement {
+  ids: string[];
+  /** The conditions around it and its own: '' when it always applies. */
+  context: string;
+  /** GlobalPackageReference stands for a version and for a reference. */
+  kinds: ('version' | 'reference')[];
+  /** Its lines: the first and the last. */
+  from: number;
+  to: number;
+}
+
+const TAGS =
+  /<(\/?)(ItemGroup|Choose|When|Otherwise|Target|PackageVersion|PackageReference|GlobalPackageReference)\b((?:"[^"]*"|'[^']*'|[^>"'])*?)(\/?)>/g;
+const CONDITION = /\sCondition\s*=\s*(?:"([^"]*)"|'([^']*)')/;
+
+/** The package elements of a project file, comments left out. */
+function packageElements(lines: readonly string[]): PackageElement[] {
+  const text = lines.join('\n').replace(/<!--[\s\S]*?(?:-->|$)/g, (comment) => comment.replace(/[^\n]/g, ' '));
+  const starts: number[] = [0];
+  for (const line of lines) starts.push(starts[starts.length - 1]! + line.length + 1);
+  const lineAt = (offset: number): number => starts.findLastIndex((start) => start <= offset);
+  const found: PackageElement[] = [];
+  const around: { tag: string; condition: string }[] = [];
+  let open: PackageElement | undefined;
+  let choices = 0;
+  for (const match of text.matchAll(TAGS)) {
+    const [whole, slash, tag, attributes, selfClosing] = match as unknown as [string, string, string, string, string];
+    const last = lineAt(match.index + whole.length - 1);
+    const isPackageTag = tag.includes('Package');
+    if (slash === '/') {
+      if (isPackageTag) {
+        if (open !== undefined) open.to = last;
+        open = undefined;
+      } else {
+        const at = around.findLastIndex((a) => a.tag === tag);
+        if (at >= 0) around.length = at;
+      }
+      continue;
+    }
+    const condition = CONDITION.exec(attributes);
+    const own = (condition?.[1] ?? condition?.[2] ?? '').replace(/\s+/g, '').toLowerCase();
+    if (!isPackageTag) {
+      // Each `Otherwise` and `Target` is a condition of its own.
+      const always = tag === 'ItemGroup' || tag === 'Choose';
+      if (selfClosing !== '/') around.push({ tag, condition: always ? own : `${tag}#${own || ++choices}` });
+      continue;
+    }
+    const include = INCLUDE.exec(attributes);
+    if (include === null) continue;
+    const ids = idOf(include).split(';').map((id) => id.trim()).filter((id) => id !== '');
+    const context = [...around.map((a) => a.condition), own].filter((c) => c !== '').join(' and ');
+    const element: PackageElement = {
+      ids,
+      context,
+      kinds: tag === 'PackageVersion' ? ['version'] : tag === 'PackageReference' ? ['reference'] : ['version', 'reference'],
+      from: lineAt(match.index),
+      to: last,
+    };
+    found.push(element);
+    if (selfClosing !== '/') open = element;
+  }
+  return found;
+}
+
 /** A package element on a line of its own, with the comment lines directly above it. */
 interface PackageNode {
   id: string;
   comment: string[];
   line: string;
+  /** The conditions it stands under ({@link PackageElement}). */
+  context: string;
   /** Set once the package is merged: what the file gets instead of the comment and the line. */
   merged?: string[];
 }
@@ -40,10 +108,11 @@ function parse(lines: readonly string[]): Parsed {
   const nodes: Node[] = [];
   const unread = new Set<string>();
   const seen = new Set<string>();
+  const contexts = new Map(packageElements(lines).map((e) => [e.from, e.context]));
   let inComment = false;
   /** The number of nodes since the start of the comment that ends directly above the current line; 0: none. */
   let above = 0;
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
     const wasInComment: boolean = inComment;
     inComment = line.lastIndexOf('<!--') > line.lastIndexOf('-->') || (wasInComment && !line.includes('-->'));
     if (!wasInComment && ONE_LINE.test(line) && INCLUDE.test(line)) {
@@ -51,7 +120,7 @@ function parse(lines: readonly string[]): Parsed {
       if (seen.has(id)) unread.add(id);
       seen.add(id);
       const comment = above === 0 ? [] : (nodes.splice(nodes.length - above) as string[]);
-      nodes.push({ id, comment, line });
+      nodes.push({ id, comment, line, context: contexts.get(index) ?? '' });
       above = 0;
       continue;
     }
@@ -89,10 +158,13 @@ function withPackagesOf(base: Parsed, target: Parsed, theirs: Parsed): MergeResu
     return [markers.open, ...o, markers.separator, ...t, markers.close];
   };
   const order = [...now.keys()];
-  /** Puts a new package where the generation has it: after the package before it there, else before the next one. */
+  /**
+   * Puts a new package where the generation has it: after the package before it there, else before the next one. A package
+   * you moved under another condition is no neighbour: the new one would only count under that condition.
+   */
   const insert = (node: PackageNode): boolean => {
     const at = order.indexOf(node.id);
-    const find = (id: string) => nodes.findIndex((n) => isPackage(n) && n.id === id);
+    const find = (id: string) => nodes.findIndex((n) => isPackage(n) && n.id === id && n.context === node.context);
     for (let i = at - 1; i >= 0; i--) {
       const index = find(order[i]!);
       if (index >= 0) return nodes.splice(index + 1, 0, node).length === 0;
@@ -190,7 +262,54 @@ function putBack(lines: readonly string[], lifted: readonly Lifted[]): string[] 
 
 /** Merges `ours` and `theirs` as {@link mergeLines} does, the package lines by package. */
 export function mergePackageLines(base: readonly string[], ours: readonly string[], theirs: readonly string[]): MergeResult {
-  return byPackage(base, ours, theirs) ?? mergeLines(base, ours, theirs);
+  return checked(base, ours, theirs, byPackage(base, ours, theirs) ?? mergeLines(base, ours, theirs));
+}
+
+/**
+ * The merge with a conflict around every package that is new in `theirs` and that the merge put under other conditions than
+ * the generation, or listed next to yours. The elements are compared in every form (several lines, `a;b`, a trailing
+ * comment, GlobalPackageReference), which the merge by package does not read.
+ */
+function checked(base: readonly string[], ours: readonly string[], theirs: readonly string[], merged: MergeResult): MergeResult {
+  const markers = conflictMarkers();
+  const inConflict = new Set<number>();
+  let open = false;
+  for (const [i, line] of merged.lines.entries()) {
+    if (line === markers.open) open = true;
+    if (open) inConflict.add(i);
+    if (line === markers.close) open = false;
+  }
+  const [before, yours, generated, after] = [base, ours, theirs, merged.lines].map((lines) => packageElements(lines)) as [PackageElement[], PackageElement[], PackageElement[], PackageElement[]];
+  const of = (elements: PackageElement[], id: string, kind: 'version' | 'reference') => elements.filter((e) => e.ids.includes(id) && e.kinds.includes(kind));
+  /** Pairs that apply together: under the same conditions, or one of them always. */
+  const doubled = (elements: PackageElement[]): number =>
+    elements.flatMap((x, i) => elements.slice(i + 1).filter((y) => x.context === y.context || x.context === '' || y.context === '')).length;
+  const wrong = new Map<number, number>();
+  for (const kind of ['version', 'reference'] as const) {
+    for (const id of new Set(generated.filter((e) => e.kinds.includes(kind)).flatMap((e) => e.ids))) {
+      const result = of(after, id, kind);
+      if (result.some((e) => inConflict.has(e.from))) continue;
+      const wanted = of(generated, id, kind);
+      const isNew = of(before, id, kind).length === 0 && of(yours, id, kind).length === 0;
+      const misplaced = isNew && !result.some((e) => wanted.some((g) => g.context === e.context));
+      if (!misplaced && doubled(result) <= doubled(of(yours, id, kind))) continue;
+      const text = new Set(wanted.map((g) => theirs[g.from]!.trim()));
+      const line = result.findLast((e) => text.has(merged.lines[e.from]!.trim())) ?? result[result.length - 1];
+      if (line !== undefined) wrong.set(line.from, line.to);
+    }
+  }
+  if (wrong.size === 0) return merged;
+  const lines: string[] = [];
+  for (let i = 0; i < merged.lines.length; i++) {
+    const to = wrong.get(i);
+    if (to === undefined) {
+      lines.push(merged.lines[i]!);
+      continue;
+    }
+    lines.push(markers.open, markers.separator, ...merged.lines.slice(i, to + 1), markers.close);
+    i = to;
+  }
+  return { lines, conflicts: merged.conflicts + wrong.size };
 }
 
 /** The merge by package, or null when the files are not laid out as the generator writes them. */

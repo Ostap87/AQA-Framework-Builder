@@ -1,4 +1,5 @@
 import type { ArtifactFinding, ArtifactFindingKind, PackageFinding, PackageFindingKind, RepoFinding, RepoFindingKind, StatusReport } from './check.ts';
+import { registryText } from '../registry-text.ts';
 
 const cell = (text: string): string => text.replace(/\|/g, '\\|');
 
@@ -121,13 +122,13 @@ export function renderStatusMarkdown(report: StatusReport): string {
     '',
     ...table(
       ['Artifact', 'Version', 'Relocated to', 'Message', 'Options'],
-      artifacts('relocated').map((f) => [`\`${f.coordinate}\``, f.version, `\`${f.target!}\``, f.message ?? '', options(f)]),
+      artifacts('relocated').map((f) => [`\`${f.coordinate}\``, f.version, `\`${f.target!}\``, registryText(f.message), options(f)]),
     ),
     '## Artifacts relocated in a newer release',
     '',
     ...table(
       ['Artifact', 'Catalog', 'Release', 'Relocated to', 'Message', 'Options'],
-      artifacts('relocated-later').map((f) => [`\`${f.coordinate}\``, f.version, f.release!, `\`${f.target!}\``, f.message ?? '', options(f)]),
+      artifacts('relocated-later').map((f) => [`\`${f.coordinate}\``, f.version, f.release!, `\`${f.target!}\``, registryText(f.message), options(f)]),
     ),
     '## POM not found on Maven Central',
     '',
@@ -141,9 +142,9 @@ export function renderStatusMarkdown(report: StatusReport): string {
     ...table(
       [report.packages === undefined ? 'Repository or artifact' : 'Repository, artifact or package', 'Error'],
       [
-        ...repos('error').map((f) => [`\`${f.repo}\``, f.error ?? '']),
-        ...artifacts('error').map((f) => [`\`${f.coordinate}:${f.version}\``, f.error ?? '']),
-        ...(report.packages?.findings ?? []).filter((f) => f.kind === 'error').map((f) => [`\`${f.name}@${f.version}\``, f.error ?? '']),
+        ...repos('error').map((f) => [`\`${f.repo}\``, registryText(f.error)]),
+        ...artifacts('error').map((f) => [`\`${f.coordinate}:${f.version}\``, registryText(f.error)]),
+        ...(report.packages?.findings ?? []).filter((f) => f.kind === 'error').map((f) => [`\`${f.name}@${f.version}\``, registryText(f.error)]),
       ],
     ),
   ];
@@ -162,12 +163,12 @@ function npmSections(report: StatusReport): string[] {
     ),
     '## Deprecated npm versions (the catalog version)',
     '',
-    ...table(['Package', 'Version', 'Message', 'Options'], packages('deprecated').map((f) => [`\`${f.name}\``, f.version, f.message ?? '', options(f)])),
+    ...table(['Package', 'Version', 'Message', 'Options'], packages('deprecated').map((f) => [`\`${f.name}\``, f.version, registryText(f.message), options(f)])),
     '## npm packages whose latest release is deprecated',
     '',
     ...table(
       ['Package', 'Catalog', 'Latest', 'Message', 'Options'],
-      packages('deprecated-latest').map((f) => [`\`${f.name}\``, f.version, f.release ?? '', f.message ?? '', options(f)]),
+      packages('deprecated-latest').map((f) => [`\`${f.name}\``, f.version, f.release ?? '', registryText(f.message), options(f)]),
     ),
   ];
 }
@@ -184,12 +185,12 @@ function nugetSections(report: StatusReport): string[] {
     ),
     '## Deprecated NuGet versions (the catalog version)',
     '',
-    ...table(['Package', 'Version', 'Reason', 'Options'], packages('deprecated').map((f) => [`\`${f.name}\``, f.version, f.message ?? '', options(f)])),
+    ...table(['Package', 'Version', 'Reason', 'Options'], packages('deprecated').map((f) => [`\`${f.name}\``, f.version, registryText(f.message), options(f)])),
     '## NuGet packages whose newest release is deprecated',
     '',
     ...table(
       ['Package', 'Catalog', 'Newest', 'Reason', 'Options'],
-      packages('deprecated-latest').map((f) => [`\`${f.name}\``, f.version, f.release ?? '', f.message ?? '', options(f)]),
+      packages('deprecated-latest').map((f) => [`\`${f.name}\``, f.version, f.release ?? '', registryText(f.message), options(f)]),
     ),
   ];
 }
@@ -206,7 +207,7 @@ function pypiSections(report: StatusReport): string[] {
     ),
     '## Yanked PyPI releases (the catalog version, PEP 592)',
     '',
-    ...table(['Project', 'Version', 'Reason', 'Options'], packages('yanked').map((f) => [`\`${f.name}\``, f.version, f.message ?? '', options(f)])),
+    ...table(['Project', 'Version', 'Reason', 'Options'], packages('yanked').map((f) => [`\`${f.name}\``, f.version, registryText(f.message), options(f)])),
     '## Archived, deprecated or quarantined PyPI projects (PEP 792)',
     '',
     ...table(
@@ -215,7 +216,7 @@ function pypiSections(report: StatusReport): string[] {
         `\`${f.name}\``,
         f.version,
         f.kind.replace('project-', ''),
-        f.message ?? '',
+        registryText(f.message),
         options(f),
       ]),
     ),

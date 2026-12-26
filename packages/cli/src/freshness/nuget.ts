@@ -86,8 +86,8 @@ export class NupkgUnreadableError extends Error {
 export const NUGET_INDEX = 'https://api.nuget.org/v3/index.json';
 /** Where the total downloads come from: the search service the service index names. */
 export const NUGET_DOWNLOADS_SOURCE = 'https://azuresearch-usnc.nuget.org/query';
-/** The largest package archive that is downloaded. */
-export const MAX_NUPKG_BYTES = 64 * 1024 * 1024;
+/** The largest package archive that is downloaded (Magick.NET-Q8-AnyCPU 15.1.2 has 98 MiB). */
+export const MAX_NUPKG_BYTES = 160 * 1024 * 1024;
 
 /** Ids are case-insensitive: one key for `NUnit` and `nunit`. */
 export const nugetKey = (id: string): string => id.toLowerCase();

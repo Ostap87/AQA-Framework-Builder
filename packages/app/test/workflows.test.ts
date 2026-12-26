@@ -637,11 +637,49 @@ describe('catalog freshness workflow (plan 9i, security review RN3-1)', () => {
     expect(step.env?.['STATUS_CS']).toBe('${{ needs.freshness.outputs.status_cs }}');
     expect(step.run).toContain('actionable=$((actionable + licences))');
     expect(step.run).toContain('needs a replacement / потребує заміни');
-    expect(step.run).toContain('elif [ -n "$number" ] && [ "$STATUS_TS" = "success" ] && [ "$STATUS_PY" = "success" ] && [ "$STATUS_CS" = "success" ] && [ "$FRESHNESS_CS" = "success" ]; then');
+    expect(step.run).toContain('elif [ -n "$number" ] && [ "$unchecked" -eq 0 ] && [ "$STATUS_TS" = "success" ] && [ "$STATUS_PY" = "success" ] && [ "$STATUS_CS" = "success" ] && [ "$FRESHNESS_CS" = "success" ]; then');
     // An issue body holds 65536 characters; the fixed texts need far less than 5000.
     const limits = [...step.run!.matchAll(/head -c (\d+)/g)].map((m) => Number(m[1]));
     expect(limits).toHaveLength(5);
     expect(limits.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(60_536);
+  });
+
+  // jq is on the runners of the CI, not on every PC.
+  it.skipIf(spawnSync('bash', ['-c', 'command -v jq']).status !== 0)('keeps the issue open while a package or a repository could not be read, although every command succeeded (R-C23)', () => {
+    const step = issue.steps.find((s) => s.name === 'Open, update or close the status issue')!;
+    const dir = mkdtempSync(join(tmpdir(), 'fb-issue-'));
+    try {
+      const status = (findings: object[] = []) => JSON.stringify({ actionable: 0, repositories: { findings }, packages: { findings: [] } });
+      const group = (extra: object = {}) => ({ coordinates: ['Lib'], version: '1.0.0', status: 'up-to-date', errors: [], ...extra });
+      const licence = [{ version: '2.0.0', licence: 'x', problem: 'Lib 2.0.0: not `allowed`' }];
+      const run = (groups: object[], csharp: object[] = []) => {
+        for (const f of ['status', 'status-ts', 'status-py', 'status-cs']) {
+          writeFileSync(join(dir, `${f}.json`), status(f === 'status-cs' ? csharp : []));
+          writeFileSync(join(dir, `${f}.md`), 'None.\n');
+        }
+        writeFileSync(join(dir, 'freshness-cs.json'), JSON.stringify({ groups }));
+        const gh = 'gh() { if [ "$2" = list ]; then echo 7; else echo "gh $1 $2"; fi; }\n';
+        const result = spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', gh + step.run!], {
+          cwd: dir,
+          encoding: 'utf8',
+          env: { ...process.env, REPORT: '.', RUNNER_TEMP: '.', TITLE: 't', GITHUB_REPOSITORY: 'o/r', RUN_URL: 'u', STATUS_TS: 'success', STATUS_PY: 'success', STATUS_CS: 'success', FRESHNESS_CS: 'success' },
+        });
+        expect(result.status, result.stderr).toBe(0);
+        return { gh: result.stdout.trim(), body: readFileSync(join(dir, 'issue-body.md'), 'utf8') };
+      };
+      const clean = run([group()]);
+      expect(clean.gh).toBe('gh issue close');
+      expect(clean.body).toMatch(/R-C23\)\n\nNone\.\n$/);
+      const outage = run([group({ status: 'error', errors: ['HTTP 503'] })]);
+      expect(outage.gh).toBe('');
+      expect(outage.body).toContain('1 package group(s) could not be checked this run');
+      expect(run([group()], [{ kind: 'error', repo: 'a/b', error: 'HTTP 403' }]).gh).toBe('');
+      const both = run([group({ status: 'error', errors: ['HTTP 503'], licence }), group()]);
+      expect(both.gh).toBe('gh issue edit');
+      expect(both.body).toContain('- `Lib 1.0.0: Lib 2.0.0: not  allowed `');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('gives every registry check a time limit of its own, together within the limit of the job', () => {

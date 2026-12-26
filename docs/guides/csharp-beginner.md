@@ -10,8 +10,10 @@ automation experience is needed. The generated project has its own, more detaile
 - **.NET 10 SDK**: <https://dotnet.microsoft.com/download>. Check it with `dotnet --list-sdks`: one line starts with `10.0.`.
 - **Microsoft Edge or Google Chrome**, or **PowerShell 7** (`pwsh`) to download the browsers of Playwright. A project
   without web tests needs neither.
-- An editor that opens `.slnx` solutions: Visual Studio 2022 17.13 or later, Rider 2024.3 or later, or VS Code with C# Dev Kit.
-- **Docker** only when you choose options that start containers. Without it those tests do not run in a plain `dotnet test`.
+- An editor for .NET 10: Visual Studio 2026 (18.0 or later), Rider 2025.3 or later, or VS Code with C# Dev Kit. Visual Studio
+  2022 cannot target .NET 10.
+- **Docker** only when you choose options that start containers. A plain
+  `dotnet test` always leaves these tests out; run them with `dotnet test --filter Category=Docker`.
 
 ## 1. Build a project in the wizard
 
@@ -54,8 +56,9 @@ dotnet test --filter Category=Smoke
 dotnet test
 ```
 
-With MSTest the filter is `TestCategory=Smoke`. A green run ends with `Passed!` and the counts. The tests open a small demo
-application the run starts by itself, so nothing depends on the internet or on your product yet.
+With MSTest the filter is `TestCategory=Smoke`. A green run ends with `Passed!` and the counts. Web and API tests open a
+small demo application the run starts by itself, so nothing depends on the internet or on your product yet. The Minimal starter
+has no such application: its tests check the configuration only.
 
 ## 3. Where to look first
 
@@ -64,8 +67,9 @@ application the run starts by itself, so nothing depends on the internet or on y
 | Versions of all packages | `Directory.Packages.props` |
 | Addresses and settings per environment | `appsettings.json`, `appsettings.<ENV>.json` |
 | Tests | `Tests/` of the test project |
-| Page objects: locators and actions of one page | `Pages/` |
-| API clients | `Api/` |
+| Page objects: locators and actions of one page (web tests) | `Pages/` |
+| API clients (API tests) | `Api/` |
+| Scenarios and their steps (BDD with Reqnroll) | `Features/`, `StepDefinitions/`, `Hooks/` |
 | Reports of the last run | `TestResults/` |
 
 With the multi-project structure the shared code is in `src/<Name>.Framework` and the tests are in `tests/<Name>.*.Tests`.
@@ -96,9 +100,11 @@ dotnet test --filter "FullyQualifiedName~MyFirstTests"
 
 ## 5. Point the tests at your application
 
+This step is for a project with web or API tests; Minimal has no `BaseUrl`.
+
 Set `BaseUrl` in `appsettings.<ENV>.json`, or for one run the variable `TEST_BASEURL`. Then replace the demo page objects and
-tests with yours, one test per user story. Never write passwords into these files: use environment variables or the `.env`
-files, which Git ignores, and keep `.env.example` as the list of names.
+tests with yours, one test per user story. Never write passwords into these files: use environment variables. With
+the DotNetEnv option they can also be in a `.env` file, which Git ignores; `.env.example` lists the names.
 
 ## 6. When something fails
 
@@ -107,7 +113,15 @@ files, which Git ignores, and keep `.env.example` as the list of names.
 | `A compatible .NET SDK was not found` | Install the SDK version `global.json` names |
 | `Executable doesn't exist` from Playwright | Set `PW_CHANNEL`, or run `playwright.ps1 install` as the README of the project says |
 | `Unsupported firefox channel` | `PW_CHANNEL` works with Chromium only: add `-- Playwright.BrowserName=chromium` to `dotnet test` |
-| A browser test failed | Open its trace: `playwright.ps1 show-trace <file>.zip` shows every step |
+| A browser test failed | Open its trace with PowerShell 7, see below |
+
+The trace shows every step of a failed browser test. It is in `playwright-traces/` of the test output:
+
+```powershell
+pwsh tests/MyProject.Tests/bin/Debug/net10.0/playwright.ps1 show-trace <path of the .zip>
+```
+
+With the multi-project structure the folder is `tests/MyProject.Web.Tests`.
 
 ## 7. Later
 

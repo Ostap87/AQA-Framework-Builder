@@ -834,20 +834,29 @@ jobs:
           # Plans 7i2, 9i and 10i: the TypeScript, Python and C# reports join when their check ran (a failed one is named in the
           # issue).
           actionable=0
+          # What a check could not read (an outage of a registry or of GitHub): the command still succeeds, so it is counted here.
+          unchecked=0
           for f in status status-ts status-py status-cs; do
             if [ -f "$REPORT/$f.json" ]; then
               n=$(jq -r '.actionable' "$REPORT/$f.json")
               if ! [[ "$n" =~ ^[0-9]{1,6}$ ]]; then echo "::error::$f.json has no count of findings to review"; exit 1; fi
               actionable=$((actionable + n))
+              n=$(jq -r '[.. | objects | select(.kind? == "error")] | length' "$REPORT/$f.json")
+              if ! [[ "$n" =~ ^[0-9]{1,6}$ ]]; then echo "::error::$f.json has no count of errors"; exit 1; fi
+              unchecked=$((unchecked + n))
             fi
           done
           # Plan 10i (R-C23): the C# packages whose newer version has a licence that is not allowed. The bot never applies such a
           # version. The texts come from nuget.org, so each is one line of code in the issue.
           licences=0
+          licence_errors=0
           if [ "$FRESHNESS_CS" = "success" ] && [ -f "$REPORT/freshness-cs.json" ]; then
             licences=$(jq -r '[.groups[] | select((.licence // []) | length > 0)] | length' "$REPORT/freshness-cs.json")
             if ! [[ "$licences" =~ ^[0-9]{1,6}$ ]]; then echo "::error::freshness-cs.json has no count of licence findings"; exit 1; fi
             actionable=$((actionable + licences))
+            licence_errors=$(jq -r '[.groups[] | select(.status == "error")] | length' "$REPORT/freshness-cs.json")
+            if ! [[ "$licence_errors" =~ ^[0-9]{1,6}$ ]]; then echo "::error::freshness-cs.json has no count of errors"; exit 1; fi
+            unchecked=$((unchecked + licence_errors))
             jq -r '.groups[] | select((.licence // []) | length > 0) | "\(.coordinates[0]) \(.version): \(.licence[0].problem)" | gsub("[`[:cntrl:]]"; " ") | "- `\(.[0:400])`"' "$REPORT/freshness-cs.json" > "$RUNNER_TEMP/licences.md"
           fi
           {
@@ -874,10 +883,16 @@ jobs:
             echo
             if [ "$FRESHNESS_CS" != "success" ]; then
               echo "Not checked this run ($FRESHNESS_CS)."
-            elif [ "$licences" -gt 0 ]; then
-              head -c 6000 "$RUNNER_TEMP/licences.md"
             else
-              echo "None."
+              if [ "$licence_errors" -gt 0 ]; then
+                echo "$licence_errors package group(s) could not be checked this run: an earlier finding about them may still hold."
+                echo
+              fi
+              if [ "$licences" -gt 0 ]; then
+                head -c 6000 "$RUNNER_TEMP/licences.md"
+              elif [ "$licence_errors" -eq 0 ]; then
+                echo "None."
+              fi
             fi
           } > "$RUNNER_TEMP/issue-body.md"
           if [ "$actionable" -gt 0 ]; then
@@ -886,7 +901,8 @@ jobs:
             else
               gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$RUNNER_TEMP/issue-body.md"
             fi
-          elif [ -n "$number" ] && [ "$STATUS_TS" = "success" ] && [ "$STATUS_PY" = "success" ] && [ "$STATUS_CS" = "success" ] && [ "$FRESHNESS_CS" = "success" ]; then
-            # An issue is closed only when every catalog was checked: a failed TypeScript, Python or C# check keeps its old findings.
+          elif [ -n "$number" ] && [ "$unchecked" -eq 0 ] && [ "$STATUS_TS" = "success" ] && [ "$STATUS_PY" = "success" ] && [ "$STATUS_CS" = "success" ] && [ "$FRESHNESS_CS" = "success" ]; then
+            # An issue is closed only when every catalog was checked in full: a failed check, or a package or repository that could
+            # not be read, keeps the old findings.
             gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "Nothing left to review ([run]($RUN_URL))."
           fi

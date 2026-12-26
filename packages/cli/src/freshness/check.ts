@@ -708,7 +708,8 @@ async function evaluateNuget(
       else (result.licence ??= []).push({ ...licence, newLine: true });
     }
   } catch (error) {
-    return { heldBack: [], errors: [errorText(error)] };
+    // A licence finding made before the failure stays: a failed check must not hide it (R-C23).
+    return { heldBack: [], ...(result.licence === undefined ? {} : { licence: result.licence }), errors: [errorText(error)] };
   }
   return result;
 }
