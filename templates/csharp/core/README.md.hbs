@@ -32,6 +32,9 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   needed.
 {{/if}}
 - Internet access for `dotnet restore` (the packages are cached in `~/.nuget/packages` afterwards).
+{{#if has.allure3}}
+- **Node.js {{cs.tools.allure3Node}} or newer** for the Allure Report 3 commands (`npx allure`, see Reports).
+{{/if}}
 - Optional: opt out of telemetry. The .NET SDK and the test adapter (through `Microsoft.Testing.Extensions.Telemetry`,
   which brings `Microsoft.ApplicationInsights`) send anonymous usage data; set `DOTNET_CLI_TELEMETRY_OPTOUT=1` and
   `TESTINGPLATFORM_TELEMETRY_OPTOUT=1` to turn it off{{#if has.githubActions}} (`.github/workflows/tests.yml` sets both){{/if}}.{{#if has.pact}}
@@ -153,6 +156,9 @@ attribute); a test that passes only on a repeat is flaky: fix it rather than rai
 {{cs.solution}}                   the solution (XML .slnx)
 global.json                     the SDK version (latest feature band of .NET {{runtimeVersion}})
 Directory.Build.props           the settings of every project (target framework, nullable, analyzers)
+{{#if (and has.reportportal cs.nunit)}}
+Directory.Build.targets         copies the ReportPortal NUnit extension where NUnit finds it (agent-net-nunit#100)
+{{/if}}
 Directory.Packages.props        every NuGet version, in one place (Central Package Management)
 .editorconfig                   formatting and analyzer rules (dotnet format)
 {{#if cs.multi}}
@@ -161,10 +167,10 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   appsettings*.json             the settings per environment
   Config/                       TestSettings: the settings, loaded once
 {{#if cs.testRun}}
-  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#if cs.selenium}}, DriverFactory{{/if}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.serilog}}, logging{{/if}}
+  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#if cs.selenium}}, DriverFactory{{/if}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.logging}}, logging{{/if}}{{#if has.msDi}}, Services (dependency injection){{/if}}
 {{else}}
-{{#if (or has.serilog has.polly)}}
-  Support/                      {{#if has.polly}}Eventually (waiting){{#if has.serilog}}, {{/if}}{{/if}}{{#if has.serilog}}logging{{/if}}
+{{#if (or has.logging has.polly has.msDi)}}
+  Support/                      {{listOf has.polly "Eventually (waiting)" has.logging "logging" has.msDi "Services (dependency injection)"}}
 {{/if}}
 {{/if}}
 {{#if has.web}}
@@ -185,11 +191,13 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{#if (or (and has.njsonschema project.includeExamples) (and has.avro project.includeExamples))}}
   Schemas/                      {{#if has.njsonschema}}JSON Schemas{{#if has.avro}}, {{/if}}{{/if}}{{#if has.avro}}Avro schemas{{/if}}, copied next to the tests
 {{/if}}
-{{#if (or project.includeExamples has.dataJson)}}
+{{#if (or has.dataCsv has.dataYaml has.dataExcel)}}
+  Data/                         test data: {{listOf project.includeExamples "the User record" project.includeExamples "UserBuilder" has.dataJson "TestDataLoader" has.dataCsv "CsvTestData" has.dataYaml "YamlTestData" has.dataExcel "ExcelTestData"}}
+{{else if (or project.includeExamples has.dataJson)}}
   Data/                         test data: {{#if project.includeExamples}}the User record and UserBuilder{{/if}}{{#if (and project.includeExamples has.dataJson)}}, {{/if}}{{#if has.dataJson}}TestDataLoader{{/if}}
 {{/if}}
-{{#if has.dataJson}}
-  TestData/                     JSON test data, copied next to the tests
+{{#if (or has.dataJson has.dataCsv has.dataYaml has.dataExcel)}}
+  TestData/                     {{listOf has.dataJson "JSON" has.dataCsv "CSV" has.dataYaml "YAML" has.dataExcel "Excel"}} test data, copied next to the tests
 {{/if}}
 {{#if cs.demoSut}}
   DemoSut/                      the demo application of the examples
@@ -202,7 +210,7 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   MSTestSettings.cs             the parallel test classes of MSTest
 {{/if}}
 {{#if @root.cs.testRun}}
-  Support/                      TestRunHooks (start and end of the run){{#if (eq role "web")}}, BaseTest{{/if}}{{#if (eq role "api")}}{{#if @root.has.playwrightApi}}, ApiBaseTest{{/if}}{{/if}}
+  Support/                      TestRunHooks (start and end of the run){{#if (eq role "web")}}, BaseTest{{#if (and @root.has.reportportal @root.cs.mstest)}}, ResultFiles (attachments){{/if}}{{/if}}{{#if (eq role "api")}}{{#if @root.has.playwrightApi}}, ApiBaseTest{{/if}}{{/if}}
 {{/if}}
 {{#if @root.project.includeExamples}}
   Tests/                        the test classes
@@ -218,10 +226,10 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
   appsettings*.json             the settings per environment
   Config/                       TestSettings: the settings, loaded once
 {{#if cs.testRun}}
-  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{/if}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.serilog}}, logging{{/if}}
+  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{#if (and has.reportportal cs.mstest)}}, ResultFiles (attachments){{/if}}{{/if}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.logging}}, logging{{/if}}{{#if has.msDi}}, Services (dependency injection){{/if}}
 {{else}}
-{{#if (or has.serilog has.polly)}}
-  Support/                      {{#if has.polly}}Eventually (waiting){{#if has.serilog}}, {{/if}}{{/if}}{{#if has.serilog}}logging{{/if}}
+{{#if (or has.logging has.polly has.msDi)}}
+  Support/                      {{listOf has.polly "Eventually (waiting)" has.logging "logging" has.msDi "Services (dependency injection)"}}
 {{/if}}
 {{/if}}
 {{#if has.web}}
@@ -242,11 +250,13 @@ Directory.Packages.props        every NuGet version, in one place (Central Packa
 {{#if (or (and has.njsonschema project.includeExamples) (and has.avro project.includeExamples))}}
   Schemas/                      {{#if has.njsonschema}}JSON Schemas{{#if has.avro}}, {{/if}}{{/if}}{{#if has.avro}}Avro schemas{{/if}}, copied next to the tests
 {{/if}}
-{{#if (or project.includeExamples has.dataJson)}}
+{{#if (or has.dataCsv has.dataYaml has.dataExcel)}}
+  Data/                         test data: {{listOf project.includeExamples "the User record" project.includeExamples "UserBuilder" has.dataJson "TestDataLoader" has.dataCsv "CsvTestData" has.dataYaml "YamlTestData" has.dataExcel "ExcelTestData"}}
+{{else if (or project.includeExamples has.dataJson)}}
   Data/                         test data: {{#if project.includeExamples}}the User record and UserBuilder{{/if}}{{#if (and project.includeExamples has.dataJson)}}, {{/if}}{{#if has.dataJson}}TestDataLoader{{/if}}
 {{/if}}
-{{#if has.dataJson}}
-  TestData/                     JSON test data, copied next to the tests
+{{#if (or has.dataJson has.dataCsv has.dataYaml has.dataExcel)}}
+  TestData/                     {{listOf has.dataJson "JSON" has.dataCsv "CSV" has.dataYaml "YAML" has.dataExcel "Excel"}} test data, copied next to the tests
 {{/if}}
 {{#if cs.demoSut}}
   DemoSut/                      the demo application of the examples
@@ -295,6 +305,61 @@ another.
 
 Add an environment by adding `appsettings.<name>.json`; add a setting as a property of `TestSettings` and a key of
 `appsettings.json`. Keep secrets out of the JSON files.
+{{#if has.msDi}}
+
+### Dependency injection
+
+`Support/Services.cs` builds one service provider for the run (Microsoft.Extensions.DependencyInjection): a test asks it
+for what it needs, for example `Services.Get<TestSettings>()`. Register your clients and helpers in `Register`: a singleton
+is shared by every test, a transient service is new on every request.
+{{/if}}
+{{#if (or has.dataCsv has.dataYaml has.dataExcel has.autofixture)}}
+
+## Test data
+
+{{#if has.dataJson}}
+- **JSON** (System.Text.Json): `TestDataLoader` reads a file of `TestData/` into objects.
+{{/if}}
+{{#if has.dataCsv}}
+- **CSV** (CsvHelper): `CsvTestData.Load("users.csv", row => new User { Username = row.GetString("username") })` reads a
+  file of `TestData/` row by row; the first row is the header.
+{{/if}}
+{{#if has.dataYaml}}
+- **YAML** (YamlDotNet): `YamlTestData.Load<List<User>>("users.yaml")` reads a file of `TestData/` into objects; the keys
+  are camelCase.
+{{/if}}
+{{#if has.dataExcel}}
+- **Excel** (MiniExcel): `ExcelTestData.Load<User>("users.xlsx")` reads the first sheet of a workbook of `TestData/`, whose
+  first row names the properties; `ExcelTestData.Write` creates a workbook.
+{{/if}}
+{{#if has.autofixture}}
+- **AutoFixture**: `new Fixture().Create<User>()` fills every property with a unique, meaningless value; a test sets only
+  what it checks (`with { Password = "" }`).
+{{/if}}
+{{#if (or has.dataCsv has.dataYaml has.dataExcel)}}
+
+The files of `TestData/` are copied next to the test assembly on build; add a file there and read it by its name.
+{{/if}}
+{{/if}}
+{{#if (or has.shouldly has.snapshot)}}
+
+## Assertions
+
+{{#if has.shouldly}}
+- **Shouldly** (a global using): `user.Username.ShouldBe("alice")`, `roles.ShouldContain("editor")`,
+  `Should.Throw<FormatException>(...)`; the failure message names the checked expression.{{#if project.includeExamples}} Examples:
+  `Tests/Assertions/ShouldlyExamplesTests.cs`.{{/if}}
+{{/if}}
+{{#if has.snapshot}}
+- **Snapshots** (Snapshooter): `Snapshot.Match(actual)` compares the object, as JSON, with
+  `__snapshots__/<Class>.<Method>.snap` next to the test class; a missing snapshot is written on the first run (commit
+  it). A difference fails the test and writes the actual JSON to `__snapshots__/__mismatch__/` (ignored by git): copy it over the
+  snapshot if the change is right. A snapshot is committed: keep secrets and values that change on every run (times,
+  generated ids) out of it, e.g. match a projection such as `new { user.Id, user.Username }`. With
+  `SNAPSHOOTER_STRICT_MODE=true` a missing snapshot fails the test instead of being written{{#if has.githubActions}} (the
+  GitHub Actions workflow sets it, so a snapshot that was not committed fails there){{/if}}.
+{{/if}}
+{{/if}}
 
 ## Reports
 
@@ -314,12 +379,168 @@ Allure (Allure.NUnit): the test classes carry `[AllureNUnit]`, and every run wri
 test assembly (`allureConfig.json`). Show the report with the Allure command line (a separate install, Java 8+):
 `allure serve {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/allure-results`.
 {{/if}}
-{{#if has.serilog}}
+{{#if has.allure3}}
+
+Allure Report 3 is the npm package `allure` (it needs Node.js {{cs.tools.allure3Node}} or newer):
+`npx allure@{{cs.tools.allure3}} generate{{#each cs.allureDirs}} {{this}}{{/each}}` writes the report to
+`allure-report/` (`--open --host 127.0.0.1` also opens it in the browser; without `--host` the report server listens on
+every network interface of the computer).
+{{/if}}
+{{#if has.reportportal}}
+
+ReportPortal (ReportPortal.{{#if cs.nunit}}NUnit{{else}}VSTest.TestLogger{{/if}}): `ReportPortal.json` of {{#if cs.multi}}every test project{{else}}`{{cs.testsDir}}`{{/if}} keeps the {{#if cs.nunit}}extension{{else}}logger{{/if}} off
+(`"enabled": false`), so the tests need no server, names the launch `{{cs.name}}` and turns off the usage statistics of the
+client. Environment variables override the file: `RP_ENABLED=true` with `RP_SERVER_URL` (an `https://` address, so the key
+is not sent in clear text), `RP_SERVER_PROJECT` and `RP_SERVER_APIKEY` sends every result to your ReportPortal while the
+tests run (`RP_LAUNCH_NAME` renames the launch{{#if cs.multi}}; every test project starts a launch of its own{{/if}}); with `RP_ENABLED=true` and no `RP_SERVER_URL`
+the {{#if cs.nunit}}run fails at start{{else}}logger prints an error and sends nothing, and the tests still run{{/if}} (`Property 'Server:Url' not found`).{{#if cs.nunit}} `Directory.Build.targets` copies the extension to
+`NUnit.Extension.ReportPortal/tools/` of the test output after the build: NUnit Engine 3.22+ ignores the `.addins` file of
+the package ([agent-net-nunit#100](https://github.com/reportportal/agent-net-nunit/issues/100)).{{else}} `.runsettings` adds the
+logger to every `dotnet test`.{{/if}}{{#if cs.nunit}} If the server does not answer, the tests still run and the console shows no
+warning, so check the first launch on the server.{{/if}}{{#if (and cs.mstest has.web)}} On Linux and macOS the logger stops at a file of `TestContext.AddResultFile` and never
+finishes the launch: attach files with `ResultFiles.Add` (`Support/ResultFiles.cs`), as `BaseTest` does. There the
+launch gets the path of a file, and the file stays in the build output (and in the reports CI keeps).{{else if cs.mstest}} On Linux and macOS the logger stops at a file of `TestContext.AddResultFile` and never
+finishes the launch: do not attach files that way there while `RP_ENABLED=true`.{{/if}}{{#if has.githubActions}}
+The GitHub Actions workflow sets `RP_ENABLED=true` on the nightly and manual runs once the RP_API_KEY secret exists
+(RP_ENDPOINT, an `https://` address, and RP_PROJECT are variables); a pull request run sends nothing and gets no key.{{/if}}{{#if has.web}}
+The launch also gets the screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}} of a failed test (the attachments of its result{{#if cs.mstest}}, on Windows{{/if}}), which record the
+values typed into the page: run the tests against test accounts, not real credentials.{{/if}}
+{{/if}}
+{{#if has.tms}}
+
+## Test management
+
+{{#if (and cs.multi (or has.xray has.zephyrScale has.testrail))}}
+Every test project writes a JUnit report of its own, `tests/<project>/TestResults/<project>.junit.xml`: run the commands below
+once per report.
+
+{{/if}}
+{{#if has.xray}}
+- **Xray**: `[{{cs.attrs.property}}("test_key", "PROJ-1")]` links a test to the Xray test PROJ-1 and `[{{cs.attrs.property}}("requirements",
+  "PROJ-7")]` to the stories it covers (several keys separated by commas); the JUnit logger writes them as properties
+  of the test in `{{cs.testsDir}}/TestResults/{{cs.testsProject}}.junit.xml`.{{#if project.includeExamples}} Example:
+  `Tests/Tms/XrayLinkTests.cs`.{{/if}} Import the report into Xray Cloud with its REST API: authenticate with the client id
+  and secret of an Xray API key (from the variables `XRAY_CLIENT_ID` and `XRAY_CLIENT_SECRET`), then send the report.
+  jq builds the request from the variables and curl reads it, and the token header, on stdin, so no secret is on a
+  command line:
+
+  ```bash
+  set -euo pipefail
+  token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
+    | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
+    | jq -r 'strings')
+  [ -n "$token" ] || { echo 'Xray returned no token' >&2; exit 1; }
+  printf 'Authorization: Bearer %s\n' "$token" \
+    | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- \
+      --data-binary @{{cs.testsDir}}/TestResults/{{cs.testsProject}}.junit.xml \
+      "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=PROJ"
+  ```
+{{#if has.githubActions}}
+
+  The GitHub Actions workflow runs these calls in its tms-upload job after the nightly and manual runs (never for a pull
+  request) once the XRAY_CLIENT_ID and XRAY_CLIENT_SECRET secrets and the XRAY_PROJECT_KEY variable exist.
+{{/if}}
+{{/if}}
+{{#if has.zephyrScale}}
+- **Zephyr Scale**: the case key at the start of a test name links it to its test case:
+  {{#if cs.attrs.namedTest}}`[{{{cs.attrs.namedTest}}}"PROJ_T1_...")]` for PROJ-T1 (the JUnit logger writes the test name){{else}}a test method named `PROJ_T1_...` for PROJ-T1 (the JUnit logger writes the method name, not the DisplayName){{/if}}.{{#if project.includeExamples}} Example:
+  `Tests/Tms/ZephyrScaleLinkTests.cs`.{{/if}} Send the JUnit report, zipped, to Zephyr Scale Cloud with an API access token
+  (the variable `ZEPHYR_TOKEN`, passed to curl on stdin); `autoCreateTestCases=true` creates the test cases that do not
+  exist yet, so a test without a known case gets a new one (without the parameter, the default `false`, nothing is
+  created):
+
+  ```bash
+  set -euo pipefail
+  zip -j zephyr-results.zip {{cs.testsDir}}/TestResults/{{cs.testsProject}}.junit.xml
+  printf 'Authorization: Bearer %s\n' "$ZEPHYR_TOKEN" \
+    | curl --fail-with-body -sS -H @- -F "file=@zephyr-results.zip;type=application/zip" \
+      "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=PROJ&autoCreateTestCases=true"
+  ```
+{{#if has.githubActions}}
+
+  The GitHub Actions workflow sends it in its tms-upload job after the nightly and manual runs (never for a pull
+  request) once the ZEPHYR_TOKEN secret and the ZEPHYR_PROJECT_KEY variable exist.
+{{/if}}
+{{/if}}
+{{#if has.testrail}}
+- **TestRail**: `[{{cs.attrs.property}}("test_id", "C1")]` links a test to the TestRail case C1; the JUnit logger writes it as a
+  property of the test in `{{cs.testsDir}}/TestResults/{{cs.testsProject}}.junit.xml`.{{#if project.includeExamples}} Example:
+  `Tests/Tms/TestRailLinkTests.cs`.{{/if}} The TestRail CLI (trcli {{cs.tools.trcli}}, a Python tool run through pipx) adds a
+  test run with the results. It reads the server, user, project and API key from the variables `TR_CLI_HOST`,
+  `TR_CLI_USERNAME`, `TR_CLI_PROJECT` and `TR_CLI_KEY`, so the key is never on a command line; `-y` answers yes to its
+  questions, so it creates the sections and cases the report has but the project does not (without `-y` it asks
+  first):
+
+  ```bash
+  # TR_CLI_HOST: an https:// address, so the key is not sent in clear text
+  export TR_CLI_HOST=https://<you>.testrail.io TR_CLI_USERNAME=<user> TR_CLI_PROJECT='<project>'
+  # TR_CLI_KEY: the API key, from your secret store
+  pipx run --spec trcli=={{cs.tools.trcli}} trcli -y parse_junit -f {{cs.testsDir}}/TestResults/{{cs.testsProject}}.junit.xml \
+    --case-matcher property --title 'Test run'
+  ```
+{{#if has.githubActions}}
+
+  The GitHub Actions workflow runs it in its tms-upload job after the nightly and manual runs (never for a pull
+  request) once the TESTRAIL_API_KEY secret and the TESTRAIL_URL (an `https://` address), TESTRAIL_USER and TESTRAIL_PROJECT
+  variables exist.
+{{/if}}
+{{/if}}
+{{#if has.qase}}
+- **Qase** (Qase.NUnit.Reporter): `[QaseIds(1)]` (`using Qase.Csharp.Commons.Attributes;`) links a test to the case 1 of
+  your Qase project.{{#if project.includeExamples}} Example: `Tests/Tms/QaseLinkTests.cs`.{{/if}} The reporter sends nothing while
+  `QASE_MODE` is not set or `off`; with `QASE_MODE=testops`, `QASE_TESTOPS_PROJECT` (the project code) and
+  `QASE_TESTOPS_API_TOKEN` it sends every result to a new test run of that project while the tests run. The namespace
+  has an `IgnoreAttribute` of its own: in a file that uses both, write NUnit's as `[NUnit.Framework.Ignore("...")]`.
+  The reporter sends no files unless `QASE_NATIVE_ATTACHMENTS=true`{{#if has.web}}; with it, the screenshot and {{#if cs.selenium}}page
+  source{{else}}Playwright
+  trace{{/if}} of a failed test (NUnit attachments) go to Qase too, which record the values typed into the page: run the tests
+  against test accounts, not real credentials{{/if}}.{{#if has.githubActions}}
+  The GitHub Actions workflow sets `QASE_MODE=testops` once the QASE_TESTOPS_API_TOKEN secret exists, on the nightly
+  and manual runs only (never for a pull request; the project code is the QASE_TESTOPS_PROJECT variable).{{/if}}
+{{/if}}
+{{#if has.allureTestops}}
+- **Allure TestOps**: `allurectl watch{{#each cs.allureDirs}} --results {{this}}{{/each}} -- dotnet test` (allurectl
+  {{cs.tools.allurectl}} from https://github.com/allure-framework/allurectl/releases; check the SHA-256 of the downloaded
+  binary against the digest GitHub shows for the release asset) runs the tests and streams the Allure results to Allure
+  TestOps; set `ALLURE_ENDPOINT` (an `https://` address, so the token is not sent in clear text), `ALLURE_PROJECT_ID` and
+  `ALLURE_TOKEN`. `[AllureId(123)]` (Allure.NUnit) links a test to its TestOps case.{{#if has.web}} The results include the
+  screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}} of a failed test, which record the values typed into the page: run the tests against
+  test accounts, not real credentials.{{/if}}{{#if has.githubActions}} The GitHub Actions workflow wraps the nightly and
+  manual test runs (never a pull request) in allurectl once the ALLURE_TOKEN secret exists (ALLURE_ENDPOINT, an
+  `https://` address, and ALLURE_PROJECT_ID are variables); it checks the binary's SHA-256 before it runs it.{{/if}}
+{{/if}}
+{{#if has.azureTestPlans}}
+{{#if has.azurePipelines}}
+- **Azure Test Plans**: `azure-pipelines.yml` publishes the results of every run as a test run of Azure DevOps
+  (`PublishTestResults@2` with the JUnit report). To publish the TRX file the run writes too, with the outcome details of
+  Visual Studio, use this step instead of that one:
+{{else}}
+- **Azure Test Plans**: every run already writes a TRX file to `TestResults/` of the test project. In an Azure Pipelines
+  run, publish it after the tests (also when they fail) as a test run of Azure DevOps:
+{{/if}}
+
+  ```yaml
+  - task: PublishTestResults@2
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: VSTest
+      testResultsFiles: '**/TestResults/*.trx'
+  ```
+
+  To report to a test plan, associate a test with its test case in Visual Studio (Test Explorer > the test > Associate
+  to Test Case); a test plan run with a build of the pipeline then runs the associated tests and records their results
+  on the test cases.
+{{/if}}
+{{/if}}
+{{#if has.logging}}
 
 ## Logging
 
-`Support/Logging.cs` gives Microsoft.Extensions.Logging loggers written by Serilog to the console and to
+`Support/Logging.cs` gives Microsoft.Extensions.Logging loggers written by {{#if has.serilog}}Serilog{{else}}NLog{{/if}} to the console and to
 `logs/tests-<date>.log` next to the test assembly: `private static readonly ILogger Log = Logging.For<MyClass>();`.
+{{#if has.nlog}}
+The targets and the layout are configured in code (`LoggingConfiguration`), so no `NLog.config` file is needed.
+{{/if}}
 {{#if (and project.includeExamples cs.testRun)}}
 The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, generated at compile time).
 {{/if}}

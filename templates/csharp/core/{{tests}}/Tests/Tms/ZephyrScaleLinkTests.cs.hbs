@@ -1,0 +1,49 @@
+{{#if (and has.zephyrScale project.includeExamples)}}
+{{#if has.allure}}
+using Allure.NUnit;
+
+{{/if}}
+namespace {{cs.name}}.Tests.Tms;
+
+/// <summary>
+/// A test linked to a Zephyr Scale test case: its name starts with the case key PROJ-T1 (replace it with yours, - written
+/// as _), which the JUnit logger writes as the name of the test case; the Zephyr Scale import matches the result to that
+/// case. {{#if cs.attrs.namedTest}}<c>{{#if cs.nunit}}TestName{{else}}DisplayName{{/if}}</c> sets the name without an underscore in the method name.{{else}}The logger writes the method name of an xUnit test, not its DisplayName.{{/if}}
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class ZephyrScaleLinkTests
+{
+{{#if cs.attrs.contextProperty}}
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+{{#if cs.attrs.namedTest}}
+    [{{{cs.attrs.namedTest}}}"PROJ_T1_IsLinkedToItsZephyrScaleCase")]
+{{else}}
+    {{{cs.attrs.test}}}
+{{/if}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+{{#if cs.attrs.namedTest}}
+    public void IsLinkedToItsZephyrScaleCase()
+{{else}}
+    public void PROJ_T1_IsLinkedToItsZephyrScaleCase()
+{{/if}}
+    {
+{{#if cs.xunit}}
+        Assert.StartsWith("PROJ_T1_", TestContext.Current.TestMethod!.MethodName, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.StartsWith("PROJ_T1_", TestContext.TestDisplayName);
+{{else}}
+        Assert.That(TestContext.CurrentContext.Test.Name, Does.StartWith("PROJ_T1_"));
+{{/if}}
+    }
+}
+{{/if}}

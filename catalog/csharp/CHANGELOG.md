@@ -12,6 +12,44 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.6 - 2026-12-25
+
+Test data from CSV, YAML and Excel files, AutoFixture, Microsoft.Extensions.DependencyInjection, NLog, Shouldly, snapshots (Snapshooter), Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps, Azure Test Plans) (plan 10e). _(plan 10e)_
+
+- Every option works with NUnit; with xUnit v3 and MSTest too, except those without a working stable package: Allure Report 3, Allure TestOps and Qase need NUnit, and snapshots do not work with MSTest. The wizard shows the reason.
+- ReportPortal is off until RP_ENABLED=true, and no test management option sends anything without its secrets: the GitHub Actions workflow uses them only on nightly and manual runs, never for a pull request.
+- Existing selections: .gitattributes keeps *.snap files (Snapshooter) with LF line ends instead of *.verified.* files, every CI file runs the tests with --blame-hang-dump-type none, so a hung test leaves its name but no memory dump with secrets in the artifacts, and the decision records list the new alternatives; nothing else in their output changes.
+
+### Added
+
+- Wizard step `tms`.
+- **Allure TestOps** (`allure-testops`), step `tms`: 2.24.4.
+- **Allure Report 3** (`allure3`), step `reports`: 3.34.1.
+- **AutoFixture** (`autofixture`), step `data`: 4.18.1.
+- **Azure Test Plans** (`azure-test-plans`), step `tms`: n/a.
+- **CSV test data files (CsvHelper)** (`data-csv`), step `data`: 34.1.0.
+- **Excel test data files (MiniExcel)** (`data-excel`), step `data`: 2.0.1.
+- **YAML test data files (YamlDotNet)** (`data-yaml`), step `data`: 18.1.2.
+- **Microsoft.Extensions.DependencyInjection** (`ms-di`), step `config`: 11.0.1.
+- **NLog** (`nlog`), step `logging`: 6.2.2.
+- **Qase (Qase.NUnit.Reporter)** (`qase`), step `tms`: 2.5.1.
+- **ReportPortal** (`reportportal`), step `reports`: 4.9.0, 3.9.0.
+- **Shouldly** (`shouldly`), step `assertions`: 4.3.0.
+- **Snapshot testing (Snapshooter)** (`snapshot`), step `assertions`: 1.3.1.
+- **TestRail** (`testrail`), step `tms`: 1.16.1.
+- **Xray** (`xray`), step `tms`: n/a.
+- **Zephyr Scale** (`zephyr-scale`), step `tms`: n/a.
+
+### Changed
+
+- **Azure Pipelines** (`azure-pipelines`): generated output changed (see the notes).
+- **Bitbucket Pipelines** (`bitbucket-pipelines`): generated output changed (see the notes).
+- **CircleCI** (`circleci`): generated output changed (see the notes).
+- **GitHub Actions** (`github-actions`): generated output changed (see the notes).
+- **GitLab CI/CD** (`gitlab-ci`): generated output changed (see the notes).
+- **Jenkins (declarative pipeline)** (`jenkins`): generated output changed (see the notes).
+- **TeamCity (Kotlin DSL)** (`teamcity`): generated output changed (see the notes).
+
 ## 2026.12.5 - 2026-12-25
 
 Generated CI: the gitleaks `secrets` job gets a 10-minute timeout in every CI system, and every GitHub Actions job now has a timeout. The Jenkins nightly run builds only `main`. The GitHub Actions test job writes the JUnit counts and up to 30 failed tests to the run summary. GitHub Actions and Azure Pipelines run on `ubuntu-24.04` instead of `ubuntu-latest`. The CODEOWNERS files of GitHub, GitLab and Bitbucket also cover the root CI files and `.gitleaks.toml`. _(CI backlog: timeouts, nightly on main, test summary, CODEOWNERS, Edge, ubuntu-24.04 (C-4, C-5, C-6, C-9, R-6))_

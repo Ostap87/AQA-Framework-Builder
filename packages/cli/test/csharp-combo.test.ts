@@ -13,6 +13,8 @@ import {
   downloadedBrowsersPath,
   junitReportsIn,
   playwrightDownloadsAllowed,
+  reportPortalLoadProblem,
+  reportPortalRegistryProblem,
   targetFrameworkOf,
   testProjectDirs,
 } from '../../../harness/csharp-combo.mjs';
@@ -27,6 +29,22 @@ const DOTNET_JUNIT =
   '<testcase classname="A.Tests.Web.LoginTests" name="Opens" time="1.2" /></testsuite></testsuites>';
 
 describe('harness/csharp-combo.mjs', () => {
+  it('stops the ReportPortal check when Windows user or machine variables name a server (R-C304)', () => {
+    const query = (machine: string) => (key: string) =>
+      `\r\n${key}\r\n    Path    REG_EXPAND_SZ    C:\\RP_tools\r\n${key.startsWith('HKLM') ? machine : ''}\r\n`;
+    expect(reportPortalRegistryProblem('win32', query(''))).toBeUndefined();
+    for (const name of ['RP_SERVER_URL', 'reportportal_server_apikey']) {
+      const problem = reportPortalRegistryProblem('win32', query(`    ${name}    REG_SZ    secret-value`));
+      expect(problem).toContain(name);
+      expect(problem).not.toContain('secret-value');
+    }
+    const unreadable = () => {
+      throw new Error('access denied');
+    };
+    expect(reportPortalRegistryProblem('win32', unreadable)).toMatch(/cannot be read/);
+    expect(reportPortalRegistryProblem('linux', unreadable)).toBeUndefined();
+  });
+
   it('counts the executed tests of the JUnit reports of a run without the skipped ones', () => {
     expect(csharpExecutedTests([DOTNET_JUNIT, DOTNET_JUNIT])).toBe(8);
     expect(csharpExecutedTests([])).toBe(0);
@@ -50,6 +68,26 @@ describe('harness/csharp-combo.mjs', () => {
     expect(dotnetExitProblem({ code: null, error: new Error('spawn dotnet ENOENT') }, 'dotnet build')).toBe(
       'dotnet build: spawn dotnet ENOENT',
     );
+  });
+
+  it('counts the ReportPortal load check only when the listener stopped the run for the missing Server:Url (R-C304)', () => {
+    const log = "System.Collections.Generic.KeyNotFoundException: Property 'Server:Url' not found in the configuration.\n   at ReportPortal.NUnitExtension.ReportPortalListener..ctor()";
+    expect(reportPortalLoadProblem({ code: 1 }, log)).toBeUndefined();
+    expect(reportPortalLoadProblem({ code: 4294967295 }, log)).toBeUndefined();
+    expect(reportPortalLoadProblem({ code: 0 }, '')).toMatch(/did not load/);
+    expect(reportPortalLoadProblem({ code: 1 }, 'Failed!  - Failed:     1')).toMatch(/exit code 1 but not because/);
+    expect(reportPortalLoadProblem({ code: 2 }, log)).toMatch(/exit code 2 but not because/);
+    expect(reportPortalLoadProblem({ code: 1, error: new Error('the combo ran out of time') }, log)).toMatch(/did not finish: the combo ran out of time/);
+  });
+
+  it('wants the VSTest logger of xUnit v3 and MSTest to print the missing server and to leave the run green (R-C301)', () => {
+    const log = "Unexpected exception in Events_TestRunStart: Property 'Server:Url' not found in the configuration.\n   at ReportPortal.VSTest.TestLogger.ReportPortalLogger.Events_TestRunStart";
+    for (const runner of ['xunit-v3', 'mstest']) {
+      expect(reportPortalLoadProblem({ code: 0 }, log, runner)).toBeUndefined();
+      expect(reportPortalLoadProblem({ code: 0 }, 'Passed!', runner)).toMatch(/TestLogger did not load/);
+      expect(reportPortalLoadProblem({ code: 1 }, log, runner)).toMatch(/exit code 1: the logger must not fail the tests/);
+      expect(reportPortalLoadProblem({ error: new Error('the combo ran out of time') }, log, runner)).toMatch(/did not finish/);
+    }
   });
 
   it('validates the expect block', () => {
@@ -85,6 +123,12 @@ describe('harness/csharp-combo.mjs', () => {
     const env = dotnetEnvironment({ HARNESS_NUGET_PACKAGES: '/cache/nuget', NUGET_PACKAGES: '/other' });
     expect(env).toMatchObject({ NUGET_PACKAGES: '/cache/nuget', DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1' });
     expect(dotnetEnvironment({ NUGET_PACKAGES: '/other' }).NUGET_PACKAGES).toBe('/other');
+    const reporters = dotnetEnvironment({
+      RP_ENABLED: 'true', rp_server_url: 'http://rp', RP__Server__Url: 'http://rp', REPORTPORTAL_ENABLED: 'true',
+      Qase_Mode: 'testops', ALLURE_TOKEN: 't', RPM_HOME: '/rpm', PATH: '/bin',
+    });
+    expect(Object.keys(reporters).filter((k) => /^(rp|reportportal|qase|allure)_/i.test(k))).toEqual([]);
+    expect(reporters).toMatchObject({ RPM_HOME: '/rpm', PATH: '/bin', SNAPSHOOTER_STRICT_MODE: 'true' });
     expect(downloadedBrowsersPath({ HARNESS_PLAYWRIGHT_BROWSERS: '/cache/pw' }, '/out/x.browsers')).toBe('/cache/pw');
     expect(downloadedBrowsersPath({ HARNESS_PLAYWRIGHT_BROWSERS: '' }, '/out/x.browsers')).toBe('/out/x.browsers');
   });

@@ -1,0 +1,70 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Reportportal Nunit Multi",
+    "artifactId": "cs-reportportal-nunit-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csreportportalnunitmulti",
+    "version": "0.1.0",
+    "description": "Allure Report 3, Allure TestOps and ReportPortal.NUnit in several test projects",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [],
+    "reports": [
+      "allure",
+      "allure3",
+      "reportportal"
+    ],
+    "tms": [
+      "allure-testops"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 2,
+    "smokeTestsMax": 2,
+    "fullTestsMin": 6,
+    "fullTestsMax": 6,
+    "fullRunExceedsSmoke": true
+  }
+}

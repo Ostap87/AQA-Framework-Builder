@@ -7,7 +7,7 @@ import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { csBrowsersOf, generateCsharp } from '../src/csharp/generate-cs.ts';
 import { ASPNETCORE_SHARED_PACKAGES } from '../src/csharp/csproj.ts';
-import { CS_RESERVED_NAMES, csLayoutOf, csNameOf } from '../src/csharp/layout.ts';
+import { CS_RESERVED_NAMES, csLayoutOf, csNameOf, csTestProjects } from '../src/csharp/layout.ts';
 import { SHARED_FRAMEWORK_PACKAGES, csPackagesOf } from '../src/csharp/packages-props.ts';
 import { NUNIT_RETRY_EXCEPTIONS, nunitRetryAttribute, runnerAttrsOf } from '../src/csharp/runner-attrs.ts';
 import { generate } from '../src/generate.ts';
@@ -329,6 +329,8 @@ describe('runner attributes (R-C30)', () => {
       category: 'Category',
       docker: '[Category("Docker")]',
       cloud: '[Category("Cloud")]',
+      property: 'Property',
+      namedTest: 'TestCase(TestName = ',
       skip: 'Assert.Ignore',
       cancellationToken: 'TestContext.CurrentContext.CancellationToken',
     });
@@ -437,7 +439,6 @@ describe('built-in patterns (plan 10a, 3.18)', () => {
     expect(withExamples.filter((p) => /\/Pages\/.+\.cs$/.test(p)).length).toBeGreaterThan(1);
   });
 });
-
 describe('runners, Selenium, multi and CI (plan 10b)', () => {
   it('runs xUnit v3 on VSTest with xRetry and MaxParallelThreads, and MSTest from its own packages with class-level parallelism', () => {
     const xunit = gen(combo('cs-xunit-playwright-single'));
@@ -823,7 +824,7 @@ describe('infrastructure (plan 10h)', () => {
     expect(job).toMatch(/^\n {2}docker:\n {4}if: github\.event_name != 'pull_request'\n/);
     expect(job).toContain('RUN_DOCKER_TESTS: ${{ vars.RUN_DOCKER_TESTS }}');
     expect(job).toContain("REQUIRE_DOCKER: '1'");
-    expect(job).toContain('run: dotnet test --no-build --blame-hang-timeout 10m --filter TestCategory=Docker');
+    expect(job).toContain('run: dotnet test --no-build --blame-hang-timeout 10m --blame-hang-dump-type none --filter TestCategory=Docker');
     expect(job).not.toContain('docker compose config');
     expect(job).not.toMatch(/\n\n\n/);
     const env = text(tree, '.env.example');
@@ -848,5 +849,163 @@ describe('infrastructure (plan 10h)', () => {
     const selenium = gen(combo('cs-infra-selenium-xunit-single'));
     expect(text(selenium, 'README.md')).not.toContain('BROWSERSTACK_BROWSER');
     expect(text(selenium, '.env.example')).not.toContain('TESTMU_BROWSER');
+  });
+});
+
+describe('reports, test management and snapshots (plan 10e)', () => {
+  const ci = '.github/workflows/tests.yml';
+
+  it('copies the ReportPortal NUnit extension where NUnit Engine finds it (#100) and keeps ReportPortal off by default', () => {
+    const tree = gen(combo('cs-reportportal-single'));
+    const { testsDir } = csLayoutOf(resolveCs(combo('cs-reportportal-single')));
+    expect(text(tree, 'Directory.Build.targets')).toContain('DestinationFolder="$(TargetDir)NUnit.Extension.ReportPortal/tools/$(TargetFramework)/"');
+    expect(JSON.parse(text(tree, `${testsDir}/ReportPortal.json`))).toMatchObject({ enabled: false });
+    expect(text(tree, ci)).toMatch(/RP_ENABLED: .*secrets\.RP_API_KEY != '' && 'true' \|\| 'false'/);
+    const defaults = gen(combo('cs-defaults-single'));
+    expect(defaults.has('Directory.Build.targets')).toBe(false);
+    expect([...defaults.keys()].some((p) => p.endsWith('/ReportPortal.json'))).toBe(false);
+    expect(text(defaults, ci)).not.toContain('RP_');
+  });
+
+  it('links an example test to its case and uploads the JUnit report only for Xray, Zephyr Scale and TestRail', () => {
+    const cases = [
+      ['cs-tms-xray-single', 'XrayLinkTests', 'Import the results into Xray'],
+      ['cs-tms-zephyr-scale-single', 'ZephyrScaleLinkTests', 'Send the results to Zephyr Scale'],
+      ['cs-tms-testrail-single', 'TestRailLinkTests', 'Send the results to TestRail'],
+      ['cs-tms-qase-single', 'QaseLinkTests', undefined],
+      ['cs-tms-allure-testops-single', undefined, undefined],
+      ['cs-tms-azure-test-plans-single', undefined, undefined],
+    ] as const;
+    for (const [name, testClass, step] of cases) {
+      const tree = gen(combo(name));
+      const tmsTests = [...tree.keys()].filter((p) => p.includes('/Tests/Tms/')).map((p) => p.replace(/^.*\/(\w+)\.cs$/, '$1'));
+      expect(tmsTests, name).toEqual(testClass === undefined ? [] : [testClass]);
+      const workflow = tree.has(ci) ? text(tree, ci) : '';
+      expect(workflow.includes('  tms-upload:'), name).toBe(step !== undefined);
+      if (step !== undefined) expect(workflow, name).toContain(`- name: ${step}`);
+    }
+    expect(text(gen(combo('cs-tms-allure-testops-single')), ci)).toContain('allurectl watch --results tests/CsTmsAllureTestopsSingle.Tests/bin/Debug/net10.0/allure-results -- "$@"');
+    expect(text(gen(combo('cs-tms-qase-single')), ci)).toMatch(/QASE_MODE: .*'testops' \|\| 'off'/);
+    expect(text(gen(combo('cs-tms-azure-test-plans-single')), 'README.md')).toContain('PublishTestResults@2');
+  });
+
+  it('names the property and the display name of a test the way each runner does (R-C302)', () => {
+    expect(runnerAttrsOf('xunit-v3', 0, 'other')).toMatchObject({ property: 'Trait', namedTest: '' });
+    expect(runnerAttrsOf('mstest', 2, 'other')).toMatchObject({ property: 'TestProperty', namedTest: 'TestMethod(DisplayName = ' });
+    // The JUnit logger writes the method name of an xUnit test, so the Zephyr Scale case key is there, not in DisplayName.
+    const xunit = combo('cs-tms-zephyr-scale-xunit-single');
+    const link = text(gen(xunit), `${csLayoutOf(resolveCs(xunit)).testsDir}/Tests/Tms/ZephyrScaleLinkTests.cs`);
+    expect(link).toContain('public void PROJ_T1_IsLinkedToItsZephyrScaleCase()');
+    expect(link).not.toContain('DisplayName =');
+  });
+
+  it('sends results to ReportPortal with the logger of .runsettings in every xUnit v3 and MSTest project (R-C301)', () => {
+    for (const name of ['cs-reportportal-xunit-multi', 'cs-reportportal-mstest-single']) {
+      const tree = gen(combo(name));
+      const ids = packageVersions(text(tree, 'Directory.Packages.props')).map((p) => p.id);
+      expect(ids, name).toContain('ReportPortal.VSTest.TestLogger');
+      expect(ids, name).not.toContain('ReportPortal.NUnit');
+      expect(tree.has('Directory.Build.targets'), name).toBe(false);
+      const projects = csTestProjects(csLayoutOf(resolveCs(combo(name))));
+      expect(projects.length, name).toBe(name.endsWith('-multi') ? 2 : 1);
+      for (const { dir } of projects) {
+        expect(text(tree, `${dir}/.runsettings`), dir).toContain('<Logger friendlyName="ReportPortal" />');
+        expect(JSON.parse(text(tree, `${dir}/ReportPortal.json`)), dir).toMatchObject({ enabled: false, analytics: { enabled: false } });
+      }
+      expect([...tree.keys()].filter((p) => p.endsWith('/ReportPortal.json')).length, name).toBe(projects.length);
+    }
+    expect(text(gen(combo('cs-reportportal-single')), 'tests/CsReportportalSingle.Tests/.runsettings')).not.toContain('friendlyName="ReportPortal"');
+  });
+
+  it('never gives the ReportPortal logger a file of an MSTest result on Linux (R-C310)', () => {
+    const base = combo('cs-reportportal-mstest-single');
+    for (const web of ['playwright', 'selenium']) {
+      const tree = gen({ ...base, choices: { ...base.choices, web: [web] } });
+      const dir = 'tests/CsReportportalMstestSingle.Tests';
+      expect(text(tree, `${dir}/Support/ResultFiles.cs`), web).toContain('!OperatingSystem.IsWindows()');
+      const baseTest = text(tree, `${dir}/Support/BaseTest.cs`);
+      expect(baseTest, web).toContain('ResultFiles.Add(TestContext, ');
+      expect(baseTest, web).not.toContain('TestContext.AddResultFile(');
+      expect(text(tree, 'README.md'), web).toContain(`screenshot and ${web === 'selenium' ? 'page source' : 'Playwright trace'} of a failed test`);
+    }
+    const multi = gen({ ...base, structure: 'multi' });
+    expect([...multi.keys()].filter((p) => p.endsWith('/ResultFiles.cs'))).toEqual(['tests/CsReportportalMstestSingle.Web.Tests/Support/ResultFiles.cs']);
+    const off = gen({ ...base, choices: { ...base.choices, reports: [] } });
+    expect([...off.keys()].some((p) => p.endsWith('/ResultFiles.cs'))).toBe(false);
+  });
+
+  it('names the files a failed web test really sends to Qase and Allure TestOps', () => {
+    for (const name of ['cs-tms-qase-single', 'cs-tms-allure-testops-single']) {
+      const base = combo(name);
+      for (const web of ['playwright', 'selenium']) {
+        const readme = text(gen({ ...base, choices: { ...base.choices, web: [web] } }), 'README.md').replace(/\s+/g, ' ');
+        expect(readme, `${name} ${web}`).toContain(`screenshot and ${web === 'selenium' ? 'page source' : 'Playwright trace'} of a failed test`);
+      }
+    }
+  });
+
+  it('copies the whole TestData folder for the file helpers, also without the examples (R-C311)', () => {
+    for (const name of ['cs-data-files-single', 'cs-data-files-xunit-single', 'cs-data-files-mstest-multi']) {
+      for (const includeExamples of [true, false]) {
+        const selection = combo(name);
+        const chosen = { ...selection, project: { ...selection.project, includeExamples } };
+        const layout = csLayoutOf(resolveCs(chosen));
+        const csproj = layout.projects.find((p) => p.dir === layout.frameworkDir)!.csproj;
+        const rules = text(gen(chosen), csproj).split('\n').filter((line) => line.includes('TestData/'));
+        expect(rules, `${name} ${includeExamples}`).toEqual(['    <None Update="TestData/**" CopyToOutputDirectory="PreserveNewest" />']);
+      }
+    }
+  });
+
+  it('reads the reports of every test project (R-C303)', () => {
+    const xray = text(gen(combo('cs-tms-xray-xunit-multi')), ci);
+    expect(xray).toContain('path: tests/*/TestResults/*.junit.xml');
+    expect(xray).toContain('for report in test-results/**/*.junit.xml; do');
+    const allure = gen(combo('cs-reportportal-nunit-multi'));
+    for (const area of ['Api', 'Web']) {
+      const dir = `tests/CsReportportalNunitMulti.${area}.Tests/bin/Debug/net10.0/allure-results`;
+      const exists = [...allure.keys()].some((p) => p.startsWith(`tests/CsReportportalNunitMulti.${area}.Tests/`));
+      expect(text(allure, ci).includes(`--results ${dir}`), area).toBe(exists);
+      expect(text(allure, 'README.md').includes(dir), area).toBe(exists);
+    }
+  });
+
+  it('refuses the reporters that do not work on VSTest or have no stable package for a runner (R-C300)', () => {
+    const conflictsOf = (id: string) =>
+      (catalog.options.find((o) => o.id === id)?.constraints ?? []).flatMap((c) => (c.type === 'conflictsWith' ? c.options : []));
+    const nunitOnly = [['reports', 'allure3'], ['tms', 'allure-testops'], ['tms', 'qase']] as const;
+    for (const runner of ['xunit-v3', 'mstest']) {
+      for (const [step, id] of nunitOnly) {
+        const base = combo('cs-tms-xray-mstest-single');
+        const selection = { ...base, choices: { ...base.choices, runner: [runner], [step]: [id] } };
+        expect(() => resolveCs(selection), `${runner} ${id}`).toThrow(new RegExp(`SELECTED_DISABLED\\([^)]*${id}`));
+        expect(conflictsOf(id), `${runner} ${id}`).toContain(runner);
+      }
+    }
+    const mstest = combo('cs-data-files-mstest-multi');
+    expect(() => resolveCs({ ...mstest, choices: { ...mstest.choices, assertions: ['snapshot'] } })).toThrow(/SELECTED_DISABLED\(snapshot\)/);
+    expect(conflictsOf('snapshot')).toEqual(['mstest']);
+    const ids = packageVersions(text(gen(combo('cs-data-files-xunit-single')), 'Directory.Packages.props')).map((p) => p.id);
+    expect(ids).toContain('Snapshooter.Xunit3');
+    expect(ids).not.toContain('Snapshooter.NUnit');
+  });
+
+  it('writes no memory dump of a hung test in any CI: it would put the tokens of the run into the artifacts (R-C308)', () => {
+    let runs = 0;
+    for (const [name, selection] of combos) {
+      for (const [path, content] of textFiles(gen(selection))) {
+        for (const line of content.split('\n').filter((l) => l.includes('--blame-hang-timeout'))) {
+          runs++;
+          expect(line, `${name}: ${path}`).toMatch(/--blame-hang-timeout \d+m --blame-hang-dump-type none/);
+        }
+      }
+    }
+    expect(runs).toBeGreaterThan(0);
+  });
+
+  it('takes snapshots with Snapshooter, never with Verify (OSMF EULA, D-22)', () => {
+    const ids = packageVersions(text(gen(combo('cs-shouldly-snapshot-single')), 'Directory.Packages.props')).map((p) => p.id);
+    expect(ids).toContain('Snapshooter.NUnit');
+    expect(ids.some((id) => /^Verify(\.|$)/.test(id))).toBe(false);
   });
 });

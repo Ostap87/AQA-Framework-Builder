@@ -1,0 +1,64 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Tms Xray Mstest Single",
+    "artifactId": "cs-tms-xray-mstest-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cstmsxraymstestsingle",
+    "version": "0.1.0",
+    "description": "Xray with MSTest test properties and GitHub Actions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [
+      "bogus"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [],
+    "reports": [],
+    "tms": [
+      "xray"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 2,
+    "smokeTestsMax": 2,
+    "fullTestsMin": 4,
+    "fullTestsMax": 4,
+    "fullRunExceedsSmoke": true
+  }
+}

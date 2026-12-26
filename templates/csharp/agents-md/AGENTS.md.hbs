@@ -38,12 +38,12 @@ Instructions for AI coding agents working on **{{project.name}}**, a test automa
 - `{{cs.frameworkDir}}/Config/TestSettings.cs`: the settings of the selected environment (`TestSettings.Current`).
 {{#if cs.multi}}
 {{#if cs.testRun}}
-- `{{cs.frameworkDir}}/Support/`: `TestRun` (the base URL){{#if cs.selenium}}, `DriverFactory` (the browser){{/if}}{{#if has.serilog}}, `Logging`{{/if}}; `Support/` of each test project:
+- `{{cs.frameworkDir}}/Support/`: `TestRun` (the base URL){{#if cs.selenium}}, `DriverFactory` (the browser){{/if}}{{#if has.logging}}, `Logging`{{/if}}; `Support/` of each test project:
   `TestRunHooks`{{#if has.web}}, `BaseTest` (browser tests){{/if}}{{#if has.playwrightApi}}, `ApiBaseTest` (Playwright API tests){{/if}}.
 {{/if}}
 {{else}}
 {{#if cs.testRun}}
-- `{{cs.testsDir}}/Support/`: `TestRun` (the base URL){{#if has.web}}, `BaseTest` (browser tests){{/if}}{{#if cs.selenium}}, `DriverFactory` (the browser){{/if}}{{#if has.playwrightApi}}, `ApiBaseTest` (Playwright API tests){{/if}}{{#if has.serilog}}, `Logging`{{/if}}.
+- `{{cs.testsDir}}/Support/`: `TestRun` (the base URL){{#if has.web}}, `BaseTest` (browser tests){{/if}}{{#if cs.selenium}}, `DriverFactory` (the browser){{/if}}{{#if has.playwrightApi}}, `ApiBaseTest` (Playwright API tests){{/if}}{{#if has.logging}}, `Logging`{{/if}}.
 {{/if}}
 {{/if}}
 {{#if has.web}}

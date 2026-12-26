@@ -4,7 +4,10 @@ export const CSHARP_EXPECT_KEYS: string[];
 export function csharpExpectProblems(expect: unknown): string[];
 /** The dotnet SDK of the harness: HARNESS_DOTNET, else `dotnet` on PATH. */
 export function dotnetExecutable(env: Record<string, string | undefined>): string;
-/** `env` without telemetry, banner and first-run experience, with NUGET_PACKAGES from HARNESS_NUGET_PACKAGES when set. */
+/**
+ * `env` without telemetry, banner, first-run experience and reporter variables (RP_*, QASE_*, ALLURE_*), with Snapshooter in
+ * strict mode and NUGET_PACKAGES from HARNESS_NUGET_PACKAGES when set.
+ */
 export function dotnetEnvironment(env: Record<string, string | undefined>): Record<string, string | undefined>;
 /** The `dotnet build` arguments (`-warnaserror` always). */
 export function dotnetBuildArgs(): string[];
@@ -12,6 +15,13 @@ export function dotnetBuildArgs(): string[];
 export function dotnetTestArgs(run: { filter?: string; resultsDir: string; settings?: string[] }): string[];
 /** Why a dotnet command failed (any exit code but 0, -1 included), or undefined. */
 export function dotnetExitProblem(outcome: { code?: number | null; error?: unknown }, run: string): string | undefined;
+/**
+ * Why the ReportPortal load check of a smoke run with RP_ENABLED=true and no RP_SERVER_URL failed, or undefined; `log` is
+ * the output of that run.
+ */
+export function reportPortalLoadProblem(outcome: { code?: number | null; error?: unknown }, log: string, runner?: string): string | undefined;
+/** Why no test of a project with ReportPortal may run: RP_* or REPORTPORTAL_* user or machine variables of Windows, or undefined. */
+export function reportPortalRegistryProblem(platform?: string, query?: (key: string) => string): string | undefined;
 /** The `*.junit.xml` files of a results directory, sorted; none when it is missing. */
 export function junitReportsIn(dir: string, list?: (dir: string) => string[]): string[];
 /** The executed tests of a run, summed over its JUnit reports (their texts); throws on a malformed report. */

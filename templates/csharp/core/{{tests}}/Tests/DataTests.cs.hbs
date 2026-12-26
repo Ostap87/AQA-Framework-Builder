@@ -2,6 +2,9 @@
 {{#if has.allure}}
 using Allure.NUnit;
 {{/if}}
+{{#if has.autofixture}}
+using AutoFixture;
+{{/if}}
 {{#if has.awesomeAssertions}}
 using AwesomeAssertions;
 {{/if}}
@@ -9,7 +12,7 @@ using {{cs.name}}.Data;
 
 namespace {{cs.name}}.Tests;
 
-/// <summary>Checks the test data of the framework: the builder{{#if has.dataJson}} and the JSON files of TestData/{{/if}}.</summary>
+/// <summary>Checks the test data of the framework: {{listOf true "the builder" has.autofixture "AutoFixture" has.dataJson "the JSON files of TestData/" has.dataCsv "the CSV files of TestData/" has.dataYaml "the YAML files of TestData/" has.dataExcel "the Excel workbooks"}}.</summary>
 {{#if has.allure}}
 [AllureNUnit]
 {{/if}}
@@ -26,6 +29,45 @@ public sealed class DataTests
 {{else}}
     private static IEnumerable<TestCaseData> UsersFromJson() =>
         TestDataLoader.Load<User[]>("users.json").Select(user => new TestCaseData(user).SetArgDisplayNames(user.Username));
+{{/if}}
+
+{{/if}}
+{{#if has.dataCsv}}
+{{#if cs.xunit}}
+    public static TheoryData<User> UsersFromCsv() =>
+        new(CsvTestData.Load("users.csv", row => new User
+        {
+            Username = row.GetString("username"),
+            Email = row.GetString("email"),
+            Password = row.GetString("password"),
+        }));
+{{else if cs.mstest}}
+    public static IEnumerable<User> UsersFromCsv() =>
+        CsvTestData.Load("users.csv", row => new User
+        {
+            Username = row.GetString("username"),
+            Email = row.GetString("email"),
+            Password = row.GetString("password"),
+        });
+{{else}}
+    private static IEnumerable<TestCaseData> UsersFromCsv() =>
+        CsvTestData.Load("users.csv", row => new User
+        {
+            Username = row.GetString("username"),
+            Email = row.GetString("email"),
+            Password = row.GetString("password"),
+        }).Select(user => new TestCaseData(user).SetArgDisplayNames(user.Username));
+{{/if}}
+
+{{/if}}
+{{#if has.dataYaml}}
+{{#if cs.xunit}}
+    public static TheoryData<User> UsersFromYaml() => new(YamlTestData.Load<List<User>>("users.yaml"));
+{{else if cs.mstest}}
+    public static IEnumerable<User> UsersFromYaml() => YamlTestData.Load<List<User>>("users.yaml");
+{{else}}
+    private static IEnumerable<TestCaseData> UsersFromYaml() =>
+        YamlTestData.Load<List<User>>("users.yaml").Select(user => new TestCaseData(user).SetArgDisplayNames(user.Username));
 {{/if}}
 
 {{/if}}
@@ -107,6 +149,158 @@ public sealed class DataTests
             Assert.That(user.Email, Does.EndWith("@example.com"));
             Assert.That(user.Password, Is.Not.Empty);
         }
+{{/if}}
+    }
+{{/if}}
+{{#if has.autofixture}}
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void FixtureFillsEveryProperty()
+    {
+        var user = new Fixture().Create<User>();
+        var renamed = user with { Username = "renamed" };
+
+{{#if has.awesomeAssertions}}
+        user.Id.Should().NotBe(0);
+        user.Username.Should().NotBeNullOrWhiteSpace();
+        user.Email.Should().NotBeNullOrWhiteSpace();
+        renamed.Username.Should().Be("renamed");
+        renamed.Email.Should().Be(user.Email);
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.NotEqual(0, user.Id),
+            () => Assert.False(string.IsNullOrWhiteSpace(user.Username)),
+            () => Assert.False(string.IsNullOrWhiteSpace(user.Email)),
+            () => Assert.Equal("renamed", renamed.Username),
+            () => Assert.Equal(user.Email, renamed.Email));
+{{else if cs.mstest}}
+        Assert.AreNotEqual(0, user.Id);
+        Assert.IsFalse(string.IsNullOrWhiteSpace(user.Username));
+        Assert.IsFalse(string.IsNullOrWhiteSpace(user.Email));
+        Assert.AreEqual("renamed", renamed.Username);
+        Assert.AreEqual(user.Email, renamed.Email);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(user.Id, Is.Not.Zero);
+            Assert.That(user.Username, Is.Not.Empty);
+            Assert.That(user.Email, Is.Not.Empty);
+            Assert.That(renamed.Username, Is.EqualTo("renamed"));
+            Assert.That(renamed.Email, Is.EqualTo(user.Email));
+        }
+{{/if}}
+    }
+{{/if}}
+{{#if has.dataCsv}}
+
+{{#if cs.xunit}}
+    {{{cs.attrs.theory}}}
+    [MemberData(nameof(UsersFromCsv))]
+{{else if cs.mstest}}
+    {{{cs.attrs.theory}}}
+    [DynamicData(nameof(UsersFromCsv))]
+{{else}}
+    [TestCaseSource(nameof(UsersFromCsv))]
+{{/if}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void CsvUsersAreComplete(User user)
+    {
+{{#unless cs.nunit}}
+        ArgumentNullException.ThrowIfNull(user);
+{{/unless}}
+{{#if has.awesomeAssertions}}
+        user.Username.Should().NotBeNullOrWhiteSpace();
+        user.Email.Should().EndWith("@example.com");
+        user.Password.Should().NotBeEmpty();
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.False(string.IsNullOrWhiteSpace(user.Username)),
+            () => Assert.EndsWith("@example.com", user.Email, StringComparison.Ordinal),
+            () => Assert.NotEmpty(user.Password));
+{{else if cs.mstest}}
+        Assert.IsFalse(string.IsNullOrWhiteSpace(user.Username));
+        Assert.EndsWith("@example.com", user.Email);
+        Assert.IsFalse(string.IsNullOrEmpty(user.Password));
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(user.Username, Is.Not.Empty);
+            Assert.That(user.Email, Does.EndWith("@example.com"));
+            Assert.That(user.Password, Is.Not.Empty);
+        }
+{{/if}}
+    }
+{{/if}}
+{{#if has.dataYaml}}
+
+{{#if cs.xunit}}
+    {{{cs.attrs.theory}}}
+    [MemberData(nameof(UsersFromYaml))]
+{{else if cs.mstest}}
+    {{{cs.attrs.theory}}}
+    [DynamicData(nameof(UsersFromYaml))]
+{{else}}
+    [TestCaseSource(nameof(UsersFromYaml))]
+{{/if}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void YamlUsersAreComplete(User user)
+    {
+{{#unless cs.nunit}}
+        ArgumentNullException.ThrowIfNull(user);
+{{/unless}}
+{{#if has.awesomeAssertions}}
+        user.Username.Should().NotBeNullOrWhiteSpace();
+        user.Email.Should().EndWith("@example.com");
+        user.Password.Should().NotBeEmpty();
+{{else if cs.xunit}}
+        Assert.Multiple(
+            () => Assert.False(string.IsNullOrWhiteSpace(user.Username)),
+            () => Assert.EndsWith("@example.com", user.Email, StringComparison.Ordinal),
+            () => Assert.NotEmpty(user.Password));
+{{else if cs.mstest}}
+        Assert.IsFalse(string.IsNullOrWhiteSpace(user.Username));
+        Assert.EndsWith("@example.com", user.Email);
+        Assert.IsFalse(string.IsNullOrEmpty(user.Password));
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(user.Username, Is.Not.Empty);
+            Assert.That(user.Email, Does.EndWith("@example.com"));
+            Assert.That(user.Password, Is.Not.Empty);
+        }
+{{/if}}
+    }
+{{/if}}
+{{#if has.dataExcel}}
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void ExcelWorkbookKeepsTheUsers()
+    {
+        User[] users = [new UserBuilder().Build(), new UserBuilder().WithUsername("second").Build()];
+        using var workbook = new MemoryStream();
+
+        ExcelTestData.Write(workbook, users);
+        workbook.Position = 0;
+        var read = ExcelTestData.Read<User>(workbook);
+
+{{#if has.awesomeAssertions}}
+        read.Should().Equal(users);
+{{else if cs.xunit}}
+        Assert.Equal(users, read);
+{{else if cs.mstest}}
+        CollectionAssert.AreEqual(users, read.ToArray());
+{{else}}
+        Assert.That(read, Is.EqualTo(users));
 {{/if}}
     }
 {{/if}}
