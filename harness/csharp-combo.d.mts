@@ -96,7 +96,7 @@ export function allureSecretProblem(
 /** The executed Reqnroll scenarios in JUnit reports (their texts). */
 export function reqnrollScenarios(reports: string[]): number;
 /** Why the evidence run with ALLURE_TOKEN set left the wrong files in the Allure results, or undefined. */
-export function allureEvidenceProblem(check: { rows: number }, files: string[]): string | undefined;
+export function allureEvidenceProblem(check: { extensions: string[]; rows: number }, files: string[]): string | undefined;
 /** The result files (`<ResultFile path=...>`) of each failed result of TRX reports (their texts). */
 export function trxFailedResultFiles(trx: string[]): string[][];
 /** The failed tests (failures plus errors) of JUnit reports (their texts). */

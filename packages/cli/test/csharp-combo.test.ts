@@ -88,9 +88,13 @@ describe('harness/csharp-combo.mjs', () => {
       '<testcase classname="A.Tests.Features.LoginFeature" name="Skipped"><skipped /></testcase>' +
       '<testcase classname="A.Tests.DataTests" name="Reads" /></testsuite></testsuites>';
     expect(reqnrollScenarios([report, DOTNET_JUNIT])).toBe(2);
-    expect(allureEvidenceProblem({ rows: 2 }, ['a.png', 'b.png', 'c-result.json'])).toBeUndefined();
-    expect(allureEvidenceProblem({ rows: 2 }, ['a.png'])).toMatch(/hold 1 screenshots/);
-    expect(allureEvidenceProblem({ rows: 2 }, ['a.png', 'b.png', 'a.zip'])).toMatch(/hold a Playwright trace/);
+    const playwright = { extensions: ['.png', '.zip'], rows: 2 };
+    expect(allureEvidenceProblem(playwright, ['a.png', 'b.png', 'c-result.json'])).toBeUndefined();
+    expect(allureEvidenceProblem(playwright, ['a.png'])).toMatch(/hold 1 \.png files/);
+    expect(allureEvidenceProblem(playwright, ['a.png', 'b.png', 'a.zip'])).toMatch(/hold a Playwright trace/);
+    const selenium = { extensions: ['.png', '.html'], rows: 2 };
+    expect(allureEvidenceProblem(selenium, ['a.png', 'b.png', 'a.html', 'b.html'])).toBeUndefined();
+    expect(allureEvidenceProblem(selenium, ['a.png', 'b.png', 'a.html'])).toMatch(/hold 1 \.html files/);
   });
 
   it('checks the failure evidence of a Reqnroll web combo: one file per failed row and kind, attached (review 10g, R-C187)', () => {

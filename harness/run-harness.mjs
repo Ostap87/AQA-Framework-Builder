@@ -216,8 +216,8 @@
 //   Plan v3 (R-C375..R-C377): with Allure.Reqnroll the full run must leave one Allure result per scenario, and the secret
 //   check adds Features/HarnessSecretCheck.feature with its step definitions (tag SecretCheck, one row that fails on
 //   purpose), runs only that tag and searches allure-results for the secrets of its table, doc string, example, error
-//   and environment variable; both files are removed and the project is rebuilt. With Playwright the evidence check runs
-//   with ALLURE_TOKEN set: the Allure results must hold the screenshots and no trace.
+//   and environment variable; both files are removed and the project is rebuilt. The evidence check runs with
+//   ALLURE_TOKEN set: the Allure results must hold the screenshots (with Selenium also the page sources) and no trace.
 //   Plan 10h: Directory.Build.props leaves the Docker and Cloud categories out of a run without filter, so the smoke and full
 //   runs never start a container or reach a paid service. `docker` must be set exactly when it leaves Docker out; with
 //   HARNESS_DOCKER=1 a further run (filter Category=Docker, TestCategory with MSTest, REQUIRE_DOCKER=1) must pass and execute
@@ -1693,8 +1693,8 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   const evidenceCheck = reqnrollEvidenceCheck(selection.choices, tfm);
   const featuresDir = testDirs.map((dir) => join(projectDir, dir, 'Features')).find((dir) => existsSync(join(dir, 'Login.feature')));
   if (evidenceCheck && featuresDir) {
-    // With Allure.Reqnroll and Playwright the run has a token, so the results must leave the traces out (R-C376).
-    const allureDir = secretCheck && playwright ? join(projectDir, testDirs[0], secretCheck.published) : undefined;
+    // With Allure.Reqnroll the run has a token, so the results must leave a Playwright trace out (R-C376).
+    const allureDir = secretCheck ? join(projectDir, testDirs[0], secretCheck.published) : undefined;
     const evidenceEnv = allureDir ? { ...env, ALLURE_TOKEN: 'harness-not-a-token' } : env;
     const failed = await runEvidenceCheck({ name, check: evidenceCheck, projectDir, featuresDir, exec, env: evidenceEnv, logPath, sdk, fail, allureDir });
     if (failed) return failed;

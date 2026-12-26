@@ -63,6 +63,7 @@ Atata page objects on Selenium WebDriver, BDD with Reqnroll on every runner, and
 - A cloud provider has one account for its browsers and its devices: the same BROWSERSTACK_* or SAUCE_* variables. MOBILE_CLOUD chooses the devices, CLOUD_BROWSER the browsers. The device tests were checked without a real cloud session.
 - More type names are reserved in every C# project: an artifact id such as login, session, button, link, command or binding now gets the suffix Framework.
 - Existing selections: the README gives the browser commands for PowerShell too, and the ADRs name Reqnroll, Reqnroll with dependency injection and Atata as alternatives. The remote browser tests name Microsoft.Playwright.Assertions in full: with Snapshooter or Shouldly they did not compile. Without examples the README no longer describes the Docker and cloud tests of remote browsers.
+- SCPI over TCP: closing ScpiInstrument no longer throws after a timeout or while a command is being sent. Before, an ObjectDisposedException could hide the TimeoutException of the query, and an InvalidOperationException came when a command was still on its way. In a project you already generated, replace Hardware/ScpiInstrument.cs with the new version.
 
 ### Added
 
@@ -74,6 +75,10 @@ Atata page objects on Selenium WebDriver, BDD with Reqnroll on every runner, and
 - **Reqnroll (BDD)** (`reqnroll`), step `approach`: 3.3.4.
 - **Reqnroll with Microsoft.Extensions.DependencyInjection** (`reqnroll-di`), step `config`: 3.3.4.
 - **Sauce Labs Real Device Cloud** (`sauce-labs`), step `mobile`: n/a.
+
+### Changed
+
+- **SCPI over TCP (generated)** (`scpi-socket`): generated output changed (see the notes).
 
 ## 2026.12.8 - 2026-12-26
 

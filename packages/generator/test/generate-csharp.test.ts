@@ -1342,7 +1342,7 @@ describe('Atata, Reqnroll and Appium (plan 10g)', () => {
   });
 
   const ci = '.github/workflows/tests.yml';
-  const allureBdd = ['cs-bdd-allure-nunit-single', 'cs-bdd-allure-xunit-multi', 'cs-bdd-allure-mstest-single'];
+  const allureBdd = ['cs-bdd-allure-nunit-single', 'cs-bdd-allure-xunit-multi', 'cs-bdd-allure-mstest-single', 'cs-bdd-allure-selenium-single'];
 
   it('reports the Reqnroll scenarios of every runner to Allure and publishes only masked results (R-C370, R-C373)', () => {
     for (const name of allureBdd) {

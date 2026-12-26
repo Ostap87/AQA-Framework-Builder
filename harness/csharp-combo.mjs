@@ -476,12 +476,15 @@ export function reqnrollScenarios(reports) {
 }
 
 /**
- * Why the evidence run of a combo with Allure.Reqnroll and Playwright failed (it runs with ALLURE_TOKEN set, R-C376), or
- * undefined: each failed row has its screenshot in the Allure results and no trace is there. `files`: their names.
+ * Why the evidence run of a combo with Allure.Reqnroll failed (it runs with ALLURE_TOKEN set, R-C376), or undefined: each
+ * failed row has its screenshot, with Selenium also its page source, in the Allure results and no trace is there.
+ * `files`: their names.
  */
 export function allureEvidenceProblem(check, files) {
-  const pngs = files.filter((file) => file.endsWith('.png')).length;
-  if (pngs !== check.rows) return `the Allure results hold ${pngs} screenshots, expected one per failed row (${check.rows})`;
+  for (const extension of check.extensions.filter((e) => e !== '.zip')) {
+    const attached = files.filter((file) => file.endsWith(extension)).length;
+    if (attached !== check.rows) return `the Allure results hold ${attached} ${extension} files, expected one per failed row (${check.rows})`;
+  }
   const traces = files.filter((file) => file.endsWith('.zip'));
   if (traces.length > 0) return `the Allure results hold a Playwright trace with ALLURE_TOKEN set: ${traces.join(', ')}`;
   return undefined;

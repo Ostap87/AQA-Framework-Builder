@@ -52,6 +52,8 @@ entries:
         uk: "У кожному C#-проєкті зарезервовано більше імен типів: artifact id на зразок login, session, button, link, command чи binding тепер отримує суфікс Framework."
       - en: "Existing selections: the README gives the browser commands for PowerShell too, and the ADRs name Reqnroll, Reqnroll with dependency injection and Atata as alternatives. The remote browser tests name Microsoft.Playwright.Assertions in full: with Snapshooter or Shouldly they did not compile. Without examples the README no longer describes the Docker and cloud tests of remote browsers."
         uk: "Наявні вибори: README наводить команди браузерів також для PowerShell, а ADR називають альтернативами Reqnroll, Reqnroll із впровадженням залежностей і Atata. Тести віддалених браузерів звертаються до Microsoft.Playwright.Assertions за повним іменем: зі Snapshooter або Shouldly вони не компілювалися. Без прикладів README більше не описує Docker- і хмарних тестів віддалених браузерів."
+      - en: "SCPI over TCP: closing ScpiInstrument no longer throws after a timeout or while a command is being sent. Before, an ObjectDisposedException could hide the TimeoutException of the query, and an InvalidOperationException came when a command was still on its way. In a project you already generated, replace Hardware/ScpiInstrument.cs with the new version."
+        uk: "SCPI через TCP: закриття ScpiInstrument більше не кидає винятку після тайм-ауту чи під час надсилання команди. Раніше ObjectDisposedException міг приховати TimeoutException запиту, а незавершена команда спричиняла InvalidOperationException. У вже згенерованому проєкті замініть Hardware/ScpiInstrument.cs новою версією."
     changes:
       steps:
         added: [ mobile ]
@@ -92,6 +94,10 @@ entries:
             step: mobile
             status: active
             versions: [ n/a ]
+        changed:
+          - id: scpi-socket
+            name: SCPI over TCP (generated)
+            output: true
   - catalogVersion: 2026.12.8
     date: 2026-12-26
     source: plan 10d
