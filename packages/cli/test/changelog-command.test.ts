@@ -11,6 +11,8 @@ import { loadCatalogFromDir, loadSchemas } from '../src/fs-catalog.ts';
 import { run } from '../src/main.ts';
 
 const CATALOG = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java');
+/** The day of the newest changelog entry: a release may not be dated before it, so no fixed date here. */
+const TODAY = /^ +date: "?(\d{4}-\d{2}-\d{2})/m.exec(readFileSync(join(CATALOG, 'changelog.yaml'), 'utf8'))![1]!;
 
 function capture() {
   const out = { stdout: '', stderr: '' };
@@ -42,7 +44,7 @@ function release(dir: string, version = '2026.12.40'): void {
   );
 }
 
-const ADD = ['--source', 'test', '--summary-en', 'Gitleaks deprecated.', '--summary-uk', 'Gitleaks застарів.', '--today', '2026-12-25'];
+const ADD = ['--source', 'test', '--summary-en', 'Gitleaks deprecated.', '--summary-uk', 'Gitleaks застарів.', '--today', TODAY];
 
 describe('the real catalog changelog (plan 5b)', () => {
   it('records every release up to catalogVersion, and changelog.yaml and CHANGELOG.md are what render writes', async () => {
@@ -61,7 +63,7 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     release(dir);
     const issues = validateCatalog(await loadCatalogFromDir(dir), await loadSchemas(dir));
     expect(issues.map((i) => i.message)).toEqual([
-      expect.stringMatching(/^changelog: catalogVersion 2026\.12\.39 has no changelog entry \(newest: 2026\.12\.38\)/),
+      expect.stringMatching(/^changelog: catalogVersion 2026\.12\.40 has no changelog entry \(newest: 2026\.12\.39\)/),
       expect.stringMatching(/^changelog: the catalog differs from its changelog \(1 unrecorded change\(s\): option gitleaks: status\)/),
     ]);
 
@@ -81,7 +83,7 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     const catalog = await loadCatalogFromDir(dir);
     expect(catalog.changelog!.entries[0]).toEqual({
       catalogVersion: '2026.12.40',
-      date: '2026-12-25',
+      date: TODAY,
       source: 'test',
       summary: { en: 'Gitleaks deprecated.', uk: 'Gitleaks застарів.' },
       notes: [{ en: 'N.', uk: 'П.' }],
@@ -89,7 +91,7 @@ describe('fb changelog', { timeout: 30_000 }, () => {
     });
     expect(validateCatalog(catalog, await loadSchemas(dir))).toEqual([]);
     const markdown = readFileSync(join(dir, 'CHANGELOG.md'), 'utf8');
-    expect(markdown).toContain('## 2026.12.40 - 2026-12-25\n\nGitleaks deprecated. _(test)_\n\n- N.\n\n### Deprecated\n\n- **Gitleaks** (`gitleaks`): Test note.');
+    expect(markdown).toContain(`## 2026.12.40 - ${TODAY}\n\nGitleaks deprecated. _(test)_\n\n- N.\n\n### Deprecated\n\n- **Gitleaks** (\`gitleaks\`): Test note.`);
     expect(await run(['changelog', 'render', '--check', '--catalog', dir], capture().io)).toBe(0);
   });
 

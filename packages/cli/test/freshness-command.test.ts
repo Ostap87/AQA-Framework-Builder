@@ -13,6 +13,8 @@ import { fakeNpm } from './npm-fake.ts';
 import { fakePypi } from './pypi-fake.ts';
 
 const CATALOG = join(import.meta.dirname, '..', '..', '..', 'catalog', 'java');
+/** The day of the newest changelog entry: a release may not be dated before it, so no fixed date here. */
+const TODAY = /^ +date: "?(\d{4}-\d{2}-\d{2})/m.exec(readFileSync(join(CATALOG, 'changelog.yaml'), 'utf8'))![1]!;
 const GUAVA = 'com.google.guava:guava';
 
 /** Maven Central with one newer Guava patch (shared by a library option and several pins) and nothing else. */
@@ -70,8 +72,8 @@ describe('fb freshness', { timeout: 30_000 }, () => {
     const before = snapshot(dir);
     const { out, io } = capture();
     const md = join(dir, '..', 'report.md');
-    expect(await run(['freshness', '--apply', '--catalog', dir, '--markdown', md], io, { mavenClient: client, now: () => new Date('2026-12-25T10:00:00Z') })).toBe(0);
-    expect(out.stdout).toMatch(/^freshness 2026-12-25: 1 bump\(s\) applied/);
+    expect(await run(['freshness', '--apply', '--catalog', dir, '--markdown', md], io, { mavenClient: client, now: () => new Date(`${TODAY}T10:00:00Z`) })).toBe(0);
+    expect(out.stdout).toMatch(new RegExp(`^freshness ${TODAY}: 1 bump\\(s\\) applied`));
     expect(readFileSync(md, 'utf8')).toContain('## Applied bumps');
 
     const after = snapshot(dir);
@@ -84,7 +86,7 @@ describe('fb freshness', { timeout: 30_000 }, () => {
       const newLines = after.get(path)!.split('\n');
       expect(newLines).toHaveLength(oldLines.length);
       const diff = newLines.filter((line, i) => line !== oldLines[i]);
-      for (const line of diff) expect(line).toMatch(/33\.8\.1-jre|verifiedAt: "?2026-12-25|"catalogVersion": "2026\.12\.39"/);
+      for (const line of diff) expect(line).toMatch(new RegExp(`33\\.8\\.1-jre|verifiedAt: "?${TODAY}|"catalogVersion": "2026\\.12\\.40"`));
     }
     const catalog = await loadCatalogFromDir(dir);
     expect(catalog.catalogVersion).toBe('2026.12.40');
@@ -96,11 +98,11 @@ describe('fb freshness', { timeout: 30_000 }, () => {
     expect(new Set(guavaVersions)).toEqual(new Set(['33.8.1-jre']));
     // R-C6 (plan 5b): the release is recorded in the changelog, with the bump as a note and the version change computed.
     const entry = catalog.changelog!.entries[0]!;
-    expect(entry).toMatchObject({ catalogVersion: '2026.12.40', date: '2026-12-25', source: 'freshness bot' });
+    expect(entry).toMatchObject({ catalogVersion: '2026.12.40', date: TODAY, source: 'freshness bot' });
     expect(entry.summary.en).toBe('Freshness bot: 1 version bump(s) from Maven Central.');
     expect(entry.notes?.map((n) => n.en)).toEqual([expect.stringMatching(/^`com\.google\.guava:guava` 33\.8\.0-jre → 33\.8\.1-jre \(options: .*guava.*\)\.$/)]);
     expect(entry.changes.options?.changed?.map((c) => c.id)).toContain('guava');
-    expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8')).toContain('## 2026.12.40 - 2026-12-25');
+    expect(readFileSync(join(dir, 'CHANGELOG.md'), 'utf8')).toContain(`## 2026.12.40 - ${TODAY}`);
     // Copies, rewrites and validates the whole catalog: close to the 5 s default under a parallel `npm test`.
   }, 30_000);
 
