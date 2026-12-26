@@ -11,3 +11,4 @@
 
 - Справжні ReportPortal, Azure Test Plans і Qase не викликалися: перевірено текст, розбір YAML і shell-умови.
 - C# не змінено: його черга після етапів v1, v2 і h3.
+- **План Azure Test Plans у файлі `config/<env>.json` (node-config, convict; TypeScript).** В Azure Pipelines параметр `testPlan` = `none` залишає змінну незаданою, тож для запусків, крім pull request, діє план із файлу. Завдання без токена (Docker-тести й окремі запуски за тегами в GitHub Actions, нефункціональне завдання Azure Pipelines, `docker-tests` у CircleCI) з таким планом зупиняються з повідомленням про незаданий токен. Обхід: задавати план змінною `AZURE_TEST_PLAN_ID`, а не у файлі. Так було й до цієї зміни.
