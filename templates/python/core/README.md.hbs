@@ -770,14 +770,16 @@ record for each new decision and list it in `docs/adr/README.md`.
   token header, on stdin, so no secret is on a command line:
 
   ```bash
-  set -euo pipefail
-  token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
-    | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
-    | jq -r 'strings')
-  [ -n "$token" ] || { echo 'Xray returned no token' >&2; exit 1; }
-  printf 'Authorization: Bearer %s\n' "$token" \
-    | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @test-results/junit.xml \
-      "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=PROJ"
+  (
+    set -euo pipefail
+    token=$(jq -n '{client_id: env.XRAY_CLIENT_ID, client_secret: env.XRAY_CLIENT_SECRET}' \
+      | curl -fsS -X POST -H 'Content-Type: application/json' --data @- https://xray.cloud.getxray.app/api/v2/authenticate \
+      | jq -r 'strings')
+    [ -n "$token" ] || { echo 'Xray returned no token' >&2; exit 1; }
+    printf 'Authorization: Bearer %s\n' "$token" \
+      | curl -fsS -X POST -H 'Content-Type: text/xml' -H @- --data-binary @test-results/junit.xml \
+        "https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=PROJ"
+  )
   ```
 {{#if has.githubActions}}
 
@@ -793,11 +795,13 @@ record for each new decision and list it in `docs/adr/README.md`.
   one (without the parameter, the default `false`, nothing is created):
 
   ```bash
-  set -euo pipefail
-  zip -j zephyr-results.zip test-results/junit.xml
-  printf 'Authorization: Bearer %s\n' "$ZEPHYR_TOKEN" \
-    | curl --fail-with-body -sS -H @- -F "file=@zephyr-results.zip;type=application/zip" \
-      "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=PROJ&autoCreateTestCases=true"
+  (
+    set -euo pipefail
+    zip -j zephyr-results.zip test-results/junit.xml
+    printf 'Authorization: Bearer %s\n' "$ZEPHYR_TOKEN" \
+      | curl --fail-with-body -sS -H @- -F "file=@zephyr-results.zip;type=application/zip" \
+        "https://api.zephyrscale.smartbear.com/v2/automations/executions/junit?projectKey=PROJ&autoCreateTestCases=true"
+  )
   ```
 {{#if has.githubActions}}
 

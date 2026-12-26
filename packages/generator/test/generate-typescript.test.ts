@@ -849,9 +849,13 @@ describe('test data files and Fishery (plan 7e1)', () => {
     expect(readme).toContain("`usersFromJson('users.json')`, `usersFromYaml('users.yaml')`, `usersFromCsv('users.csv')`, `await usersFromExcel('users.xlsx')`");
     expect(readme).toContain('root (`testdata/dev/`, `testdata/stage/`)');
     expect(readme).not.toContain('ships no workbook');
+    // A heading only for the groups that have a chosen option, one blank line around it.
+    expect(readme).toContain('\n\n### Test data\n\n- **');
+    expect(readme).not.toMatch(/\n\n\n/);
+    expect(text(tree([]), 'README.md')).not.toContain('### Test data');
     expect(text(tree(['data-excel']), 'README.md')).toContain('The project ships no workbook: put your `users.xlsx` into these folders.');
     const pino = generate(resolveTs(withChoices({ data: ['data-json'], logging: ['pino'] })), TEMPLATES, META);
-    expect(text(pino, 'README.md')).toMatch(/data-driven tests\)\.( Example: `[^`]+`\.)?\n- \*\*pino\*\*/);
+    expect(text(pino, 'README.md')).toMatch(/data-driven tests\)\.( Example: `[^`]+`\.)?\n\n### Logging\n\n- \*\*pino\*\*/);
   });
 
   it('the CSV reader ignores the case of the headers; JSON, YAML and CSV drop a byte order mark', () => {
@@ -1094,9 +1098,9 @@ describe('Xray, Zephyr Scale, TestRail and Azure Test Plans (plan 7e4)', () => {
     expect(example).toContain("{ type: 'test_key', description: 'DEMO-1' }");
     expect(example).toContain("{ type: 'requirements', description: 'DEMO-2' }");
     const workflow = text(files, '.github/workflows/tests.yml');
-    expect(workflow).toContain("HAS_XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID != '' }}");
+    expect(workflow).toContain("HAS_XRAY: ${{ secrets.XRAY_CLIENT_ID != '' && secrets.XRAY_CLIENT_SECRET != '' }}");
     const upload = step(workflow, 'Import the results into Xray');
-    expect(upload).toContain("if: always() && github.event_name != 'pull_request' && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''");
+    expect(upload).toContain("if: always() && github.event_name != 'pull_request' && env.HAS_XRAY == 'true' && hashFiles('test-results/junit.xml') != ''");
     expect(upload).toContain('https://xray.cloud.getxray.app/api/v2/authenticate');
     expect(upload).toContain('"https://xray.cloud.getxray.app/api/v2/import/execution/junit?projectKey=$XRAY_PROJECT_KEY"');
     expect(upload).toContain('XRAY_PROJECT_KEY: ${{ vars.XRAY_PROJECT_KEY }}');
@@ -2439,4 +2443,13 @@ describe('Node.js installation (plan 7b)', () => {
     expect(readme).toContain(`\`volta install node@${major}\``);
     expect(readme.indexOf('### Installing Node.js')).toBeLessThan(readme.indexOf('## Quick start'));
   });
+});
+
+it('README TypeScript: the HTTP stubs of the examples are described under Protocols, not under Databases', () => {
+  const readme = text(generate(resolveTs(withChoices({ protocols: ['soap'], db: ['sqlite'] })), TEMPLATES, META), 'README.md');
+  const at = ['### Protocols', '- The HTTP stubs of the examples', '### Databases'].map((part) => readme.indexOf(part));
+  expect(at[0]).toBeGreaterThan(-1);
+  expect(at[1]).toBeGreaterThan(at[0]!);
+  expect(at[2]).toBeGreaterThan(at[1]!);
+  expect(readme).not.toMatch(/\n\n\n/);
 });
