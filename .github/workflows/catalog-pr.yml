@@ -10,6 +10,7 @@ on:
       - harness/combos/**
       - packages/engine/**
       - packages/cli/**
+      - packages/generator/src/csharp/csproj.ts
       - harness/nuget-catalog-audit.mjs
       - harness/nuget-licence-audit.mjs
       - .github/workflows/catalog-pr.yml

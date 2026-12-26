@@ -111,6 +111,8 @@ export const RESTRICTIVE_LICENCE_OPTIONS: Record<string, string> = {
  * - system.security.cryptography.protecteddata 4.5.0 (plan 10h): Azure.Identity reaches it through
  *   Microsoft.Identity.Client.Extensions.Msal; the URL is the MIT licence of the archived dotnet/corefx repository, and
  *   the package ships that text as LICENSE.TXT.
+ * - Microsoft.Extensions.Logging.Abstractions 2.0.0: MongoDB.Driver brings it in a .NET 10 project without another package
+ *   that lifts it. The package ships no text; the URL is the Apache-2.0 notice of aspnet/Home at the tag 2.0.0.
  */
 export const LICENCE_URLS: Record<string, { version: string; url: string; spdx: string; file?: string; sha256?: string }> = {
   fare: { version: '2.2.1', url: 'https://github.com/moodmosaic/Fare/blob/master/LICENSE', spdx: 'MIT' },
@@ -125,6 +127,11 @@ export const LICENCE_URLS: Record<string, { version: string; url: string; spdx: 
     spdx: 'BSD-2-Clause',
     file: 'LICENSES.txt',
     sha256: 'a9f8eb48f2a1a9d59f205abace0038707b9fafff3f58399be3c4958f9737cbdd',
+  },
+  'microsoft.extensions.logging.abstractions': {
+    version: '2.0.0',
+    url: 'https://raw.githubusercontent.com/aspnet/Home/2.0.0/LICENSE.txt',
+    spdx: 'Apache-2.0',
   },
   'simmetrics.net': {
     version: '1.0.5',

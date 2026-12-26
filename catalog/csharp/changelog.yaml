@@ -17,6 +17,8 @@ entries:
         uk: "Наявні вибори: змінюється лише один пункт README. Він називає версії IDE, які підтримують версію .NET проєкту: Visual Studio 2026 18.0 чи новіша (для .NET 11 — 18.12), Rider 2025.3 чи новіший або VS Code. Visual Studio 2022 не підтримує .NET 10 як цільову версію."
       - en: "Complexity in the wizard: Moderate ends at 46 instead of 47, the median of the domain presets, so a selection that scores exactly 47 is now Heavy."
         uk: "Складність у майстрі: «Помірний» тепер до 46 балів замість 47 — це медіана галузевих пресетів, тож вибір рівно на 47 балів стає «Важким»."
+      - en: "Documentation links: AngleSharp, AutoFixture, axe-core for Playwright, StackExchange.Redis, StyleCop.Analyzers and four Testcontainers modules point to working pages again; the ADRs name them."
+        uk: "Посилання на документацію: AngleSharp, AutoFixture, axe-core для Playwright, StackExchange.Redis, StyleCop.Analyzers і чотири модулі Testcontainers знову ведуть на робочі сторінки; їх називають ADR."
     changes:
       starters:
         added: [ api-db, api-only, bdd-reqnroll, extended, hardware-qat, mobile-api, protocols, web-infrastructure, web-nonfunctional ]
