@@ -2457,6 +2457,96 @@
 - ✅ **Рішення R-T620:** (QA 10a M-3) `variantDependencies` / `directDependencies` мають гілку `csharp`: кожен NuGet-пакет варіанта (`nuget`) — пряма залежність з екосистемою `nuget` і ключем `id` у нижньому регістрі (ідентифікатори NuGet нечутливі до регістру). Оцінка складності рахує їх, таблиця порівняння показує `Id` пакетів типового варіанта, а підсумок — `Id Version`, як `<PackageVersion>` у `Directory.Packages.props`. Позначки test/dev немає: усі пакети каталогу 10a посилаються лише з тестового проєкту, як усі PyPI-пакети Python лежать у групі `dev`. Рядок «Плагіни» для C# не показується (лише Java) — ціна помилки: низька.
 - ✅ **Рішення R-T621:** (QA 10a I-1) пороги складності C# — тимчасові 18/45. `lean` за правилом R-T615: половина бала типового вибору (36 = 15 опцій + 21 NuGet-пакет → 18). Доменних пресетів у каталозі C# ще немає, тож медіану пресетів не порахувати; `moderate` закінчується на типовому виборі плюс чверть (⌊36 × 1,25⌋ = 45) — це запас типового вибору Java і TypeScript (+24 %, +23 %). Найповніший вибір каталогу 10a (усі опції, один мовний варіант посібника) дає 45 і лишається `moderate`: у 10a немає протоколів, кількох рушіїв чи інших інструментів понад типовий проєкт; стартер `minimal` — 10 (`lean`), комбінації harness — 10–37. Коли каталог C# отримає доменні пресети, пороги перерахувати за медіаною їхніх балів; тест `complexity.test.ts` перевіряє правило і те, що пресетів ще немає (тест впаде, щойно вони з'являться) — ціна помилки: рівні C# до появи пресетів суб'єктивні.
 
+**C#: етап 10g — Atata, Reqnroll, Appium (2026-12-24, гілка `plan/cs-10g` від main 0cc2b15)**
+
+Опції `atata`, `reqnroll`, `reqnroll-di`, `appium-android`, `appium-ios`, `browserstack`, `sauce-labs` (план `csharp-plan-v2.md`, §3.16 і етап 10g). `allure-reqnroll` відкладено до етапу 10e (Allure для C#). Кожне рішення має короткий англійський переклад (EN).
+- ✅ **Рішення R-C170:** BDD — опція `reqnroll` на кроці «Підхід до тестів» (поруч із `classic`), по одному варіанту пакета на раннер: `Reqnroll.NUnit`, `Reqnroll.xunit.v3`, `Reqnroll.MSTest` 3.3.4 (BSD-3-Clause, nuget.org 2026-12-23). xUnit v3 Reqnroll підтримує офіційно (пакет `Reqnroll.xunit.v3`, docs.reqnroll.net «xUnit»), тож обмежень за раннером немає; обидві структури підтримано — чому: паритет із Cucumber у Java/TS і pytest-bdd у Python без втрати раннера — ціна помилки: низька.
+  - EN: BDD is the `reqnroll` approach option with one package per runner (Reqnroll.NUnit / Reqnroll.xunit.v3 / Reqnroll.MSTest 3.3.4, BSD-3-Clause); all three runners and both structures are supported.
+- ✅ **Рішення R-C171:** з Reqnroll фічі (`Features/*.feature`: Login з тегами `@Web @Smoke`, Users для API, Configuration), step definitions і хуки замінюють тестові класи: `csReqnrollReplaces` (`layout.ts`) не генерує `Tests/**`, `Support/BaseTest.cs`, `Support/ApiBaseTest.cs`, `Support/TestRunHooks.cs`; хуки прогону — `[BeforeTestRun]`/`[AfterTestRun]` у `Hooks/TestRunHooks.cs`, браузер сценарію — `Hooks/BrowserHooks.cs` (`[BeforeScenario("Web")]`), докази падіння (скриншот і трейс Playwright або скриншот і код сторінки) додаються до результату через `IReqnrollOutputHelper.AddAttachment`; NUnit-фікстура `TestRun` (`nunitSingle`) з Reqnroll не генерується, наскрізний тест `NewUserTests` теж — чому: інакше ті самі перевірки йшли б двічі, а хуки прогону — у двох механізмах — ціна помилки: користувач, якому потрібні й класичні тести, додає їх вручну. *(Доповнено: R-C209, `docs/decisions/2026-12-26-h4-cs-10g-integration.md`.)*
+  - EN: Reqnroll features, step definitions and hooks replace the test classes, their base classes and the run hooks of the test project; the run starts in `[BeforeTestRun]`, the browser per `@Web` scenario.
+- ✅ **Рішення R-C172:** `multi` + Reqnroll — одна тестова збірка `tests/<Name>.Tests` (фічі, step definitions, хуки, `reqnroll.json`), а бібліотека `src/<Name>.Framework` тримає сторінки, клієнти, конфігурацію й `Mobile/`; проєкти `Web.Tests`/`Api.Tests`/`Mobile.Tests` з Reqnroll не створюються. Пакети Reqnroll і `Microsoft.Extensions.DependencyInjection` — тестові (`TEST_PACKAGE`), тож ідуть лише в тестовий проєкт — чому: Reqnroll шукає binding-и в межах збірки; розбиття на кілька тестових проєктів потребувало б `bindingAssemblies` і дублювання хуків — ціна помилки: великий проєкт пізніше ділить фічі вручну.
+  - EN: multi with Reqnroll has one test project with all features, bindings and hooks; the framework library keeps pages, clients, config and Mobile/, because bindings are discovered per assembly.
+- ✅ **Рішення R-C173:** Reqnroll + Playwright не має базового класу адаптера Playwright: `Hooks/PlaywrightHost.cs` запускає один драйвер і один браузер на прогін, кожен сценарій отримує власний контекст; браузер — змінна `BROWSER` (chromium, edge, firefox, webkit), канал — `PW_CHANNEL`, `HEADED=1`. Адаптер Playwright раннера лишається в тестовому проєкті лише заради `playwright.ps1` у виході збирання. CI (`ci.ts`: `browserEnv`/`runSettings`) і harness (`usesReqnroll`) передають `BROWSER` замість `-- Playwright.BrowserName=…`. NUnit: `Hooks/Parallel.cs` — `[assembly: Parallelizable(ParallelScope.Fixtures)]` (фічі паралельно, сценарії однієї фічі послідовно) — чому: тестові класи генерує Reqnroll, тож успадкувати `PageTest` вони не можуть — ціна помилки: налаштування `.runsettings` `<Playwright>` для Reqnroll не діють, README каже про змінні.
+  - EN: Reqnroll's Playwright hooks launch the browser themselves (PlaywrightHost: BROWSER, PW_CHANNEL, HEADED); CI and the harness set BROWSER per browser; NUnit runs features in parallel.
+- ✅ **Рішення R-C174:** `reqnroll-di` (`Reqnroll.Microsoft.Extensions.DependencyInjection` 3.3.4, BSD-3-Clause; `Microsoft.Extensions.DependencyInjection` 11.0.1, MIT) вимагає `reqnroll` (requiresAnyOf); `Hooks/Dependencies.cs` з `[ScenarioDependencies]` реєструє `BrowserSession`, `LoginSteps` і `UsersClient` як `AddScoped` (один екземпляр на сценарій). Плагін реєструє кожен binding-клас як сервіс, тому binding-и — `sealed class` (не `static`), а `PlaywrightHost` — клас зі статичним станом — чому: без DI Reqnroll використовує власний контейнер контекстів, і той самий код step definitions працює в обох випадках через конструктор — ціна помилки: низька.
+  - EN: `reqnroll-di` requires reqnroll; Dependencies.cs registers scoped services per scenario; binding classes are sealed, not static, because the plugin registers every binding class.
+- ✅ **Рішення R-C175:** `retries` і `allure` конфліктують з `reqnroll` (fixStep approach, альтернатива `classic`): атрибут повтору раннера не поставити на методи, які Reqnroll генерує під час збирання, а `Allure.NUnit` звітує через `[AllureNUnit]` базового тесту, якого в згенерованих класах немає. `allure` типовий, тож майстер блокує збирання з поясненням (як R-T618), доки користувач не зніме Allure чи не повернеться до `classic` — ціна помилки: зайвий клік; з `allure-reqnroll` (етап 10e) конфлікт з `allure` зміниться на автозаміну.
+  - EN: retries and allure conflict with reqnroll (runner retry attributes and [AllureNUnit] cannot be applied to generated classes); allure-reqnroll is pending until stage 10e.
+- ✅ **Рішення R-C176:** `atata` (Atata 4.1.0, Apache-2.0, на `Selenium.WebDriver` 4.55.0) — третій вебрушій кроку Web UI, `conflictsWith [playwright, selenium]`; браузери chrome, edge, firefox мають `atata` у `requiresAnyOf`, webkit — ні (лише Playwright). Atata використовує спільний `DriverFactory` (`BROWSER`, Selenium Manager) і `AtataContext` на тест: `BaseTest` будує контекст з драйвером фабрики, а геттер `Session` ставить `AtataContext.Current`, бо це async-local значення, яке асинхронний set-up не передає тесту, а навігація Atata (`ClickAndGo`) його шукає; сторінки — `Page<_>` з контролами-властивостями (`[FindById]`), без `BasePage` — чому: один шаблон `web-driver` (колишній `web-selenium`) для Selenium і Atata — ціна помилки: низька.
+  - EN: atata is a third web engine on Selenium 4.55.0 (conflicts with playwright and selenium); it reuses DriverFactory, sets the async-local AtataContext.Current in the Session getter (the async set-up cannot hand it over), and pages are Page<_> with control properties.
+- ✅ **Рішення R-C177:** новий крок `mobile` (order 7, multi-select, необов'язковий) з групами `platform` (`appium-android`, `appium-ios`: `Appium.WebDriver` 9.1.0, Apache-2.0, з `Selenium.WebDriver` 4.55.0) і `cloud` (`browserstack`, `sauce-labs`: 💳 платні сервіси, `pricing: paid`, без NuGet-пакетів, ніколи не типові). Хмари `requiresAnyOf [appium-android, appium-ios]` і конфліктують одна з одною (один набір capability на проєкт) — чому: паритет з Java/TS/Python, а хмара лише додає capability до сесії Appium — ціна помилки: другу хмару користувач налаштовує сам.
+  - EN: a new optional `mobile` step: Appium Android/iOS (Appium.WebDriver 9.1.0) and optional paid device clouds (BrowserStack, Sauce Labs) that require Appium and exclude each other.
+- ✅ **Рішення R-C178:** конфігурація мобільних тестів — лише змінні середовища (`MobileConfig.FromEnvironment`: `APPIUM_URL`, `MOBILE_PLATFORM`, `MOBILE_APP`, `MOBILE_DEVICE_NAME`, `MOBILE_PLATFORM_VERSION`, `MOBILE_CLOUD`, `BROWSERSTACK_USERNAME`/`BROWSERSTACK_ACCESS_KEY`, `SAUCE_USERNAME`/`SAUCE_ACCESS_KEY`); у згенерованих файлах немає ключів, gitleaks чистий. `MobileSetupSmokeTests` (категорія Smoke) перевіряють capability без пристрою; `MobileSessionDeviceTests` (категорія Mobile) пропускаються, поки `APPIUM_URL` не задано (`Assert.Ignore` / `Assert.Skip` / `Assert.Inconclusive`), тож CI і harness лише збирають і запускають smoke — чому: Appium-сервера чи пристрою в CI немає, а секрети хмар — лише в змінних — ціна помилки: справжню сесію harness не перевіряє.
+  - EN: mobile config comes only from environment variables (no secrets in files); the smoke tests check capabilities without a device and the device test is skipped without APPIUM_URL.
+- ✅ **Рішення R-C179:** `multi` без Reqnroll отримує тестовий проєкт `tests/<Name>.Mobile.Tests` (`role: mobile`, `Tests/Mobile/**`), а код `Mobile/` (конфігурація, фабрика драйвера, екрани) — у бібліотеці фреймворку; з Reqnroll мобільні тести не генеруються (їх замінюють фічі), а `Mobile/` лишається в бібліотеці для кроків, які користувач додасть, і README так і пише — чому: як Web/Api — ціна помилки: низька.
+  - EN: multi without Reqnroll gets a Mobile.Tests project and Mobile/ code in the framework; with Reqnroll Mobile/ stays in the framework for user-written steps.
+- ✅ **Рішення R-C180:** вбудовані патерни (`steps/patterns.yaml`) отримали пункти для Reqnroll («Browser factory (per scenario)», «Isolation per scenario», «Template Method (scenario hooks)», «Observer (test loggers; evidence of a failed scenario)»), Atata («Page Object» з контролами) і «Screen Object» для мобільних; заголовки відмінні від класичних, бо тест патернів шукає пункти README за `title.en`, а пункти з однаковим заголовком мусять називати ті самі файли — ціна помилки: низька.
+  - EN: patterns.yaml has Reqnroll, Atata and Screen Object items with distinct titles, because the patterns test matches README items by English title.
+- ✅ **Рішення R-C181:** `CS_RESERVED_NAMES` (`layout.ts`) доповнено іменами Reqnroll, Atata, Appium і Microsoft.Extensions.DependencyInjection (314 імен), щоб назва проєкту не затіняла простір імен чи тип цих бібліотек — ціна помилки: низька.
+  - EN: CS_RESERVED_NAMES gained the Reqnroll, Atata, Appium and MS DI names (314) so the project name never shadows them.
+- ✅ **Рішення R-C182:** harness: `usesSelenium` включає `atata` (Selenium-браузери, `BROWSER`), `usesReqnroll` передає `BROWSER` основним і браузерним прогонам Reqnroll + Playwright; 8 нових комбінацій `cs-*` (Reqnroll з кожним раннером, обидві структури, Playwright/Selenium/Atata, DI, Atata з NUnit і xUnit v3, Appium Android + BrowserStack `multi`, iOS + Sauce Labs `single`); Reqnroll-комбінації справді запускають сценарії, мобільні — збирання й smoke без пристрою; аудит ліцензій NuGet — у кожній комбінації — ціна помилки: низька.
+  - EN: the harness treats atata as Selenium and passes BROWSER to Reqnroll Playwright runs; 8 new cs-* combos cover every runner with Reqnroll, both structures, all three web engines, DI and mobile (build + device-free smoke).
+- ⏸ **Відкладено:** `allure-reqnroll` (`Allure.Reqnroll`) — етап 10e разом з Allure для C#; catalogVersion і changelog каталогу C# — координатор.
+  - EN: deferred — allure-reqnroll until stage 10e; catalogVersion and the C# changelog are left to the coordinator.
+- 🔵 Перевірено: identity 413 комбінацій Java, TypeScript і Python проти main 0cc2b15 (`harness/generate-all.mjs` + порівняння) — 0 відмінностей; harness (.NET SDK 10.0.405, Edge): 8 нових і 4 наявні комбінації `cs-*` (`cs-defaults-single`, `cs-selenium-xunit-multi`, `cs-mstest-playwright-multi`, `cs-starter-web-api-multi`) — 12 PASS (build `-warnaserror`, `dotnet format --verify-no-changes`, аудит ліцензій, smoke і повний прогін; сценарії Reqnroll виконано з NUnit, xUnit v3 і MSTest); `npm run typecheck`, повний `npx vitest run` (єдина очікувана помилка — незаписані зміни changelog C#), `npm run catalog:validate` (лише changelog C#), e2e застосунку `-g "C#"` — 20/20, gitleaks 8.30.1 — без знахідок.
+  - EN: verified — 413 non-C# combos byte-identical to main; 12 cs-* harness combos PASS (Reqnroll scenarios run on all three runners); typecheck, vitest, catalog:validate (only the C# changelog), C# app e2e 20/20, gitleaks clean.
+
+**C#: етап 10g — виправлення за рев'ю експерта й QA, раунд 1 (2026-12-24, гілка `plan/cs-10g-fix` від 9507608)**
+
+- ✅ **Рішення R-C183:** межа облікових даних мобільного шару: `MobileDriverFactory` відхиляє `APPIUM_URL` з user-info (`user:key@host`), жодне повідомлення про помилку не показує URL, а з `MOBILE_CLOUD` (BrowserStack чи Sauce Labs) приймає лише https і хаб вендора (`*.browserstack.com`, `ondemand.*.saucelabs.com`), тож ключ не піде на інший хост; `MobileConfig.ToString()` (`PrintMembers`) приховує URL і облікові дані; smoke-тести без пристрою з фіктивними секретами перевіряють, що секретів немає ні в повідомленнях, ні в `ToString()` — ціна помилки: висока (витік ключа платного сервісу).
+  - EN: mobile credential boundary — no user-info in APPIUM_URL, the URL is never echoed, cloud mode needs https and a vendor-host allowlist, ToString redacts secrets; device-free tests with dummy secrets prove it.
+- ✅ **Рішення R-C184:** якщо після створення сесії Appium налаштування падає (наприклад, тайм-аут), `MobileDriverFactory` закриває сесію й перекидає початковий виняток (помилка закриття його не підміняє) — ціна помилки: середня (відкрита платна сесія в хмарі).
+  - EN: a failure after the session started disposes the session and rethrows the original exception.
+- ✅ **Рішення R-C185:** тест на пристрої вмикається лише з `RUN_MOBILE=1` (і `APPIUM_URL`); без цього його пропущено, навіть якщо `APPIUM_URL` задано; README пише, що тест перевіряє ідентифікатор сесії від сервера Appium — ціна помилки: низька.
+  - EN: the device test is opt-in with RUN_MOBILE=1; the README says it checks the session id.
+- ✅ **Рішення R-C186:** `Mobile/MobileCloudStatus.cs` — необов'язкове (`MOBILE_CLOUD_STATUS=1`) звітування результату в хмару: BrowserStack `setSessionStatus`, Sauce Labs `sauce:job-result` (причина — `sauce:context`); причину скорочено до одного рядка з 256 символів без облікових даних, збій звітування ігнорується; README показує URL хабів без облікових даних, `bs://<app-id>`, `storage:filename=…`/`storage:<file-id>` і регіони Sauce Labs — ціна помилки: низька.
+  - EN: opt-in cloud session status (BrowserStack setSessionStatus, Sauce sauce:job-result) with a sanitized reason; README examples of hub URLs, app ids and regions.
+- ✅ **Рішення R-C187:** докази сценарію Reqnroll: імена знімка й трейсу/коду сторінки закінчуються назвою сценарію й коротким ідентифікатором його прогону (Guid), тож кожен рядок Scenario Outline і кожен прогін має свої файли; збереження — best effort (try/catch, вихідна помилка сценарію не маскується, вивід називає файл, який не збережено); з xUnit v3 файли прикріплюються через `TestContext.Current.AddAttachment`, з NUnit і MSTest — через `IReqnrollOutputHelper.AddAttachment`; harness додає тимчасову фічу `@EvidenceCheck` (два рядки Scenario Outline, що навмисно падають), запускає лише цей тег, перевіряє файли кожного рядка й result files у TRX, потім фічу прибирає й перезбирає проєкт, тож звичайний прогін згенерованого проєкту не змінюється; `IOException` додано до `CS_RESERVED_NAMES` — ціна помилки: середня.
+  - EN: Reqnroll evidence gets a per-run suffix, best-effort capture that never masks the error and xUnit v3 attachments; the harness proves it with a temporary failing @EvidenceCheck feature outside the normal run.
+- ✅ **Рішення R-C188:** нова комбінація `cs-reqnroll-xunit-playwright-api-single` (Reqnroll + xUnit v3 + Playwright, єдиний API-клієнт — Playwright request API), тож harness запускає й кроки `Hooks/ApiSession.cs`; README пише, що з обома клієнтами приклад `Features/Users.feature` використовує RestSharp, а `PlaywrightUsersClient` лишається для ваших кроків — ціна помилки: низька.
+  - EN: new BDD combo with the Playwright request API as the only client; the README says which client the example uses when both are chosen.
+- ✅ **Рішення R-C189:** обмеження `conflictsWith` отримало прапорець `autoDeselectDefault` (схема всіх чотирьох мов, `catalog:validate` дозволяє його лише на `conflictsWith` опції з `default: true`); його має лише конфлікт `allure` ↔ `reqnroll`: коли Reqnroll обирають, а Allure стоїть лише як незачеплене значення за замовчуванням, майстер знімає Allure й показує чому; Allure, який користувач обрав сам (`userToggled`), лишається, блокує збірку й має дію «Прибрати Allure…» на картці й у списку проблем; загальне правило для всіх конфліктів відкинуто, бо воно змінило б поведінку Java (podman → docker) і TypeScript (biome → eslint/prettier); конфлікти Allure з xUnit v3 і MSTest лишаються блокувальними (R-C175); повернення на класичний підхід Allure не повертає — ціна помилки: низька.
+  - EN: data-driven autoDeselectDefault (only allure↔reqnroll) drops an untouched default Allure with a notice; an explicitly chosen Allure stays and gets a Remove action; no generic rule, because it would change Java and TS wizard behaviour.
+- ✅ **Рішення R-C190:** вбудовані форматери Reqnroll 3 (HTML-звіт `reqnroll_report.html` і Cucumber Messages `reqnroll_report.ndjson`) задокументовано в README (розділ Reports: `REQNROLL_FORMATTERS_HTML=true`, `REQNROLL_FORMATTERS_MESSAGE=true` або секція `formatters` у `reqnroll.json`, у формах bash і PowerShell), в описі `reqnroll` і в причині конфлікту `allure` ↔ `reqnroll`; за замовчуванням вони вимкнені, `reqnroll.json` не змінено; перевірено вручну: обидва файли з'являються у виводі тестів — ціна помилки: низька.
+  - EN: the built-in Reqnroll HTML and Cucumber Messages formatters are documented (README, reqnroll details, the Allure conflict reason); off by default; verified manually.
+- ✅ **Рішення R-C191:** Atata з Chrome: нова комбінація `cs-atata-chrome-mstest-single`; harness для комбінацій Selenium/Atata з Chrome у кроці браузерів ще раз запускає smoke з `BROWSER=chrome`, якщо Chrome встановлено (інакше — за правилом завантажень: на CI або з `HARNESS_PLAYWRIGHT_INSTALL=1`), і перевіряє, що виконано стільки ж тестів — ціна помилки: низька.
+  - EN: Atata Chrome smoke — a new combo and a harness BROWSER=chrome smoke run for Selenium/Atata combos with Chrome, when Chrome is installed.
+- ✅ **Рішення R-C192:** тексти `edge` і `chrome`: `PW_CHANNEL` — налаштування лише Playwright; Selenium і Atata читають `BROWSER=edge`/`BROWSER=chrome`, а драйвер дає Selenium Manager — ціна помилки: низька.
+  - EN: the Edge and Chrome texts say PW_CHANNEL is Playwright-only; Selenium and Atata use BROWSER plus Selenium Manager.
+- ✅ **Рішення R-C193:** QA F-3: `appium-android` і `appium-ios` мають `textsWith.reqnroll` — з Reqnroll підсумок (таблиця опцій README, картка майстра) не згадує smoke-тестів і тесту на пристрої, а каже, що `Mobile/` готовий для ваших кроків, як і розділ Scenarios — ціна помилки: низька.
+  - EN: with Reqnroll the Appium summaries no longer mention mobile smoke or device tests (textsWith keyed on reqnroll).
+- ✅ **Рішення R-C194:** QA F-5: причини конфліктів `atata` і `selenium` кажуть, яку позначку зняти (Playwright for .NET чи Selenium WebDriver, щоб обрати Atata; обраний рушій, щоб обрати інший), англійською й українською — ціна помилки: низька.
+  - EN: the Atata and Selenium conflict reasons say which box to untick.
+- ✅ **Рішення R-C195:** QA F-7: рядок `licences: … packages allowed` у підсумку harness друкується один раз на комбінацію; у `multi` він називає кількість пакетів кожного тестового проєкту (`<Name>.Tests 52, <Name>.Mobile.Tests 47`); рядок з'явився в етапі 10a (`5f04eb9b`), не в 10g — ціна помилки: низька.
+  - EN: the harness prints one licence line per combo, with a count per test project for multi; the duplicate came from stage 10a.
+- ✅ **Рішення R-C196:** QA F-8: команди README зі змінними середовища показано у формах bash і PowerShell (`BROWSER=firefox dotnet test` / `$env:BROWSER='firefox'; dotnet test`): таблиця Commands, матриця браузерів (стовпці bash і PowerShell), Quick start (`PW_CHANNEL`), тест на пристрої (`RUN_MOBILE`) і форматери Reqnroll — ціна помилки: низька.
+  - EN: README commands with environment variables come in bash and PowerShell forms.
+- 🔵 Перевірено: identity 413 комбінацій Java, TypeScript і Python проти 9507608 (`harness/generate-all.mjs` + `harness/compare-trees.mjs`) — 0 відмінностей (усі 76 відмінностей — у `cs-*`); harness (.NET SDK 10.0.405, Edge, Chrome): 15 комбінацій `cs-*` — 8 комбінацій 10g, 2 нові (`cs-reqnroll-xunit-playwright-api-single`, `cs-atata-chrome-mstest-single`), `cs-selenium-nunit-single` (smoke у Chrome) і 4 наявні — 15 PASS (build `-warnaserror`, `dotnet format --verify-no-changes`, аудит ліцензій, smoke і повний прогін; перевірка доказів Reqnroll з NUnit, xUnit v3 і MSTest; мобільні — 13/16 і 10/12 тестів без пристрою); `npm run typecheck`, повний `npx vitest run` (єдина очікувана помилка — незаписані зміни changelog C#), `npm run catalog:validate` (лише changelog C#), e2e застосунку `-g "C#"` — 20/20, gitleaks 8.30.1 на комітах гілки — без знахідок.
+  - EN: verified — 413 non-C# combos byte-identical to 9507608; 15 cs-* harness combos PASS (Reqnroll evidence check on all three runners, Atata/Selenium smoke in Chrome, mobile 13/16 and 10/12 device-free); typecheck, vitest, catalog:validate (only the C# changelog), C# app e2e 20/20, gitleaks clean on the branch commits.
+
+**C#: етап 10g — виправлення за рев'ю експерта, раунд 2 (2026-12-26, гілка `plan/cs-10g-fix` від 516001c)**
+
+- ✅ **Рішення R-C197:** хмарний режим мобільного шару приймає лише точні задокументовані хаби вендорів замість суфіксів R-C183: BrowserStack — `hub-cloud.browserstack.com`, `hub.browserstack.com`; Sauce Labs — `ondemand.<регіон>.saucelabs.com` для явного списку `us-west-1`, `us-east-4`, `eu-central-1`, `asia-south-2`; лише https на стандартному порту, без query і fragment; повідомлення про помилку перелічує дозволені хаби й не показує URL — ціна помилки: висока (ключ платного сервісу на чужому хості).
+  - EN: cloud mode accepts only the exact documented vendor hubs (explicit Sauce regions), https on the default port, no query or fragment; supersedes the R-C183 suffixes.
+- ✅ **Рішення R-C198:** `Mobile/MobileCommandExecutor.cs` — власний транспорт WebDriver (підклас Selenium `HttpCommandExecutor`) для всіх мобільних сесій: `HttpClient` на `SocketsHttpHandler` з `AllowAutoRedirect = false` і без cookies, будь-яка відповідь 3xx — помилка без заголовка Location, без Selenium `DiagnosticsHttpHandler` (той пише тіла запитів на рівні Trace); у хмарному режимі логи Selenium для команд цього драйвера приглушено до Warn (`Log.CreateContext`, AsyncLocal), а текст `WebDriverException` маскується; обмеження Appium 9.1: `AppiumCommandExecutor` внутрішній, тож з власним виконавцем втрачаються DirectConnect і заголовок `X-Idempotency-Key` — для хабів BrowserStack і Sauce Labs це прийнятно (обидва поза DirectConnect) — ціна помилки: висока.
+  - EN: a guarded executor (HttpCommandExecutor subclass) never follows redirects, keeps no cookies, skips Selenium's body-logging handler, quiets Selenium logs in cloud mode and masks error text; Appium 9.1 limit: DirectConnect and X-Idempotency-Key are lost.
+- ✅ **Рішення R-C199:** помилки старту сесії санітизовано: `MobileDriverFactory.Create` перехоплює `WebDriverException`, `InvalidOperationException` (так Selenium повідомляє `session not created`), `HttpRequestException`, `OperationCanceledException` і `JsonException`, закриває виконавця й кидає `WebDriverException` з типом і замаскованим текстом без inner exception; `MobileConfig.Masked` ховає кожен URL (`[URL hidden]`), а в хмарному режимі — ключ і користувача; новий перевантажений `Create(config, executor)` володіє виконавцем; `QuietlyQuit` також ковтає `OperationCanceledException` і `JsonException` — ціна помилки: висока.
+  - EN: session-start errors (including Selenium's InvalidOperationException for session not created) are rethrown masked without the inner exception; Masked hides every URL and the cloud credentials; Create(config, executor) owns the executor.
+- ✅ **Рішення R-C200:** `MobileCloudStatus`: документація класу, методу й README каже передавати фіксовані чи безпечні причини (вилучаються лише облікові дані й user-info URL); звітування й закриття ковтають очікувані помилки протоколу (`WebDriverException`, `HttpRequestException`, `JsonException`, `InvalidOperationException`, `OperationCanceledException`), тож не підміняють початковий виняток тесту — ціна помилки: низька.
+  - EN: cloud status callers must pass safe reasons; reporting and cleanup swallow expected protocol errors so the original exception survives.
+- ✅ **Рішення R-C201:** майстер: вибір, імпортований із файлу чи відкритий за посиланням, вважається вибором користувача (`userToggled` для кожної обраної опції; походження невідоме — отже явне), тож явний Allure з Reqnroll після імпорту лишається й показує дію «Прибрати Allure…», а не зникає мовчки; тест round-trip — ціна помилки: низька.
+  - EN: imported or shared selections count as explicit; a round-trip test keeps an explicit Allure with Reqnroll after import.
+- ✅ **Рішення R-C202:** перевірка доказів Reqnroll у harness перевіряє вкладення для кожного рядка, що впав (result files TRX кожного failed-результату), а не загальну кількість; `BrowserSession` пише коротку діагностику в stderr (`[evidence] … not kept: <тип>`), якщо знімок чи трейс не збережено — ціна помилки: низька.
+  - EN: the harness checks attachments per failed row; a failed capture prints a short diagnostic instead of returning false silently.
+- ✅ **Рішення R-C203:** README обіцяє лише те, що перевірено (точні хаби, без переспрямувань, без логів тіл, замасковані помилки) і має абзац «Not covered» (текст, який сервер повертає своїми словами, маскується лише для URL і відомих облікових даних; логи вашого коду; DirectConnect); smoke-тести без пристрою з фіктивним хабом на loopback: 307 на другий фіктивний хаб не виконується (другий хаб не отримує запиту), відповідь 500 з секретами й URL з user-info маскується, жоден рядок логів Selenium не містить ключа; негативний контроль: з увімкненими переспрямуваннями й без маскування обидва тести падають; нова комбінація `cs-appium-android-nunit-single` перевіряє гілку без хмари — ціна помилки: середня.
+  - EN: the README promises only what is enforced and lists what is not covered; fake-hub smoke tests prove no redirect is followed and errors and logs are masked (negative controls fail them); a new non-cloud combo covers the local branch.
+- ✅ **Рішення R-C204:** `MobileConfig.Masked` ховає також `host:port` з APPIUM_URL (`[server hidden]`): відмова з'єднання `SocketsHttpHandler` називає сервер як `(127.0.0.1:порт)` без схеми, тож регулярний вираз URL його не ловив; новий smoke-тест `MasksAConnectionError` (старт сесії на закритий порт loopback) перевіряє, що помилка не показує ні адреси, ні порту, ні облікових даних, а логи Selenium — тіла запиту — ціна помилки: середня (адреса приватного хаба в журналах CI).
+  - EN: Masked also hides the APPIUM_URL host:port that a refused connection names; a smoke test starts a session against a closed loopback port and checks the error and the logs.
+- ✅ **Рішення R-C205:** тест переспрямування доводить, що він щось перевіряє: перший фіктивний хаб отримав ключ (хмарні варіанти), другий origin не отримав жодного запиту, і в жодному рядку логів Selenium (рівень Trace) немає тіла запиту (`automationName`) чи ключа; README і XML-документація звужують обіцянку «жодна помилка не показує URL» до помилок `MobileDriverFactory`, а Debug-лог команд без хмари лишається як налаштовано — ціна помилки: середня.
+  - EN: the redirect test asserts the key reached the first hub and nothing reached the second origin, and that no log line carries the request body; README promises narrowed to what is enforced.
+- ✅ **Рішення R-C206:** `Collector` (обробник логів `SeleniumLogCapture` у smoke-тестах мобільного шару) додано до `CS_RESERVED_NAMES`: тест зарезервованих імен генератора його не знаходив — ціна помилки: низька (назва проєкту `Collector` зламала б компіляцію).
+  - EN: Collector added to the reserved C# names (the generator's reserved-names test caught it).
+
 **C#: злиття етапу 10b в етап 10c (2026-12-23, гілка `plan/cs-10c-int`: `plan/cs-10c` 989ab12 + `plan/cs-10b` 3b5d833)**
 
 - ✅ **Рішення R-C32:** у розкладці `multi` код 10c лежить у бібліотеці фреймворку (`src/<Name>.Framework`): клієнти API,
@@ -2945,6 +3035,161 @@ Python-паритет до FU-6, FU-7 і FU-14 Java й TypeScript (рев'ю S-1
 - ✅ **Рішення R-P841:** `expect` комбінації `py-starter-web-infrastructure-single` — 119 smoke / 126 повний прогін (у main 5f04eb9 було 113 / 116) з ручного прогону на дереві зі злитими #84 і #88 (1aae30a1; #88 цих чисел не змінює): smoke +3 (API-тест і два тести `authorized_request`), повний +7 (ще два API-тести і наскрізний тест у двох браузерах), і ще +3 / +3 — нові випадки `test_auth_client.py` із #84 — ціна помилки: немає (harness у CI перевіряє точні числа).
 - 🔵 Рев'ю (QA і незалежний QA automation engineer, 2026-12-24): обидва схвалили; зауважень рівня medium і вище немає. Відкрите, було й до цього плану, у шаблонах TypeScript: з `PW_CHANNEL` і сервером Playwright (`PW_TEST_CONNECT_WS_ENDPOINT`) тести `chromium` падають («Chromium distribution 'msedge' is not found»), без `PW_CHANNEL` проходять, а Python канал у цьому разі не передає; `test:docker` без Docker пропускає 4 тести й завершується з кодом 0, бо відповідника `REQUIRE_DOCKER` немає. Дрібні неточності README і `.env.example` та довжина опису стартера (близько 640 символів) — рівень low, не змінено.
 - 🔵 Перевірено (Windows, Edge для `chromium`, Firefox із кешу, Docker Desktop, 2026-12-24, дерево зі злитим #88 1aae30a1): smoke і повний прогін обох згенерованих проєктів без пропусків (TypeScript 26 / 30, Python 119 / 126); `test:docker` і `pytest -m docker` — по 4 виконані тести; smoke TypeScript у контейнері — 26; вивід усіх 436 комбінацій проти #88 — змінилися лише два стартери `web-infrastructure`, `cs-*` — 0 відмінностей. Не перевірено локально: harness цих двох комбінацій і власний Chromium Playwright поза контейнером (R-T744).
+**C#: злиття етапу 10b в етап 10d (2026-12-24, гілка `plan/cs-10d-int`: `plan/cs-10d` d71de18 + main 0cc2b15)**
+
+- ✅ **Рішення R-C250:** кожен виклик бази даних у тестах 10d отримує токен скасування тесту з усіма раннерами: факти
+  `cs.testToken`, `cs.ctArg` і `cs.ctOnlyArg` беруться з `runner-attrs.ts` (`token`: NUnit
+  `TestContext.CurrentContext.CancellationToken`, xUnit `TestContext.Current.CancellationToken`, MSTest — властивість
+  `TestContext` класу, яку пише `contextProperty`). Допоміжні класи (`IUserRepository` і три його реалізації,
+  `MongoUserStore`, `UsersSchema`, `SqlDatabase`, `DbContainers.ConnectionStringAsync`) отримали параметр
+  `CancellationToken cancellationToken = default`; Dapper передає його через `CommandDefinition`. Без токена xUnit1051
+  з `-warnaserror` валить збирання xUnit v3, а зупинений чи прострочений тест не скасовує свій запит. Прибирання
+  (`DeleteAsync` після тесту) свідомо йде з `CancellationToken.None`: воно має пройти й після скасування.
+  StackExchange.Redis токенів не приймає, міграції DbUp / FluentMigrator синхронні — там токена немає. Назви фактів ті
+  самі, що в R-C40 гілки 10c (однакове значення), тож злиття 10c і 10d їх не роздвоїть — ціна помилки: низька.
+- ✅ **Рішення R-C251:** у розкладці `multi` код 10d лежить у бібліотеці фреймворку (`src/<Name>.Framework/Db/`,
+  міграції `Db/Migrations/*.sql` копіюються з неї), а пакети драйверів, Dapper, EF Core, DbUp, FluentMigrator і
+  Testcontainers — у її `.csproj` (це не тестові пакети, `isTestPackage`); тести баз даних (`Tests/Db/`) ідуть до
+  `Api.Tests`, який створюється для кроку API або кроку баз даних (`csLayoutOf`, `csRouteOf` у `layout.ts`). Так само,
+  як R-C32 / R-C33 для протоколів: код у бібліотеці, тести — у тестовому проєкті без Playwright. Вибір «лише база
+  даних» у `multi` дає бібліотеку й `Api.Tests` — ціна помилки: низька.
+- ✅ **Рішення R-C252:** тести з контейнерами (категорія `Docker`) лишаються добровільними з кожним раннером, кожен —
+  своїм засобом: NUnit `[Explicit]` (тести й фікстури, як у 10d), xUnit v3 `Explicit = true` на тесті й рядку даних
+  (`[Fact(Explicit = true)]`, факт `cs.db.dockerTest`; запуск `dotnet test --filter Category=Docker --
+  xUnit.Explicit=on`), MSTest — власний `[DockerRun]` (`ConditionBaseAttribute`, `ConditionMode.Include`): без
+  `RUN_DOCKER_TESTS=1` тест і рядок даних (`IgnoreMessage`) позначаються як пропущені (запуск `RUN_DOCKER_TESTS=1
+  dotnet test --filter TestCategory=Docker`). Команду README і коментарі бере з `cs.db.dockerRun`. MSTest 4 не має
+  «явних» тестів, а фільтр за категорією без умови запускав би контейнери у звичайному `dotnet test` на машині без
+  Docker. Альтернатива — `conflictsWith` Testcontainers з xUnit / MSTest — відкинута: обидва раннери це вміють —
+  ціна помилки: низька.
+- ✅ **Рішення R-C253:** `UserRepositoryTests` з xUnit v3 і MSTest — теорія з рядками даних (xUnit
+  `[MemberData]` з `TheoryDataRow`, MSTest `[DynamicData]` з `TestDataRow`) по одному на бібліотеку доступу й базу
+  даних; кожен тест підключається сам (`ConnectAsync` з токеном тесту), а клас як `IAsyncDisposable` видаляє додані ним
+  користувачі й закриває SQLite у пам'яті. NUnit лишає фікстури `TestFixtureSource` 10d. Параметризованих фікстур
+  класу, як `TestFixtureSource`, ні xUnit, ні MSTest не мають; спільну схему так само створює перший тест бази
+  (`SchemaGate`). Дублікат користувача: xUnit `Assert.ThrowsAnyAsync<Exception>`, MSTest `Assert.ThrowsAsync<Exception>`
+  (тип винятку залежить від драйвера) — ціна помилки: низька (число тестів у звіті рахує рядки, а не фікстури).
+- ✅ **Рішення R-C254:** контейнери прибирає після прогону власний механізм раннера: NUnit — `[SetUpFixture]`
+  `DbTestRun` з `[OneTimeTearDown]` (10d), xUnit v3 — фікстура збірки (`[assembly: AssemblyFixture]`, `DbTestRun` як
+  `IAsyncDisposable`), MSTest — `[AssemblyCleanup]`. MSTest дозволяє лише один `[AssemblyCleanup]` у збірці (UTA014),
+  тож коли `TestRunHooks` уже його має (запуск з RestSharp чи демо-застосунком), прибирання контейнерів додано туди
+  (`TestRun.Stop()`, потім `DbContainers.DisposeAllAsync()` у `finally`), а `DbTestRun` не генерується. У `multi`
+  `TestRunHooks` є в кожному тестовому проєкті: у `Web.Tests` виклик прибирання порожній (контейнерів там не
+  запускають) — ціна помилки: низька (тест генератора перевіряє один `[AssemblyCleanup]` на проєкт).
+- ✅ **Рішення R-C255:** `DbContainers.ConnectionStringAsync` чекає спільний старт контейнера через
+  `WaitAsync(cancellationToken)`: токен скасовує очікування одного тесту, а не старт, який чекають інші тести.
+  `DisposeAllAsync` зупиняє всі запущені контейнери, навіть коли один не зупинився, і кидає помилки разом
+  (`AggregateException`), як урок 10c про асинхронне звільнення — ціна помилки: низька.
+- ✅ **Рішення R-C256:** harness запускає Docker-прогін C# командою раннера: `csharpDockerRun` у
+  `harness/csharp-combo.mjs` дає фільтр (`Category=Docker` чи `TestCategory=Docker`), налаштування після `--`
+  (`xUnit.Explicit=on`) і змінні середовища (`RUN_DOCKER_TESTS=1`) — ті самі, що README (R-C252). Підрахунок (`Docker`
+  ≥ 1 виконаний тест з прикладами, 0 без них) не змінено. Повний прогін комбо з Testcontainers відфільтровує категорію
+  Docker (`csharpFullFilter`: `Category!=Docker`, з MSTest `TestCategory!=Docker`): JunitXml.TestLogger записує
+  невиконані explicit-тести xUnit v3 як звичайні testcase без `<skipped>`, тож без фільтра harness рахував би їх
+  виконаними; явні тести NUnit і ігноровані MSTest фільтр не змінює — ціна помилки: низька.
+- ✅ **Рішення R-C257:** нові комбо harness покривають усі опції 10d з xUnit v3 і MSTest та `multi`: кожен драйвер
+  (SQLite, PostgreSQL, MySQL, MariaDB, SQL Server, Oracle, MongoDB, Redis), кожну бібліотеку доступу (ADO.NET, Dapper,
+  EF Core — закріплена 10.0.16, зокрема й у проєкті .NET 11), обидва інструменти міграцій, Testcontainers із сервером і без нього, налаштовані
+  сервери без контейнерів, вибір без прикладів, а також NUnit з `multi`. Очікувані числа тестів — точні, з прогонів
+  harness — ціна помилки: низька.
+
+**C#: виправлення 1 злиття 10d (2026-12-24, гілка `plan/cs-10d-int-fix`, за `expert-10d-int-review.md`)**
+
+- ✅ **Рішення R-C258:** контейнери Testcontainers публікують порти лише на адресі прив'язки — типово `127.0.0.1`.
+  Testcontainers 4.17 не має `WithPortBinding` з адресою хоста, тож `DbContainers` дописує `HostIP` кожному
+  прив'язаному порту через `WithCreateParameterModifier(Publish)`. Адресу задає змінна `TESTCONTAINERS_BIND_ADDRESS`
+  (некоректне значення — зрозуміла помилка). З віддаленим Docker-хостом (`DOCKER_HOST` на іншій машині,
+  `TESTCONTAINERS_HOST_OVERRIDE`, прогін у контейнері) loopback хоста недосяжний: `EnsureReachable` до старту й після
+  нього падає з підказкою задати адресу явно, а не чекає тайм-аут з'єднання; `0.0.0.0` відкриває бази всій мережі
+  Docker-хоста, і README про це попереджає. Тест `DbContainersTests` (з усіма трьома раннерами, категорія Docker)
+  читає через Docker API (`InspectContainerAsync`) кожен запущений контейнер і перевіряє, що кожен опублікований порт має `HostIP` адреси прив'язки.
+  Залишок: контейнер Ryuk (прибиральник Testcontainers) на час прогону публікує свій порт на всіх інтерфейсах
+  Docker-хоста без автентифікації, а сам має доступ до сокета Docker: будь-хто в мережі, хто дістанеться до порту, може
+  видалити довільні ресурси Docker хоста (контейнери, мережі, томи, образи), а не лише бази. Testcontainers .NET 4.17
+  має `ResourceReaperPublicHostPort` і `ResourceReaperImage`, але не адресу хоста для Ryuk, тож прив'язати його до
+  loopback, як main для Java, TypeScript і Python (#88: R-J610..R-J613, R-T710..R-T717, R-P810..R-P818), можна лише
+  через upstream чи власний старт прибиральника — відкладено (розділ «Відкладені відомі обмеження (план 10d)»).
+  Вимкнути Ryuk — гірше: контейнери переживуть аварійний прогін. README і `<remarks>` `DbContainers` про це
+  попереджають (R-C272). З віддаленим рушієм C# свідомо падає закрито (`EnsureReachable`), а не відкриває порти на всіх
+  інтерфейсах, як Java, TypeScript і Python у main (R-J612, R-T713) — ціна помилки: середня (у недовіреній мережі
+  сторонній може видалити ресурси Docker машини розробника чи агента CI).
+- ✅ **Рішення R-C259:** кожен сервер, модуль якого приймає пароль (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle,
+  MongoDB), отримує новий випадковий пароль на кожен прогін (`NewPassword()`: `Tc0` + 24 шістнадцяткові символи з
+  `RandomNumberGenerator` — 27 знаків, проходить правила складності SQL Server і межу 30 знаків Oracle). Пароль живе
+  лише в рядку підключення контейнера; тести його не друкують (R-C268). Модуль Redis пароля не задає — Valkey
+  захищає лише loopback (R-C258) — ціна помилки: низька.
+- ✅ **Рішення R-C260:** старт контейнера має межу: `TESTCONTAINERS_START_TIMEOUT_MINUTES` (типово 10 хвилин на
+  завантаження образу й старт; не додатне ціле — зрозуміла помилка), після неї `TimeoutException` з назвою образу
+  замість завислого прогону. Зупинка кожного контейнера — до хвилини (`DisposeAsync` токена не приймає, тому
+  `.AsTask().WaitAsync(StopTimeout)`); що лишилося, прибирає Ryuk після прогону — ціна помилки: низька.
+- ✅ **Рішення R-C261:** схему бази (`UsersSchema`, міграції DbUp / FluentMigrator) створює `OnceGate` (`Tests/Db`):
+  виконує налаштування один раз на ключ під `SemaphoreSlim` і позначає ключ готовим лише після успіху. Перша спроба,
+  що впала чи була скасована, не лишає «готової» схеми без таблиць: наступна фікстура чи тест виконає налаштування
+  знову. Заміняє прапорець `SchemaReady` 10d, який ставився до налаштування. `OnceGateTests` (усі раннери, без Docker)
+  перевіряє обидва випадки — помилку й скасування першої спроби — ціна помилки: середня (каскад хибних падінь після
+  одного збою).
+- ✅ **Рішення R-C262:** образи Testcontainers закріплені дайджестом тегу (`tag@sha256:…`, таблиця `DB_IMAGES` у
+  `generate-cs.ts`; дайджест з `docker buildx imagetools inspect <tag>`): дайджестом індексу образу, а для образу
+  однієї архітектури — його маніфесту (SQL Server `2022-latest` — лише linux/amd64), тож кожен прогін бере ту саму
+  збірку. Dependabot дайджестів у C#-коді не оновлює: README і коментар `DbContainers`
+  кажуть, як оновити вручну; генератор оновлюється разом з каталогом — ціна помилки: низька (застарілий образ без
+  виправлень безпеки, лише в тестах).
+- ✅ **Рішення R-C263:** ліцензія сервера бази видна при виборі й у README: опції каталогу й таблиця образів README
+  називають ліцензію кожного образу. MongoDB (сервер під SSPL-1.0, не схвалена OSI) стала `license.restrictive`,
+  як SQL Server і Oracle: ніколи не вибрана заздалегідь, бейдж і панель складності, двомовна примітка. Образ для Redis
+  — `valkey/valkey:8-alpine` (BSD-3-Clause): `RedisBuilder` Testcontainers 4.17 з ним працює (стратегія очікування
+  `redis-cli ping` є в образі, прогін harness зелений); Redis 8 (AGPLv3 / RSALv2 / SSPL) відкинуто. Клієнтські
+  опції (StackExchange.Redis) не змінено — ціна помилки: низька.
+- ✅ **Рішення R-C264:** прибирання після тесту бази (`DeleteAsync` у `UserRepositoryTests`, `finally` у
+  `MongoTests`) йде з власним токеном на 30 секунд (`new CancellationTokenSource(TimeSpan.FromSeconds(30))`), а не з
+  `CancellationToken.None`, як було в R-C250: воно проходить і після скасування тесту, але не зависає на мертвому
+  сервері. README про це каже — ціна помилки: низька.
+- ✅ **Рішення R-C265:** повний прогін згенерованого CI з Testcontainers лишає категорію Docker поза фільтром
+  (`cs.db.fullFilter`: `Category!=Docker`, з MSTest `TestCategory!=Docker`), як harness (R-C256): у CI Docker-тести
+  не запускаються, а JUnit-звіт xUnit v3 не показує невиконані explicit-тести виконаними. README описує цю особливість
+  JunitXml.TestLogger і окрему команду Docker-прогону — ціна помилки: низька.
+- ✅ **Рішення R-C266:** harness перевіряє Docker-тести точним числом: ключ `dockerTests` в `expect` комбо обов'язковий
+  з `docker: true` і заборонений без нього; Docker-прогін має виконати рівно стільки тестів. Додано нефільтрований
+  прогін (`dotnet test` без фільтра й без `RUN_DOCKER_TESTS`, як у користувача без Docker): він має дати рівно повне
+  число (з xUnit — повне плюс Docker-тести, через особливість JUnit з R-C265), а `docker events` з міткою
+  `org.testcontainers=true` від початку smoke-прогону до кінця нефільтрованого не має показати жодного створеного
+  контейнера. Межі: без `HARNESS_DOCKER` перевірку контейнерів пропущено; інші користувачі Testcontainers на тій самій
+  машині в той самий час дадуть хибну тривогу — ціна помилки: низька.
+- ✅ **Рішення R-C267:** з MSTest контейнери прибирає `[AssemblyCleanup]` лише того тестового проєкту, де живуть тести
+  баз даних (`file` шаблону дорівнює `cs.db.hooksFile`); `TestRunHooks` у `Web.Tests` розкладки `multi` лишає звичайне
+  `TestRun.Stop()` без виклику `DbContainers`. Уточнює R-C254 — ціна помилки: низька.
+- ✅ **Рішення R-C268:** код баз даних не виводить рядків підключення (з паролями R-C259): жодне повідомлення винятку
+  шаблонів не інтерполює рядок підключення, немає `Console.Write`, `EnsureDatabase` DbUp (який друкує «Master
+  ConnectionString») не використано; FluentMigrator.Runner.Core рядок підключення не друкує. Тест генератора
+  перевіряє це на всіх комбо баз C# — ціна помилки: середня (пароль у логах CI).
+- ✅ **Рішення R-C269:** README описує межі скасування: StackExchange.Redis токенів не приймає, міграції DbUp /
+  FluentMigrator синхронні, токен тесту скасовує лише очікування спільного старту контейнера (R-C255), не сам старт.
+  Добровільний запуск MSTest Docker-тестів у PowerShell задає змінну лише на один прогін (`$env:RUN_DOCKER_TESTS = '1';
+  try { dotnet test --filter TestCategory=Docker } finally { Remove-Item Env:RUN_DOCKER_TESTS }`), щоб наступні
+  `dotnet test` у тій самій сесії не запускали контейнери — ціна помилки: низька.
+- ✅ **Рішення R-C270:** вікно перевірки `docker events` (R-C266) рахується за годинником демона Docker
+  (`docker info --format {{.SystemTime}}`, `dockerSystemSeconds`), а не хоста: `docker events --until` чекає, доки
+  годинник демона дійде до межі, а годинник VM Docker Desktop може відставати від хоста на хвилини — з межею за
+  годинником хоста перевірка висіла до ліміту `probeSync` (300 с) і валила комбо; без читабельного часу демона комбо
+  FAIL — ціна помилки: низька (лише harness).
+- ✅ **Рішення R-C271:** `.env.example` генерується лише з DotNetEnv і базою даних (`cs.db.sql`, MongoDB або Redis), тож
+  вивід 23 комбо C# без бази байт-у-байт такий, як на main (без цього 16 з них отримували `.env.example`, а три
+  `TUTORIAL.md` — інший список «Files:»). Етап 10d стосується баз даних; те, що README проєкту з DotNetEnv без бази
+  радить скопіювати `.env.example`, якого немає, — давня вада main, її виправлення (файл для всіх проєктів з DotNetEnv)
+  піде окремою зміною з власним записом журналу `outputChanged` — ціна помилки: низька (README без бази лишається, як на
+  main).
+
+**C#: виправлення 2 злиття 10d (2026-12-24, гілка `plan/cs-10d-int-fix`, за `expert-10d-r2-review.md`)**
+
+- ✅ **Рішення R-C272:** README (з Testcontainers) і `<remarks>` класу `DbContainers` кажуть, що на час прогону Ryuk
+  слухає на всіх інтерфейсах Docker-хоста без автентифікації й може видаляти ресурси Docker, тож у недовіреній мережі
+  хост треба закрити файрволом або взяти приватний Docker-хост. Уточнює залишок R-C258; Ryuk не вимкнено — ціна
+  помилки: низька (текст).
+- ✅ **Рішення R-C273:** опис параметра набору тестів і рядок про нічний повний прогін у CI C# (GitHub Actions, Azure
+  Pipelines, GitLab CI, Jenkins, TeamCity, а рядок про нічний прогін — і Bitbucket Pipelines) з Testcontainers
+  називають фільтр повного прогону: `full (dotnet test --filter Category!=Docker)` (з MSTest
+  `TestCategory!=Docker`, `cs.db.fullFilter`, R-C265). Без Testcontainers фільтр порожній, вивід як раніше — ціна
+  помилки: низька (текст).
 
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
@@ -3975,3 +4220,17 @@ Python-паритет до FU-6, FU-7 і FU-14 Java й TypeScript (рев'ю S-1
 - ✅ **Рішення R-YR51:** у файлі лише імена, без значень. Порожнє значення (`.env`, скопійований із `.env.example`) не стирає `config/<env>`: `ConfigLoader` пропускає порожні змінні. Незадане ім'я прибирає однойменний `ENV` образу (перевірено запуском); згенерований Dockerfile таких `ENV` не має, це тримає тест, а коментар у `docker-compose.yml` попереджає про власні. Ціна помилки: низька.
 - ✅ **Рішення R-YR52:** (Java) `RP_ENABLE`, `RP_ENDPOINT`, `RP_API_KEY` і `RP_PROJECT` передаються, коли вибрано ReportPortal, а `LOG_LEVEL` — коли вибрано логування: README радить задавати їх змінними середовища, а без передачі звіт із контейнера мовчки не надсилався. `BROWSER_NAME` навмисно не передається: образ Selenium має лише типовий браузер, а образ Playwright не має Edge, тож значення з оболонки розробника ламало б запуск; README радить `run -e BROWSER_NAME=...`. `MOBILE_CLOUD` додано до `.env.example`. Ціна помилки: середня — порожній ReportPortal після зеленого запуску.
 - ✅ **Рішення R-YR53:** (Java) `.dockerignore` виключає `.env` і `.env.*` у будь-якій теці, крім `.env.example`; раніше виключався лише кореневий `.env`, і `.env.qa` чи `.env.local` із секретами потрапляли в шар образу. Згенерований Dockerfile цих файлів не читає. Ціна помилки: висока — секрет в образі, який можуть опублікувати.
+## Відкладені відомі обмеження (план 10d)
+
+- **Ryuk C# слухає на всіх інтерфейсах** (рев'ю 2, S-1; R-C258, R-C272): Testcontainers .NET 4.17 не має налаштування
+  адреси хоста для Ryuk (лише `ResourceReaperPublicHostPort` і `ResourceReaperImage`). Follow-up для паритету з main
+  (#88: Java, TypeScript і Python прив'язують Ryuk до loopback): запит до upstream або власний старт прибиральника з
+  `HostIP`. Ryuk не вимикати.
+- **Valkey без пароля** (рев'ю 2, C-1; R-C259): loopback (R-C258) не захищає від інших локальних користувачів спільного
+  хоста (агенти CI, jump-хости). Follow-up: `.WithCommand("--requirepass", password)`, `,password=<pwd>` у рядку
+  підключення, власна стратегія очікування (`UntilCommandIsCompleted("redis-cli", "-a", pwd, "ping")`) і прибрати
+  «but Valkey» з README.
+- **Перевірка `docker events` harness може дати хибну тривогу на спільному демоні** (рев'ю 2, C-2; R-C266): фільтр лише
+  `label=org.testcontainers=true`, тож чужий прогін Testcontainers на тому самому демоні валить комбо. Follow-up:
+  фільтр `label=org.testcontainers.lang=dotnet` і перевірка `org.testcontainers.session-id` (чи робочої теки або
+  образу) кожного створеного контейнера: падати лише на контейнерах цього комбо, решту показувати попередженням.

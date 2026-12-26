@@ -82,6 +82,9 @@ function restore(catalog: Catalog, parsed: unknown, fallbackLang: Lang): { state
   const chosen = new Set(Object.values(selection.choices).flat());
   const rawAdded = selection.preset !== undefined && Array.isArray(parsed['presetAdded']) ? parsed['presetAdded'] : [];
   const presetAdded = rawAdded.filter((id): id is string => typeof id === 'string' && chosen.has(id));
+  const known = new Set(catalog.options.map((o) => o.id));
+  const rawToggled = Array.isArray(parsed['userToggled']) ? parsed['userToggled'] : [];
+  const userToggled = rawToggled.filter((id): id is string => typeof id === 'string' && known.has(id));
   // State saved before plan y4a has no list: the steps up to the saved one count as opened.
   const rawVisited: unknown = parsed['visited'];
   const visited = visitedSteps(
@@ -89,7 +92,7 @@ function restore(catalog: Catalog, parsed: unknown, fallbackLang: Lang): { state
     Array.isArray(rawVisited) ? rawVisited : catalog.steps.slice(0, stepIndex).map((s) => s.id),
     stepIndex,
   );
-  return { state: { selection, lang, stepIndex, touched, presetAdded, visited }, dropped };
+  return { state: { selection, lang, stepIndex, touched, presetAdded, visited, ...(userToggled.length > 0 ? { userToggled } : {}) }, dropped };
 }
 
 /** The parsed value stored under `key`; `null` when there is none, it is not JSON or storage is blocked. */

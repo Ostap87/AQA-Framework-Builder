@@ -1,0 +1,68 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Reqnroll Xunit Selenium Multi",
+    "artifactId": "cs-reqnroll-xunit-selenium-multi",
+    "groupId": "com.example",
+    "basePackage": "com.example.csreqnrollxunitseleniummulti",
+    "version": "0.1.0",
+    "description": "Reqnroll on xUnit v3 with Selenium WebDriver in Edge and RestSharp in a framework library and a test project, the Ukrainian tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "reqnroll"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "browsers": [
+      "edge"
+    ],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "dotnetenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "gitlab"
+    ],
+    "ci": [
+      "gitlab-ci"
+    ],
+    "quality": [
+      "gitleaks"
+    ],
+    "infrastructure": [],
+    "learning": [
+      "tutorial-uk"
+    ],
+    "mobile": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true
+  }
+}

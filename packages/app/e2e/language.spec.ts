@@ -305,7 +305,19 @@ test('C# (plans 10a, 10b, 10c): pick the language, step through, and the ZIP has
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expectSteps(page, CS_STEP_TITLES);
   await expect(stepHeading(page)).toHaveText(CS_STEP_TITLES[0]!);
-  await expect(page.getByRole('region', { name: 'Start from a preset' }).getByRole('button')).toHaveText(['Web UI + API', 'Minimal']);
+  await expect(page.getByRole('region', { name: 'Start from a preset' }).getByRole('button')).toHaveText([
+    'Web UI + API',
+    'Web UI + API, extended',
+    'API only',
+    'BDD with Reqnroll',
+    'Minimal',
+    'API + database',
+    'Mobile + API',
+    'Hardware QAT',
+    'API and protocols',
+    'Web with non-functional checks',
+    'Web with containers and infrastructure',
+  ]);
   for (const title of CS_STEP_TITLES.slice(1)) {
     await nextButton(page).click();
     await expect(stepHeading(page)).toHaveText(title);
@@ -355,6 +367,41 @@ test('Python (plan 9i): a starter sets every step, stays Python, and the ZIP mat
   const exported = await exportSelection(page);
   const choices = (exported.selection as { choices: Record<string, string[]> }).choices;
   expect([choices['api'], choices['assertions'], choices['web']]).toEqual([['requests'], ['pydantic'], []]);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('C# (plan 10i): a starter sets every step, stays C#, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await switchTo(page, 'C#');
+  const starters = page.getByRole('region', { name: 'Start from a preset' });
+  await starters.getByRole('button', { name: 'Use API only' }).click();
+  await expect(page.getByRole('status').first()).toContainText('The preset was applied: API only');
+  await expect(starters.locator('.starter.is-current')).toContainText('API only');
+  await expect(languageButton(page, 'C#')).toHaveAttribute('aria-pressed', 'true');
+
+  await navButton(page, 'Project').click();
+  await expect(page.getByRole('radio', { name: 'Multi-module' })).toBeChecked();
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  const packages = zipTexts(uiBytes, '/Directory.Packages.props');
+  expect(packages).toContain('<PackageVersion Include="RestSharp"');
+  expect(packages).not.toContain('Microsoft.Playwright');
+  const exported = await exportSelection(page);
+  expect((exported.selection as { choices: Record<string, string[]> }).choices['web']).toEqual([]);
+  expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
+});
+
+test('C# (plan 10i): a domain preset pre-selects its options, the README gets Domain notes, and the ZIP matches the CLI', async ({ page }) => {
+  await openApp(page);
+  await switchTo(page, 'C#');
+  await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
+  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: HL7 FHIR (Firely .NET SDK), axe-core for Playwright, ZAP baseline scan, NuGetAudit.');
+  await expect(languageButton(page, 'C#')).toHaveAttribute('aria-pressed', 'true');
+  await navButton(page, 'Project').click();
+  const uiBytes = await downloadBytes(await download(page, buildButton(page)));
+  expect(zipTexts(uiBytes, '/README.md')).toContain('## Domain notes: Medical / Healthcare');
+  expect(zipTexts(uiBytes, '/Directory.Packages.props')).toMatch(/<PackageVersion Include="Hl7\.Fhir\./);
+  const exported = await exportSelection(page);
+  expect((exported.selection as { preset?: string }).preset).toBe('medical');
   expect(uiBytes.equals(await cliZip(exported.bytes, 'my-test-framework'))).toBe(true);
 });
 

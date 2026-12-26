@@ -1,0 +1,84 @@
+using OpenQA.Selenium.Appium;
+using OpenQA.Selenium.Appium.Enums;
+
+namespace {{cs.name}}.Mobile;
+
+/// <summary>
+/// Builds the W3C capabilities of an Appium session from <see cref="MobileConfig"/>:{{#if has.appiumAndroid}} UiAutomator2 for Android{{#if has.appiumIos}},{{/if}}{{/if}}{{#if has.appiumIos}} XCUITest for iOS{{/if}}.
+/// Nothing here opens a connection, so the smoke tests check it without a device.
+/// </summary>
+public static class MobileCapabilities
+{
+    public static AppiumOptions Build(MobileConfig config)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        var options = config.Platform switch
+        {
+{{#if has.appiumAndroid}}
+            "android" => new AppiumOptions { PlatformName = "Android", AutomationName = AutomationName.AndroidUIAutomator2 },
+{{/if}}
+{{#if has.appiumIos}}
+            "ios" => new AppiumOptions { PlatformName = "iOS", AutomationName = AutomationName.iOSXcuiTest },
+{{/if}}
+            _ => throw new ArgumentException(
+                $"Unsupported mobile platform \"{config.Platform}\" (MOBILE_PLATFORM): use {{#if has.appiumAndroid}}android{{#if has.appiumIos}} or {{/if}}{{/if}}{{#if has.appiumIos}}ios{{/if}}", nameof(config)),
+        };
+        if (config.App.Length > 0)
+        {
+            options.App = config.App;
+        }
+        if (config.DeviceName.Length > 0)
+        {
+            options.DeviceName = config.DeviceName;
+        }
+        if (config.PlatformVersion.Length > 0)
+        {
+            options.PlatformVersion = config.PlatformVersion;
+        }
+
+        // Extra capabilities of every session; the client adds the appium: prefix. Add those of your app here, for example
+        // options.AddAdditionalAppiumOption("autoGrantPermissions", true) or ("appPackage", "com.example.app").
+        options.AddAdditionalAppiumOption("newCommandTimeout", 120);
+{{#if cs.mobileCloud}}
+        AddCloudOptions(config, options);
+{{/if}}
+        return options;
+    }
+{{#if cs.mobileCloud}}
+
+    /// <summary>Adds the vendor block of the device cloud named by MOBILE_CLOUD; none adds nothing.</summary>
+    private static void AddCloudOptions(MobileConfig config, AppiumOptions options)
+    {
+        switch (config.Cloud)
+        {
+            case "none":
+                break;
+{{#if has.browserstack}}
+            case "browserstack":
+                options.AddAdditionalAppiumOption("bstack:options",
+                    Credentials(config, "userName", "BROWSERSTACK_USERNAME", "BROWSERSTACK_ACCESS_KEY"));
+                break;
+{{/if}}
+{{#if has.sauceLabs}}
+            case "sauce-labs":
+                options.AddAdditionalAppiumOption("sauce:options",
+                    Credentials(config, "username", "SAUCE_USERNAME", "SAUCE_ACCESS_KEY"));
+                break;
+{{/if}}
+            default:
+                throw new ArgumentException(
+                    $"Unsupported device cloud \"{config.Cloud}\" (MOBILE_CLOUD): use none{{#if has.browserstack}} or browserstack{{/if}}{{#if has.sauceLabs}} or sauce-labs{{/if}}", nameof(config));
+        }
+    }
+
+    private static Dictionary<string, object> Credentials(MobileConfig config, string userKey, string userVariable, string keyVariable)
+    {
+        if (config.CloudUser.Length == 0 || config.CloudAccessKey.Length == 0)
+        {
+            throw new InvalidOperationException(
+                $"Set the environment variables {userVariable} and {keyVariable} for the device cloud {config.Cloud}.");
+        }
+        return new Dictionary<string, object> { [userKey] = config.CloudUser, ["accessKey"] = config.CloudAccessKey };
+    }
+{{/if}}
+}

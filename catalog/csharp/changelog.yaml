@@ -4,6 +4,309 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.11
+    date: 2026-12-26
+    source: plan v4
+    summary:
+      en: Nine new starters, the fourteen domain presets and simple mode for C#; NuGet downloads in the comparison table (plan v4, stage 10i).
+      uk: Дев'ять нових стартерів, чотирнадцять галузевих пресетів і простий режим для C#; завантаження NuGet у таблиці порівняння (план v4, етап 10i).
+    notes:
+      - en: "Starters and presets select free options only: a paid or restrictive one is a recommendation."
+        uk: "Стартери й пресети вмикають лише безплатні варіанти: платні та з обмежувальною ліцензією лишаються рекомендацією."
+      - en: "Existing selections: only one item of the README changes. It names the IDE versions that can target the .NET version of the project: Visual Studio 2026 18.0 or later (.NET 11: 18.12), Rider 2025.3 or later, or VS Code. Visual Studio 2022 cannot target .NET 10."
+        uk: "Наявні вибори: змінюється лише один пункт README. Він називає версії IDE, які підтримують версію .NET проєкту: Visual Studio 2026 18.0 чи новіша (для .NET 11 — 18.12), Rider 2025.3 чи новіший або VS Code. Visual Studio 2022 не підтримує .NET 10 як цільову версію."
+      - en: "Complexity in the wizard: Moderate ends at 46 instead of 47, the median of the domain presets, so a selection that scores exactly 47 is now Heavy."
+        uk: "Складність у майстрі: «Помірний» тепер до 46 балів замість 47 — це медіана галузевих пресетів, тож вибір рівно на 47 балів стає «Важким»."
+      - en: "Documentation links: AngleSharp, AutoFixture, axe-core for Playwright, StackExchange.Redis, StyleCop.Analyzers and four Testcontainers modules point to working pages again; the ADRs name them."
+        uk: "Посилання на документацію: AngleSharp, AutoFixture, axe-core для Playwright, StackExchange.Redis, StyleCop.Analyzers і чотири модулі Testcontainers знову ведуть на робочі сторінки; їх називають ADR."
+    changes:
+      starters:
+        added: [ api-db, api-only, bdd-reqnroll, extended, hardware-qat, mobile-api, protocols, web-infrastructure, web-nonfunctional ]
+      presets:
+        added: [ automotive, ecommerce, edtech, finance, gaming, government, health-fitness, insurance, logistics, media, medical, sport-betting, telecom, travel ]
+  - catalogVersion: 2026.12.10
+    date: 2026-12-26
+    source: plan v3
+    summary:
+      en: "Allure report for BDD: Allure.Reqnroll 2.15.0 reports every Reqnroll scenario on NUnit, xUnit v3 and MSTest, with the secrets hidden before the results reach CI or Allure TestOps (plan v3)."
+      uk: "Звіт Allure для BDD: Allure.Reqnroll 2.15.0 звітує про кожен сценарій Reqnroll на NUnit, xUnit v3 і MSTest, а секрети приховуються до того, як результати потраплять у CI чи Allure TestOps (план v3)."
+    notes:
+      - en: "Existing selections: only the ADRs change, and with Allure Report 3 one sentence of the README. They name Allure.Reqnroll as an alternative, and the Reqnroll and Allure Report 3 texts say where Allure works."
+        uk: "Наявні вибори: змінюються лише ADR, а з Allure Report 3 — ще одне речення README. Вони називають альтернативою Allure.Reqnroll, а тексти Reqnroll і Allure Report 3 кажуть, де працює Allure."
+    changes:
+      options:
+        added:
+          - id: allure-reqnroll
+            name: Allure Report (Allure.Reqnroll)
+            step: reports
+            status: active
+            versions: [ 2.15.0 ]
+  - catalogVersion: 2026.12.9
+    date: 2026-12-26
+    source: plan 10g
+    summary:
+      en: Atata page objects on Selenium WebDriver, BDD with Reqnroll on every runner, and mobile tests with Appium on Android and iOS, on your own Appium server or on BrowserStack and Sauce Labs devices (plan 10g).
+      uk: Сторінки Atata поверх Selenium WebDriver, BDD з Reqnroll на кожному раннері та мобільні тести з Appium на Android і iOS — на власному сервері Appium або на пристроях BrowserStack і Sauce Labs (план 10g).
+    notes:
+      - en: With Reqnroll the scenarios replace the web tests, the configuration tests and the users tests of RestSharp and of the Playwright request API; the other test classes (databases, protocols, infrastructure, utilities, test data) stay next to them. The scenarios open the browser in the cloud of CLOUD_BROWSER or on the Playwright server, like the classic tests. Retries, Allure and the Playwright WebSocket example cannot be chosen with Reqnroll; the option texts say why.
+        uk: З Reqnroll сценарії замінюють вебтести, тести конфігурації та тести користувачів для RestSharp і request API Playwright; решта тестових класів (бази даних, протоколи, інфраструктура, утиліти, тестові дані) лишається поруч. Сценарії відкривають браузер у хмарі CLOUD_BROWSER або на сервері Playwright, як і класичні тести. Повтори, Allure і приклад Playwright WebSocket не можна обрати разом із Reqnroll; причину вказано в текстах опцій.
+      - en: "A cloud provider has one account for its browsers and its devices: the same BROWSERSTACK_* or SAUCE_* variables. MOBILE_CLOUD chooses the devices, CLOUD_BROWSER the browsers. The device tests were checked without a real cloud session."
+        uk: "Хмарний постачальник має один обліковий запис для браузерів і пристроїв: ті самі змінні BROWSERSTACK_* або SAUCE_*. MOBILE_CLOUD обирає пристрої, CLOUD_BROWSER — браузери. Тести на пристроях перевірено без реального сеансу в хмарі."
+      - en: "More type names are reserved in every C# project: an artifact id such as login, session, button, link, command or binding now gets the suffix Framework."
+        uk: "У кожному C#-проєкті зарезервовано більше імен типів: artifact id на зразок login, session, button, link, command чи binding тепер отримує суфікс Framework."
+      - en: "Existing selections: the README gives the browser commands for PowerShell too, and the ADRs name Reqnroll, Reqnroll with dependency injection and Atata as alternatives. The remote browser tests name Microsoft.Playwright.Assertions in full: with Snapshooter or Shouldly they did not compile. Without examples the README no longer describes the Docker and cloud tests of remote browsers."
+        uk: "Наявні вибори: README наводить команди браузерів також для PowerShell, а ADR називають альтернативами Reqnroll, Reqnroll із впровадженням залежностей і Atata. Тести віддалених браузерів звертаються до Microsoft.Playwright.Assertions за повним іменем: зі Snapshooter або Shouldly вони не компілювалися. Без прикладів README більше не описує Docker- і хмарних тестів віддалених браузерів."
+      - en: "SCPI over TCP: closing ScpiInstrument no longer throws after a timeout or while a command is being sent. Before, an ObjectDisposedException could hide the TimeoutException of the query, and an InvalidOperationException came when a command was still on its way. In a project you already generated, replace Hardware/ScpiInstrument.cs with the new version."
+        uk: "SCPI через TCP: закриття ScpiInstrument більше не кидає винятку після тайм-ауту чи під час надсилання команди. Раніше ObjectDisposedException міг приховати TimeoutException запиту, а незавершена команда спричиняла InvalidOperationException. У вже згенерованому проєкті замініть Hardware/ScpiInstrument.cs новою версією."
+    changes:
+      steps:
+        added: [ mobile ]
+      options:
+        added:
+          - id: appium-android
+            name: Appium — Android (UiAutomator2)
+            step: mobile
+            status: active
+            versions: [ 9.1.0 ]
+          - id: appium-ios
+            name: Appium — iOS (XCUITest)
+            step: mobile
+            status: active
+            versions: [ 9.1.0 ]
+          - id: atata
+            name: Atata
+            step: web
+            status: active
+            versions: [ 4.1.0 ]
+          - id: browserstack
+            name: BrowserStack App Automate
+            step: mobile
+            status: active
+            versions: [ n/a ]
+          - id: reqnroll
+            name: Reqnroll (BDD)
+            step: approach
+            status: active
+            versions: [ 3.3.4 ]
+          - id: reqnroll-di
+            name: Reqnroll with Microsoft.Extensions.DependencyInjection
+            step: config
+            status: active
+            versions: [ 3.3.4 ]
+          - id: sauce-labs
+            name: Sauce Labs Real Device Cloud
+            step: mobile
+            status: active
+            versions: [ n/a ]
+        changed:
+          - id: scpi-socket
+            name: SCPI over TCP (generated)
+            output: true
+  - catalogVersion: 2026.12.8
+    date: 2026-12-26
+    source: plan 10d
+    summary:
+      en: "Databases: ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL, MySQL, MariaDB, SQL Server and Oracle, MongoDB, Redis (Valkey), migrations with DbUp or FluentMigrator, and throwaway servers with Testcontainers, for every runner and both layouts (plan 10d)."
+      uk: "Бази даних: ADO.NET, Dapper і Entity Framework Core на SQLite, PostgreSQL, MySQL, MariaDB, SQL Server і Oracle, MongoDB, Redis (Valkey), міграції з DbUp або FluentMigrator і тимчасові сервери в Testcontainers — для кожного раннера й обох розкладок (план 10d)."
+    notes:
+      - en: "The tests that start a database container carry the Docker category, like the other Docker tests: dotnet test skips them, dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. The containers publish their ports on 127.0.0.1; TESTCONTAINERS_BIND_ADDRESS changes the address."
+        uk: "Тести, що запускають контейнер бази даних, мають категорію Docker, як і решта Docker-тестів: dotnet test їх пропускає, dotnet test --filter Category=Docker (для MSTest — TestCategory=Docker) їх запускає. Контейнери відкривають порти на 127.0.0.1; адресу змінює TESTCONTAINERS_BIND_ADDRESS."
+      - en: "SQL Server, Oracle and the MongoDB server image come under vendor terms or licences that are not OSI-approved; the option texts name them. Entity Framework Core cannot be chosen with MySQL or MariaDB: no provider with an allowed licence supports EF Core 10 yet."
+        uk: "SQL Server, Oracle та образ сервера MongoDB мають умови виробника або ліцензії, не схвалені OSI; їх названо в текстах опцій. Entity Framework Core не можна обрати разом із MySQL чи MariaDB: провайдера з дозволеною ліцензією для EF Core 10 ще немає."
+      - en: "The type names of the database code are reserved only in a project with a database option: there an artifact id such as database or migration gets the suffix Framework."
+        uk: "Імена типів коду баз даних зарезервовано лише в проєкті з опцією бази даних: там artifact id на зразок database чи migration отримує суфікс Framework."
+      - en: "Existing selections: with Docker or cloud tests AGENTS.md and the tutorials now say that dotnet test leaves those categories out, and with a CI other than GitHub Actions the README says that no run of the pipeline includes the Docker tests and how to add one. The README of xUnit v3 projects explains the Windows limit of 260 characters for the path of the test program. Nothing else in the output of existing selections changes."
+        uk: "Наявні вибори: з Docker- або хмарними тестами AGENTS.md і навчальні посібники тепер вказують, що dotnet test не запускає ці категорії, а README з іншою CI, ніж GitHub Actions, — що жоден запуск конвеєра не містить Docker-тестів і як його додати. README проєктів з xUnit v3 пояснює обмеження Windows у 260 символів на шлях до тестової програми. Решта виводу наявних виборів не змінюється."
+    changes:
+      steps:
+        added: [ db ]
+      options:
+        added:
+          - id: ado-net
+            name: ADO.NET
+            step: db
+            status: active
+            versions: [ .NET ]
+          - id: dapper
+            name: Dapper
+            step: db
+            status: active
+            versions: [ 2.1.100 ]
+          - id: dbup
+            name: DbUp
+            step: db
+            status: active
+            versions: [ 6.1.1 ]
+          - id: dbup-mysql
+            name: DbUp MySQL and MariaDB support
+            step: db
+            status: hidden
+            versions: [ 6.1.0 ]
+          - id: dbup-oracle
+            name: DbUp Oracle Database support
+            step: db
+            status: hidden
+            versions: [ 6.2.0 ]
+          - id: dbup-postgresql
+            name: DbUp PostgreSQL support
+            step: db
+            status: hidden
+            versions: [ 7.0.1 ]
+          - id: dbup-sqlite
+            name: DbUp SQLite support
+            step: db
+            status: hidden
+            versions: [ 6.0.4 ]
+          - id: dbup-sqlserver
+            name: DbUp SQL Server support
+            step: db
+            status: hidden
+            versions: [ 7.2.0 ]
+          - id: ef-core
+            name: Entity Framework Core
+            step: db
+            status: active
+            versions: [ 10.0.16 ]
+          - id: ef-core-oracle
+            name: EF Core Oracle provider
+            step: db
+            status: hidden
+            versions: [ 10.23.26400 ]
+          - id: ef-core-postgresql
+            name: EF Core PostgreSQL provider (Npgsql)
+            step: db
+            status: hidden
+            versions: [ 10.0.4 ]
+          - id: ef-core-sqlite
+            name: EF Core SQLite provider
+            step: db
+            status: hidden
+            versions: [ 10.0.16 ]
+          - id: ef-core-sqlserver
+            name: EF Core SQL Server provider
+            step: db
+            status: hidden
+            versions: [ 10.0.16 ]
+          - id: fluentmigrator
+            name: FluentMigrator
+            step: db
+            status: active
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-mysql
+            name: FluentMigrator MySQL and MariaDB runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-oracle
+            name: FluentMigrator Oracle Database runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-postgresql
+            name: FluentMigrator PostgreSQL runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-sqlite
+            name: FluentMigrator SQLite runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-sqlserver
+            name: FluentMigrator SQL Server runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: mariadb
+            name: MariaDB (MySqlConnector)
+            step: db
+            status: active
+            versions: [ 3.0.0 ]
+          - id: mongodb
+            name: MongoDB (MongoDB.Driver)
+            step: db
+            status: active
+            versions: [ 3.14.2 ]
+          - id: mssql
+            name: SQL Server (Microsoft.Data.SqlClient)
+            step: db
+            status: active
+            versions: [ 8.0.0 ]
+          - id: mysql
+            name: MySQL (MySqlConnector)
+            step: db
+            status: active
+            versions: [ 3.0.0 ]
+          - id: oracle
+            name: Oracle Database (ODP.NET)
+            step: db
+            status: active
+            versions: [ 23.26.401 ]
+          - id: postgresql
+            name: PostgreSQL (Npgsql)
+            step: db
+            status: active
+            versions: [ 11.0.0 ]
+          - id: redis
+            name: Redis (StackExchange.Redis)
+            step: db
+            status: active
+            versions: [ 3.6.0 ]
+          - id: sqlite
+            name: SQLite (Microsoft.Data.Sqlite)
+            step: db
+            status: active
+            versions: [ 10.0.16 ]
+          - id: testcontainers
+            name: Testcontainers
+            step: db
+            status: active
+            versions: [ 4.17.0 ]
+          - id: testcontainers-mariadb
+            name: Testcontainers MariaDB module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-mongodb
+            name: Testcontainers MongoDB module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-mssql
+            name: Testcontainers SQL Server module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-mysql
+            name: Testcontainers MySQL module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-oracle
+            name: Testcontainers Oracle Database module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-postgresql
+            name: Testcontainers PostgreSQL module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-redis
+            name: Testcontainers Redis module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+        changed:
+          - id: agents-md
+            name: AGENTS.md (instructions for AI coding agents)
+            output: true
+          - id: tutorial-en
+            name: Tutorial in English
+            output: true
+          - id: tutorial-uk
+            name: Tutorial in Ukrainian
+            output: true
   - catalogVersion: 2026.12.7
     date: 2026-12-26
     source: plan 10f

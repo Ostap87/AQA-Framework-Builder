@@ -6,12 +6,17 @@ import { join } from 'node:path';
 import { junitCounts, junitExecutedTests } from './python-combo.mjs';
 
 /** `expect` keys a C# combo may use. */
-export const CSHARP_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'container', 'docker'];
-const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
+export const CSHARP_EXPECT_KEYS = [
+  'smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'container', 'docker', 'dockerTests',
+];
+const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'dockerTests'];
 const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'container', 'docker'];
 
-/** Problems with the `expect` block of a C# combo; empty when it is absent or valid. */
-export function csharpExpectProblems(expect) {
+/**
+ * Problems with the `expect` block of a C# combo; empty when it is absent or valid. The `choices` of the combo make
+ * `dockerTests` required with Testcontainers.
+ */
+export function csharpExpectProblems(expect, choices = undefined) {
   if (expect === undefined) return [];
   if (typeof expect !== 'object' || expect === null || Array.isArray(expect)) return ['"expect" must be an object'];
   const problems = Object.keys(expect)
@@ -22,6 +27,11 @@ export function csharpExpectProblems(expect) {
   }
   for (const key of BOOLEAN_KEYS) {
     if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
+  }
+  // The Docker run counts exactly with `dockerTests` (10d-int expert), else it needs one test (plan 10h).
+  if ('dockerTests' in expect && expect.docker !== true) problems.push('"expect.dockerTests" needs "expect.docker": true');
+  if (expect.docker === true && !('dockerTests' in expect) && (choices?.db ?? []).includes('testcontainers')) {
+    problems.push('"expect.docker" needs the exact count "expect.dockerTests" with testcontainers');
   }
   return problems;
 }
@@ -213,9 +223,64 @@ export function csharpGatedCategories(props) {
   return [...filter.replaceAll('&amp;', '&').matchAll(/!=(\w+)/g)].map((m) => m[1]);
 }
 
-/** The web tests drive the browser through Selenium WebDriver (plan 10b). */
+/**
+ * The `dotnet test --filter` of the full run (R-C256, R-C277), the one of the generated CI: with Testcontainers the Docker
+ * category is left out by name when it is the only gated one (`gated`: csharpGatedCategories). Undefined otherwise: the
+ * filter of Directory.Build.props holds.
+ */
+export function csharpFullFilter(choices, gated) {
+  if (!(choices?.db ?? []).includes('testcontainers') || gated.length !== 1) return undefined;
+  return csharpCategoryFilter(choices, gated[0]).replace('=', '!=');
+}
+
+/**
+ * Why the unfiltered run of a Testcontainers combo (what a plain `dotnet test` does) counted wrong, or undefined: it must
+ * execute what the full run executed, so Directory.Build.props and the filter of the CI leave the same tests out.
+ */
+export function csharpUnfilteredRunProblem({ executed, full }) {
+  return executed === full ? undefined : `the unfiltered run executed ${executed} tests, expected ${full} (the full run's)`;
+}
+
+/** The `docker info` arguments that print the Docker daemon's clock (RFC 3339 with nanoseconds). */
+export const DOCKER_SYSTEM_TIME_ARGS = ['info', '--format', '{{.SystemTime}}'];
+
+/**
+ * Starts a container that does not exist (R-C285), before the harness reads the daemon's clock or its events: Docker
+ * Desktop pauses an idle engine, and then answers `docker info` with the time of the pause and leaves `docker events`
+ * without an answer. A request to start a container resumes the engine; the expected answer is "No such container".
+ */
+export const DOCKER_WAKE_ARGS = ['start', 'aqa-framework-builder-harness-no-such-container'];
+
+/** Unix seconds of the `docker info` SystemTime `text`, or undefined when it is not one. */
+export function dockerSystemSeconds(text) {
+  const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(Z|[+-]\d\d:\d\d)$/.exec(String(text ?? '').trim());
+  if (!match) return undefined;
+  const millis = Date.parse(`${match[1]}${match[2]}`);
+  return Number.isNaN(millis) ? undefined : Math.floor(millis / 1000);
+}
+
+/**
+ * The `docker events` arguments that list the IDs of the Testcontainers containers (label org.testcontainers=true)
+ * created between `since` and `until` (Unix seconds of the daemon's clock, R-C270: the command waits until the daemon's
+ * clock passes `until`). Docker 29 has the ID of an event under `Actor` only.
+ */
+export function testcontainersCreatedArgs(since, until) {
+  return [
+    'events', '--since', String(since), '--until', String(until),
+    '--filter', 'type=container', '--filter', 'event=create', '--filter', 'label=org.testcontainers=true',
+    '--format', '{{.Actor.ID}}',
+  ];
+}
+
+/** The web tests drive the browser through Selenium WebDriver (plan 10b): Selenium itself or Atata on it (plan 10g). */
 export function usesSelenium(choices) {
-  return (choices?.web ?? []).includes('selenium');
+  const web = choices?.web ?? [];
+  return web.includes('selenium') || web.includes('atata');
+}
+
+/** BDD with Reqnroll (plan 10g): its Playwright hooks read the browser from BROWSER, not from the run settings. */
+export function usesReqnroll(choices) {
+  return (choices?.approach ?? []).includes('reqnroll');
 }
 
 /**
@@ -237,6 +302,212 @@ export function seleniumBrowser(env) {
 export function csharpBrowserRuns(choices) {
   const names = { firefox: 'firefox', webkit: 'webkit' };
   return (choices?.browsers ?? []).filter((id) => id in names).map((id) => names[id]);
+}
+
+/**
+ * Review 10g item 9 (R-C191): a Selenium or Atata combo with Chrome in the browsers step also runs its smoke tests with
+ * BROWSER=chrome when the main runs use another browser (Edge, from PW_CHANNEL=msedge). It needs Chrome itself: an
+ * installed one (`chromeInstalled`) or, on CI or with HARNESS_PLAYWRIGHT_INSTALL=1, the one Selenium Manager downloads.
+ */
+export function seleniumChromeRun(choices, mainBrowser) {
+  return usesSelenium(choices) && (choices?.browsers ?? []).includes('chrome') && mainBrowser !== 'chrome';
+}
+
+/** Whether Google Chrome is installed where Selenium Manager looks for it first (`exists`: a file check). */
+export function chromeInstalled(platform, env, exists) {
+  const paths = {
+    win32: [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA]
+      .filter(Boolean)
+      .map((root) => join(root, 'Google', 'Chrome', 'Application', 'chrome.exe')),
+    darwin: ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'],
+    linux: ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/opt/google/chrome/chrome'],
+  }[platform] ?? [];
+  return paths.some((path) => exists(path));
+}
+
+/**
+ * Review 10g item 4 (R-C187): the failure-evidence check of a Reqnroll web combo with the examples. The harness adds
+ * EVIDENCE_CHECK_FEATURE next to Features/Login.feature, rebuilds, runs only its tag (outside the counted runs) and
+ * expects both rows to fail, each with its own evidence files in `folder` (relative to the test project) and attached
+ * to its result in the TRX report. Undefined for a combo without Reqnroll or without a web engine.
+ */
+export function reqnrollEvidenceCheck(choices, tfm) {
+  const web = choices?.web ?? [];
+  if (!usesReqnroll(choices) || web.length === 0) return undefined;
+  const playwright = web.includes('playwright');
+  return {
+    filter: (choices?.runner ?? []).includes('mstest') ? 'TestCategory=EvidenceCheck' : 'Category=EvidenceCheck',
+    folder: join('bin', 'Debug', tfm, playwright ? 'playwright-traces' : 'screenshots'),
+    extensions: playwright ? ['.png', '.zip'] : ['.png', '.html'],
+    rows: EVIDENCE_CHECK_ROWS,
+  };
+}
+
+const EVIDENCE_CHECK_ROWS = 2;
+
+/** The feature of the evidence check: one Scenario Outline (one title) whose rows fail on purpose. */
+export const EVIDENCE_CHECK_FEATURE = `@Web @EvidenceCheck
+Feature: Harness evidence check
+  Both rows fail on purpose: each must keep its own evidence files.
+
+  Scenario Outline: A failed scenario keeps its evidence
+    When a new user logs in with an empty password
+    Then the message is "<message>"
+
+    Examples:
+      | message                |
+      | not the message, row 1 |
+      | not the message, row 2 |
+`;
+
+/**
+ * Why the evidence check failed, or undefined. `files`: the file names in the evidence folder after the run; `failed`:
+ * the failed tests of its JUnit reports; `attached`: the result files of each failed result of its TRX reports (review
+ * 10g r2 NB3, R-C202: every failed row must carry its own file of each kind, not just enough files in total).
+ */
+export function evidenceCheckProblem(check, { files, failed, attached }) {
+  if (failed !== check.rows) return `the evidence check failed ${failed} tests, expected its ${check.rows} rows`;
+  for (const extension of check.extensions) {
+    const kept = new Set(files.filter((file) => file.endsWith(extension))).size;
+    if (kept !== check.rows) return `the evidence check kept ${kept} ${extension} files, expected one per failed row (${check.rows})`;
+  }
+  if (attached.length !== check.rows) {
+    return `the evidence check found ${attached.length} failed results in the TRX reports, expected ${check.rows}`;
+  }
+  for (const [index, row] of attached.entries()) {
+    const missing = check.extensions.filter((extension) => !row.some((file) => file.endsWith(extension)));
+    if (missing.length > 0) return `the evidence check: failed row ${index + 1} has no ${missing.join(' + ')} attached in the TRX`;
+  }
+  return undefined;
+}
+
+/**
+ * Plan v3 (R-C375): the secret check of a combo with Allure.Reqnroll. The harness adds SECRET_CHECK_FEATURE and
+ * SECRET_CHECK_STEPS, runs only their tag (its row must fail) with `variable` set to a secret, and reads the Allure
+ * results: no secret may be in `published`, and nothing may stay in `raw` (relative to the test project). Undefined
+ * without Allure.Reqnroll.
+ */
+export function allureSecretCheck(choices, tfm) {
+  if (!(choices?.reports ?? []).includes('allure-reqnroll')) return undefined;
+  return {
+    filter: csharpCategoryFilter(choices, 'SecretCheck'),
+    published: join('bin', 'Debug', tfm, 'allure-results'),
+    raw: join('bin', 'Debug', tfm, 'allure-raw'),
+    variable: 'HARNESS_CHECK_PASSWORD',
+    secrets: ['harness-table-4711', 'harness-example-4712', 'harness-json-4714', 'harness-variable-4713'],
+  };
+}
+
+/** The feature of the secret check: a secret in a table, a doc string, an example, a step text and an error. */
+export const SECRET_CHECK_FEATURE = `@SecretCheck
+Feature: Harness secret check
+  The scenario fails on purpose, with a secret in every place Allure reports.
+
+  Scenario Outline: A failed scenario tells no secret
+    Given a table with a secret
+      | user | password           |
+      | ada  | harness-table-4711 |
+    And a note with a secret
+      """
+      The note repeats harness-table-4711.
+      {"access_token": "harness-json-4714"}
+      """
+    When a step gets "<password>" and fails
+
+    Examples:
+      | password             |
+      | harness-example-4712 |
+`;
+
+/** The step definitions of SECRET_CHECK_FEATURE; the error repeats the example and the variable of allureSecretCheck. */
+export const SECRET_CHECK_STEPS = `using Reqnroll;
+
+namespace HarnessSecretCheck;
+
+[Binding]
+public sealed class HarnessSecretCheckSteps
+{
+    [Given("a table with a secret")]
+    public static void Table(Table table) => ArgumentNullException.ThrowIfNull(table);
+
+    [Given("a note with a secret")]
+    public static void Note(string note) => ArgumentNullException.ThrowIfNull(note);
+
+    [When("a step gets {string} and fails")]
+    public static void Fail(string value) =>
+        throw new InvalidOperationException($"{value} and {Environment.GetEnvironmentVariable("HARNESS_CHECK_PASSWORD")}");
+}
+`;
+
+/**
+ * Why the secret check failed, or undefined. `files`: the published Allure results by name (their texts); `raw`: the
+ * file names left in the raw folder. The masks must be there too: a result without the table, the example or the error
+ * would hold no secret either.
+ */
+export function allureSecretProblem(check, { files, raw }) {
+  if (raw.length > 0) return `the secret check left ${raw.length} files in allure-raw`;
+  const names = Object.keys(files);
+  const results = names.filter((name) => name.endsWith('-result.json'));
+  if (results.length !== 1) return `the secret check published ${results.length} Allure results, expected 1`;
+  for (const [index, secret] of check.secrets.entries()) {
+    const leaks = names.filter((name) => files[name].includes(secret));
+    if (leaks.length > 0) return `secret ${index + 1} of the secret check is in the Allure results: ${leaks.join(', ')}`;
+  }
+  const result = files[results[0]];
+  if (!result.includes('*** and ***')) return 'the secret check: the error of the scenario is not in its Allure result';
+  if (!/"name":"password","value":"\*\*\*"/.test(result)) return 'the secret check: the example is not in the Allure result';
+  if (!names.some((name) => files[name].includes('ada,***'))) return 'the secret check: the table is not in the Allure results';
+  if (!names.some((name) => files[name].includes('The note repeats ***.'))) return 'the secret check: the doc string is not in the Allure results';
+  return undefined;
+}
+
+/**
+ * The executed scenarios of a run: the test cases of the classes Reqnroll generates (`...Feature`) in its JUnit reports
+ * (their texts), without the skipped ones. Allure.Reqnroll reports these and not the test classes next to them.
+ */
+export function reqnrollScenarios(reports) {
+  let scenarios = 0;
+  for (const xml of reports) {
+    for (const [, attributes, body] of xml.matchAll(/<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g)) {
+      if (/\bclassname="[^"]*Feature"/.test(attributes) && !/<skipped\b/.test(body ?? '')) scenarios++;
+    }
+  }
+  return scenarios;
+}
+
+/**
+ * Why the evidence run of a combo with Allure.Reqnroll failed (it runs with ALLURE_TOKEN set, R-C376), or undefined: each
+ * failed row has its screenshot, with Selenium also its page source, in the Allure results and no trace is there.
+ * `files`: their names.
+ */
+export function allureEvidenceProblem(check, files) {
+  for (const extension of check.extensions.filter((e) => e !== '.zip')) {
+    const attached = files.filter((file) => file.endsWith(extension)).length;
+    if (attached !== check.rows) return `the Allure results hold ${attached} ${extension} files, expected one per failed row (${check.rows})`;
+  }
+  const traces = files.filter((file) => file.endsWith('.zip'));
+  if (traces.length > 0) return `the Allure results hold a Playwright trace with ALLURE_TOKEN set: ${traces.join(', ')}`;
+  return undefined;
+}
+
+/** The result files (`<ResultFile path=...>`) of each failed `<UnitTestResult>` of the TRX reports `trx` (their texts). */
+export function trxFailedResultFiles(trx) {
+  const rows = [];
+  for (const text of trx) {
+    for (const [, attributes, body] of text.matchAll(/<UnitTestResult\b([^>]*?)(?:\/>|>([\s\S]*?)<\/UnitTestResult>)/g)) {
+      if (!/\boutcome="Failed"/.test(attributes)) continue;
+      rows.push([...(body ?? '').matchAll(/<ResultFile\b[^>]*\bpath="([^"]*)"/g)].map((match) => match[1]));
+    }
+  }
+  return rows;
+}
+
+/** The failed tests (failures plus errors) of JUnit reports (their texts). */
+export function junitFailedTests(reports) {
+  return reports.reduce((sum, text) => {
+    const counts = junitCounts(text);
+    return sum + counts.failures + counts.errors;
+  }, 0);
 }
 
 export function playwrightDownloadsAllowed(env) {

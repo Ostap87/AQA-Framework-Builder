@@ -1,0 +1,167 @@
+{{#if (and has.mongodb project.includeExamples)}}
+using System.Security.Cryptography;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+{{#unless has.testcontainersMongodb}}
+using {{cs.name}}.Config;
+{{/unless}}
+using {{cs.name}}.Db;
+{{#if has.testcontainersMongodb}}
+using {{cs.name}}.Infra;
+{{/if}}
+using MongoDB.Bson;
+using MongoDB.Driver;
+
+namespace {{cs.name}}.Tests.Db;
+
+/// <summary>
+/// The users collection of MongoDB: the document mapping in every run, the store against {{#if has.testcontainersMongodb}}MongoDB in a Docker
+/// container only in the Docker run ({{{cs.db.dockerRun}}}){{else}}the database of the
+/// MongoConnectionString setting, when it is set{{/if}}.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class MongoTests
+{
+{{#if cs.attrs.contextProperty}}
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void MasksThePassword()
+    {
+        var masked = DocumentDatabase.Mask("mongodb://tests:hidden-value@db.example.com:27017/tests");
+        var plain = DocumentDatabase.Mask("mongodb://db.example.com:27017/tests");
+
+{{#if has.awesomeAssertions}}
+        masked.Should().NotContain("hidden-value").And.Contain("***").And.Contain("tests:***@db.example.com");
+        plain.Should().Be("mongodb://db.example.com:27017/tests");
+{{else if cs.xunit}}
+        Assert.DoesNotContain("hidden-value", masked, StringComparison.Ordinal);
+        Assert.Contains("tests:***@db.example.com", masked, StringComparison.Ordinal);
+        Assert.Equal("mongodb://db.example.com:27017/tests", plain);
+{{else if cs.mstest}}
+        Assert.DoesNotContain("hidden-value", masked);
+        Assert.Contains("tests:***@db.example.com", masked);
+        Assert.AreEqual("mongodb://db.example.com:27017/tests", plain);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(masked, Does.Not.Contain("hidden-value"));
+            Assert.That(masked, Does.Contain("***"));
+            Assert.That(masked, Does.Contain("tests:***@db.example.com"));
+            Assert.That(plain, Is.EqualTo("mongodb://db.example.com:27017/tests"));
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void MapsTheIdToTheDocumentKey()
+    {
+        var document = new UserRow { Id = 7, Username = "alice", DisplayName = "Alice" }.ToBsonDocument();
+
+{{#if has.awesomeAssertions}}
+        document["_id"].AsInt32.Should().Be(7);
+        document["Username"].AsString.Should().Be("alice");
+{{else if cs.xunit}}
+        Assert.Equal(7, document["_id"].AsInt32);
+        Assert.Equal("alice", document["Username"].AsString);
+{{else if cs.mstest}}
+        Assert.AreEqual(7, document["_id"].AsInt32);
+        Assert.AreEqual("alice", document["Username"].AsString);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(document["_id"].AsInt32, Is.EqualTo(7));
+            Assert.That(document["Username"].AsString, Is.EqualTo("alice"));
+        }
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+{{#if has.testcontainersMongodb}}
+    {{{cs.attrs.docker}}}
+{{/if}}
+    public async Task StoresUsersWithAUniqueUsername()
+    {
+{{#if has.testcontainersMongodb}}
+        using var database = new DocumentDatabase(await DockerRuntime.StartAsync(
+            () => DbContainers.ConnectionStringAsync("mongodb"{{{cs.ctArg}}}), reason => {{cs.attrs.skip}}(reason)));
+{{else}}
+        var connectionString = TestSettings.Current.MongoConnectionString;
+        if (connectionString.Length == 0)
+        {
+{{#if cs.xunit}}
+            Assert.Skip("Set MongoConnectionString (TEST_MONGOCONNECTIONSTRING) to run this test.");
+{{else if cs.mstest}}
+            Assert.Inconclusive("Set MongoConnectionString (TEST_MONGOCONNECTIONSTRING) to run this test.");
+{{else}}
+            Assert.Ignore("Set MongoConnectionString (TEST_MONGOCONNECTIONSTRING) to run this test.");
+{{/if}}
+        }
+        using var database = new DocumentDatabase(connectionString);
+{{/if}}
+        var store = new MongoUserStore(database.Database);
+        await store.CreateIndexesAsync({{{cs.ctOnlyArg}}});
+        var user = new UserRow
+        {
+            Id = RandomNumberGenerator.GetInt32(1, int.MaxValue),
+            Username = $"user-{Guid.NewGuid():N}",
+            DisplayName = "Test User",
+        };
+        try
+        {
+            await store.AddAsync(user{{{cs.ctArg}}});
+            var found = await store.FindByUsernameAsync(user.Username{{{cs.ctArg}}});
+            var duplicate = user with { Id = user.Id == 1 ? 2 : user.Id - 1 };
+
+{{#if has.awesomeAssertions}}
+            found.Should().Be(user);
+            var act = () => store.AddAsync(duplicate{{{cs.ctArg}}});
+            (await act.Should().ThrowAsync<MongoWriteException>()).Which.WriteError.Category
+                .Should().Be(ServerErrorCategory.DuplicateKey);
+{{else if cs.xunit}}
+            Assert.Equal(user, found);
+            var error = await Assert.ThrowsAsync<MongoWriteException>(() => store.AddAsync(duplicate{{{cs.ctArg}}}));
+            Assert.Equal(ServerErrorCategory.DuplicateKey, error.WriteError.Category);
+{{else if cs.mstest}}
+            Assert.AreEqual(user, found);
+            var error = await Assert.ThrowsExactlyAsync<MongoWriteException>(() => store.AddAsync(duplicate{{{cs.ctArg}}}));
+            Assert.AreEqual(ServerErrorCategory.DuplicateKey, error.WriteError.Category);
+{{else}}
+            var error = Assert.CatchAsync<MongoWriteException>(() => store.AddAsync(duplicate{{{cs.ctArg}}}));
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(found, Is.EqualTo(user));
+                Assert.That(error?.WriteError.Category, Is.EqualTo(ServerErrorCategory.DuplicateKey));
+            }
+{{/if}}
+        }
+        finally
+        {
+            // Not the test's token, so the cleanup also runs after a cancelled test, but a short timeout of its own.
+            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            await store.DeleteAsync(user.Username, cleanup.Token);
+        }
+    }
+}
+{{/if}}

@@ -1,0 +1,83 @@
+{{#if project.includeExamples}}
+using Atata;
+using {{cs.name}}.Data;
+using {{cs.name}}.Pages;
+using {{cs.name}}.Steps;
+using {{cs.name}}.Support;
+
+namespace {{cs.name}}.Tests.Web;
+
+/// <summary>Browser tests of the login of the demo application (Atata page objects and a steps facade).</summary>
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class LoginTests : BaseTest
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void HomePageLinksToTheLoginPage()
+    {
+        var login = Session.Go.To<HomePage>().LoginLink.ClickAndGo();
+
+{{#if has.awesomeAssertions}}
+        Driver.Url.Should().Be($"{TestRun.BaseUrl}/login.html");
+        login.LogIn.IsVisible.Value.Should().BeTrue();
+{{else if cs.xunit}}
+        Assert.Equal($"{TestRun.BaseUrl}/login.html", Driver.Url);
+        Assert.True(login.LogIn.IsVisible.Value);
+{{else if cs.mstest}}
+        Assert.AreEqual($"{TestRun.BaseUrl}/login.html", Driver.Url);
+        Assert.IsTrue(login.LogIn.IsVisible.Value);
+{{else}}
+        Assert.That(Driver.Url, Is.EqualTo($"{TestRun.BaseUrl}/login.html"));
+        Assert.That(login.LogIn.IsVisible.Value, Is.True);
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public void ValidUserIsWelcomed()
+    {
+        var user = new UserBuilder().Build();
+
+        var login = new LoginSteps(Session).LogIn(user);
+
+{{#if has.awesomeAssertions}}
+        login.Message.Value.Should().Be($"Welcome, {user.Username}!");
+{{else if cs.xunit}}
+        Assert.Equal($"Welcome, {user.Username}!", login.Message.Value);
+{{else if cs.mstest}}
+        Assert.AreEqual($"Welcome, {user.Username}!", login.Message.Value);
+{{else}}
+        Assert.That(login.Message.Value, Is.EqualTo($"Welcome, {user.Username}!"));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void EmptyPasswordIsRejected()
+    {
+        var user = new UserBuilder().WithPassword("").Build();
+
+        var login = new LoginSteps(Session).LogIn(user);
+
+{{#if has.awesomeAssertions}}
+        login.Message.Value.Should().Be("Username and password are required.");
+{{else if cs.xunit}}
+        Assert.Equal("Username and password are required.", login.Message.Value);
+{{else if cs.mstest}}
+        Assert.AreEqual("Username and password are required.", login.Message.Value);
+{{else}}
+        Assert.That(login.Message.Value, Is.EqualTo("Username and password are required."));
+{{/if}}
+    }
+}
+{{/if}}

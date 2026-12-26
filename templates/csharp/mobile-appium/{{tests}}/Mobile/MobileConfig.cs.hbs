@@ -1,0 +1,165 @@
+using System.Text;
+{{#if cs.mobileCloud}}
+using System.Text.Json;
+{{/if}}
+using System.Text.RegularExpressions;
+{{#if has.dotnetenv}}
+using {{cs.name}}.Config;
+{{/if}}
+
+namespace {{cs.name}}.Mobile;
+
+/// <summary>
+/// The settings of an Appium session, read from environment variables only (never from the settings files, so that no
+/// device cloud key lands in the repository){{#if has.dotnetenv}}. The .env file is loaded into the environment first (TestSettings){{/if}}.
+/// </summary>
+/// <param name="Platform">{{#if has.appiumAndroid}}android{{#if has.appiumIos}} or ios{{/if}}{{else}}ios{{/if}} (MOBILE_PLATFORM, default "{{#if has.appiumAndroid}}android{{else}}ios{{/if}}"); only the selected platforms are supported.</param>
+/// <param name="AppiumUrl">The Appium server or device cloud hub (APPIUM_URL); empty: no device is available.</param>
+/// <param name="App">A local .apk/.ipa/.app path or a cloud app id (MOBILE_APP); empty: none is installed.</param>
+/// <param name="DeviceName">The appium:deviceName capability (MOBILE_DEVICE_NAME); empty: not sent.</param>
+/// <param name="PlatformVersion">The appium:platformVersion capability (MOBILE_PLATFORM_VERSION); empty: not sent.</param>
+{{#if cs.mobileCloud}}
+/// <param name="Cloud">none{{#if has.browserstack}}, browserstack{{/if}}{{#if has.sauceLabs}}, sauce-labs{{/if}} (MOBILE_CLOUD, default "none").</param>
+/// <param name="CloudUser">The device cloud user name ({{#if has.browserstack}}BROWSERSTACK_USERNAME{{#if has.sauceLabs}} or {{/if}}{{/if}}{{#if has.sauceLabs}}SAUCE_USERNAME{{/if}}).</param>
+/// <param name="CloudAccessKey">The device cloud access key ({{#if has.browserstack}}BROWSERSTACK_ACCESS_KEY{{#if has.sauceLabs}} or {{/if}}{{/if}}{{#if has.sauceLabs}}SAUCE_ACCESS_KEY{{/if}}).</param>
+{{/if}}
+public sealed partial record MobileConfig(
+    string Platform,
+    string AppiumUrl,
+    string App,
+    string DeviceName,
+{{#if cs.mobileCloud}}
+    string PlatformVersion,
+    string Cloud,
+    string CloudUser,
+    string CloudAccessKey)
+{{else}}
+    string PlatformVersion)
+{{/if}}
+{
+    /// <summary>Whether an Appium server (or a device cloud hub) is configured, so that the device tests can run.</summary>
+    public bool HasAppiumServer => AppiumUrl.Length > 0;
+
+    /// <summary>
+    /// Whether the device tests may start a session (RUN_MOBILE=1): a set APPIUM_URL alone never makes a plain
+    /// dotnet test open a device or a paid device cloud session.
+    /// </summary>
+    public static bool DeviceTestsEnabled => Variable("RUN_MOBILE") == "1";
+{{#if cs.mobileCloud}}
+
+    /// <summary>Whether the device tests report their result to the device cloud (MOBILE_CLOUD_STATUS=1).</summary>
+    public static bool CloudStatusEnabled => Variable("MOBILE_CLOUD_STATUS") == "1";
+{{/if}}
+
+    /// <summary>
+    /// <paramref name="url"/> without what may carry a secret (user info, query, fragment): scheme, host, port and path
+    /// only, or a placeholder when it is not an absolute URL. Safe to show in messages and logs.
+    /// </summary>
+    public static string Redacted(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var parsed) && parsed.Scheme is "http" or "https"
+            ? parsed.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped)
+            : url.Length == 0 ? "" : "(not an http(s) URL)";
+
+    /// <summary>A download URL of the app may carry a token too; a cloud app id (bs://...) stays as it is.</summary>
+    private static string RedactedApp(string app) =>
+        app.StartsWith("http:", StringComparison.OrdinalIgnoreCase) || app.StartsWith("https:", StringComparison.OrdinalIgnoreCase)
+            ? Redacted(app)
+            : app;
+
+    /// <summary>
+    /// <paramref name="text"/> (an error message) with APPIUM_URL and every other URL replaced by a placeholder, the host:port
+    /// of APPIUM_URL (which a connection error names) by another{{#if cs.mobileCloud}} and the device cloud user and access key by ***{{/if}}: the
+    /// transport and session errors of <see cref="MobileDriverFactory"/> show neither the hub URL nor what it may carry.
+    /// Other secrets in the text (one the server echoes in its own words) are not known here.
+    /// </summary>
+    public string Masked(string? text)
+    {
+        var masked = text ?? "";
+        if (AppiumUrl.Length > 0)
+        {
+            masked = masked.Replace(AppiumUrl, "[URL hidden]", StringComparison.Ordinal);
+        }
+        masked = AnyUrl().Replace(masked, "[URL hidden]");
+        if (Uri.TryCreate(AppiumUrl, UriKind.Absolute, out var server) && server.Host.Length > 0)
+        {
+            // A connection error names an international host in its ASCII form (IdnHost).
+            masked = masked.Replace($"{server.Host}:{server.Port}", "[server hidden]", StringComparison.OrdinalIgnoreCase)
+                .Replace($"{server.IdnHost}:{server.Port}", "[server hidden]", StringComparison.OrdinalIgnoreCase);
+        }
+{{#if cs.mobileCloud}}
+        // As set, percent-encoded or JSON-escaped; the longest first, so that no form leaves a part of another.
+        var forms = new[] { CloudAccessKey, CloudUser }
+            .Where(secret => secret.Length > 0)
+            .SelectMany(secret => new[] { secret, Uri.EscapeDataString(secret), JsonEncodedText.Encode(secret).ToString(), secret.Replace("/", "\\/", StringComparison.Ordinal) }
+                .Select(form => (Text: form, Encoded: form != secret)))
+            .OrderByDescending(form => form.Text.Length);
+        foreach (var form in forms)
+        {
+            // Only the hexadecimal digits of an encoded form may differ in case.
+            masked = masked.Replace(form.Text, "***", form.Encoded ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+        }
+{{/if}}
+        return masked;
+    }
+
+    [GeneratedRegex(@"\b[A-Za-z][A-Za-z0-9+.\-]*:\\?/\\?/[^\s""'<>]*")]
+    private static partial Regex AnyUrl();
+
+    /// <summary>Keeps the hub URL's secrets and the device cloud credentials out of ToString, logs and test output.</summary>
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("Platform = ").Append(Platform)
+            .Append(", AppiumUrl = ").Append(Redacted(AppiumUrl))
+            .Append(", App = ").Append(RedactedApp(App))
+            .Append(", DeviceName = ").Append(DeviceName)
+            .Append(", PlatformVersion = ").Append(PlatformVersion);
+{{#if cs.mobileCloud}}
+        builder.Append(", Cloud = ").Append(Cloud)
+            .Append(", CloudUser = ").Append(CloudUser.Length > 0 ? "***" : "")
+            .Append(", CloudAccessKey = ").Append(CloudAccessKey.Length > 0 ? "***" : "");
+{{/if}}
+        return true;
+    }
+
+    /// <summary>The settings of this run, from the environment variables.</summary>
+    public static MobileConfig FromEnvironment()
+    {
+{{#if cs.mobileCloud}}
+        var cloud = Variable("MOBILE_CLOUD", "none").ToLowerInvariant();
+        var (user, accessKey) = cloud switch
+        {
+{{#if has.browserstack}}
+            "browserstack" => (Variable("BROWSERSTACK_USERNAME"), Variable("BROWSERSTACK_ACCESS_KEY")),
+{{/if}}
+{{#if has.sauceLabs}}
+            "sauce-labs" => (Variable("SAUCE_USERNAME"), Variable("SAUCE_ACCESS_KEY")),
+{{/if}}
+            _ => ("", ""),
+        };
+{{/if}}
+        return new MobileConfig(
+            Variable("MOBILE_PLATFORM", {{#if has.appiumAndroid}}"android"{{else}}"ios"{{/if}}).ToLowerInvariant(),
+            Variable("APPIUM_URL"),
+            Variable("MOBILE_APP"),
+            Variable("MOBILE_DEVICE_NAME"),
+{{#if cs.mobileCloud}}
+            Variable("MOBILE_PLATFORM_VERSION"),
+            cloud,
+            user,
+            accessKey);
+{{else}}
+            Variable("MOBILE_PLATFORM_VERSION"));
+{{/if}}
+    }
+
+{{#if has.dotnetenv}}
+    private static string Variable(string name, string fallback = "")
+    {
+        _ = TestSettings.Current;
+        return Environment.GetEnvironmentVariable(name) is { } value && !string.IsNullOrWhiteSpace(value) ? value.Trim() : fallback;
+    }
+{{else}}
+    private static string Variable(string name, string fallback = "") =>
+        Environment.GetEnvironmentVariable(name) is { } value && !string.IsNullOrWhiteSpace(value) ? value.Trim() : fallback;
+{{/if}}
+}

@@ -4,10 +4,10 @@ name: Allure Report 3
 summary:
   en: >-
     Builds the report with Allure Report 3 instead of Allure Report 2: the README builds it with npx allure, pinned to
-    the release of this option, from the same allure-results/ that Allure.NUnit writes, so no test code changes.
+    the release of this option, from the same allure-results/ that the Allure adapter writes, so no test code changes.
   uk: >-
     Будує звіт через Allure Report 3 замість Allure Report 2: README будує його командою npx allure, закріпленою на
-    релізі цієї опції, з тих самих allure-results/, які пише Allure.NUnit, тож код тестів не змінюється.
+    релізі цієї опції, з тих самих allure-results/, які пише адаптер Allure, тож код тестів не змінюється.
 details:
   en: >-
     Why chosen: Allure Report 3 is the current major version of the report generator, with a new report UI and
@@ -15,7 +15,7 @@ details:
     official integrations stay compatible; only the report generator changes, so this option changes only the README
     commands: npx allure@<version> generate <test output>/allure-results writes the report to allure-report/. It needs
     a Node.js installation (the README names the lowest version that release supports) and network access on the first
-    run; nothing is added to the .NET solution. Apache-2.0. Requires Allure.NUnit: the adapter writes the results. When
+    run; nothing is added to the .NET solution. Apache-2.0. Requires Allure.NUnit or Allure.Reqnroll: the adapter writes the results. When
     not: you do not want Node.js on the machines or in CI, or you rely on Allure 2 features (the Allure 2 command line
     needs only Java).
   uk: >-
@@ -24,7 +24,7 @@ details:
     офіційні інтеграції лишаються сумісними; змінюється лише генератор звіту, тож ця опція змінює лише команди в
     README: npx allure@<версія> generate <вихід тестів>/allure-results записує звіт в allure-report/. Потрібен
     встановлений Node.js (README називає найнижчу версію, яку підтримує цей реліз) і мережа під час першого запуску; до
-    .NET-рішення нічого не додається. Apache-2.0. Потребує Allure.NUnit: адаптер пише результати. Коли не підходить:
+    .NET-рішення нічого не додається. Apache-2.0. Потребує Allure.NUnit або Allure.Reqnroll: адаптер пише результати. Коли не підходить:
     ви не хочете Node.js на машинах чи в CI, або покладаєтеся на можливості Allure 2 (командному рядку Allure 2
     потрібна лише Java).
 status: active
@@ -33,21 +33,17 @@ pricing:
 license:
   spdx: Apache-2.0
 constraints:
-  - type: conflictsWith
-    options: [xunit-v3, mstest]
+  - type: requiresAnyOf
+    options: [allure, allure-reqnroll]
     reason:
       en: >-
-        Allure Report 3 needs the results of Allure.NUnit, which works with NUnit only (Allure has no stable release for
-        xUnit v3, only previews, and no MSTest integration); choose NUnit.
+        Allure Report 3 builds the report from the results of an Allure adapter; select Allure Report (Allure.NUnit) for
+        classic tests on NUnit, or Allure Report (Allure.Reqnroll) for Reqnroll on any runner. Classic tests on xUnit v3
+        and MSTest have no stable Allure adapter.
       uk: >-
-        Allure Report 3 потребує результатів Allure.NUnit, який працює лише з NUnit (для xUnit v3 в Allure немає
-        стабільного релізу, лише preview, а інтеграції з MSTest немає); оберіть NUnit.
-    fixStep: runner
-  - type: requiresAnyOf
-    options: [allure]
-    reason:
-      en: Allure Report 3 builds the report from the results of Allure.NUnit; select Allure Report (Allure.NUnit) as well.
-      uk: Allure Report 3 будує звіт з результатів Allure.NUnit; оберіть також Allure Report (Allure.NUnit).
+        Allure Report 3 будує звіт з результатів адаптера Allure; оберіть Allure Report (Allure.NUnit) для класичних
+        тестів на NUnit або Allure Report (Allure.Reqnroll) для Reqnroll на будь-якому раннері. Для класичних тестів на
+        xUnit v3 і MSTest стабільного адаптера Allure немає.
     fixStep: reports
 depth: wired
 module: root

@@ -1,0 +1,111 @@
+{{#if cs.playwrightWeb}}
+{{#if cs.remotePlaywright}}
+using {{cs.name}}.Infra.Browsers;
+{{/if}}
+using Microsoft.Playwright;
+using Reqnroll;
+
+namespace {{cs.name}}.Hooks;
+
+/// <summary>
+/// One Playwright driver and one browser for the whole run, started on first use; every web scenario gets its own
+/// browser context of it{{#if has.playwrightApi}} and every API scenario its own request context{{/if}}. The [AfterTestRun] hook closes both after the
+/// last scenario. The BROWSER variable picks the browser: chromium, edge, firefox or webkit (default "{{cs.browsers.first.id}}");
+/// PW_CHANNEL=msedge or chrome runs chromium in the installed Microsoft Edge or Google Chrome, HEADED=1 shows the browser.
+{{#if cs.remotePlaywright}}
+/// The browser runs {{#if cs.cloudBrowsers}}in the cloud of CLOUD_BROWSER{{#if has.playwrightServer}}, else {{/if}}{{/if}}{{#if has.playwrightServer}}on the Playwright server of PW_TEST_CONNECT_WS_ENDPOINT{{/if}}, else on this machine;
+/// PW_CHANNEL and HEADED have no effect on a remote browser, and "edge" is chromium there.
+{{/if}}
+/// </summary>
+// A class, not a static class: Reqnroll's dependency injection plugin registers every binding class as a service.
+[Binding]
+public sealed class PlaywrightHost
+{
+    private static readonly SemaphoreSlim Gate = new(1, 1);
+    private static IPlaywright? playwright;
+    private static IBrowser? browser;
+
+    /// <summary>The browser of this run: the BROWSER variable, or "{{cs.browsers.first.id}}".</summary>
+    public static string Browser =>
+        Environment.GetEnvironmentVariable("BROWSER") is { Length: > 0 } name ? name.Trim().ToLowerInvariant() : {{json cs.browsers.first.id}};
+
+    public static async Task<IPlaywright> PlaywrightAsync()
+    {
+        await Gate.WaitAsync();
+        try
+        {
+            return playwright ??= await Playwright.CreateAsync();
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
+    public static async Task<IBrowser> BrowserAsync()
+    {
+        var driver = await PlaywrightAsync();
+        await Gate.WaitAsync();
+        try
+        {
+            return browser ??= await StartAsync(driver);
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
+    [AfterTestRun]
+    public static async Task CloseAsync()
+    {
+        try
+        {
+            if (browser is not null)
+            {
+                await browser.CloseAsync();
+            }
+        }
+        catch (PlaywrightException error)
+        {
+            // A remote browser may be gone already: its error must not keep Reqnroll from the other [AfterTestRun] hooks.
+            Console.Error.WriteLine($"The browser did not close: {error.GetType().Name}");
+        }
+        finally
+        {
+            browser = null;
+            playwright?.Dispose();
+            playwright = null;
+        }
+    }
+
+    private static async Task<IBrowser> StartAsync(IPlaywright driver)
+    {
+        var type = Browser switch
+        {
+            "chromium" or "edge" => driver.Chromium,
+            "firefox" => driver.Firefox,
+            "webkit" => driver.Webkit,
+            _ => throw new InvalidOperationException($"BROWSER must be chromium, edge, firefox or webkit, not \"{Browser}\"."),
+        };
+{{#if cs.cloudBrowsers}}
+        if (await CloudBrowser.ConnectOptionsAsync(type.Name) is { } cloud)
+        {
+            return await CloudBrowser.ConnectAsync(type, cloud.Endpoint, cloud.Options);
+        }
+{{/if}}
+{{#if has.playwrightServer}}
+        if (PlaywrightServer.FromEnvironment() is { } server)
+        {
+            return await type.ConnectAsync(server.Endpoint, server.Options);
+        }
+{{/if}}
+        var channel = Environment.GetEnvironmentVariable("PW_CHANNEL") is { Length: > 0 } installed ? installed : null;
+        return await type.LaunchAsync(new()
+        {
+            Headless = Environment.GetEnvironmentVariable("HEADED") != "1",
+            Channel = Browser switch { "edge" => "msedge", "chromium" => channel, _ => null },
+        });
+    }
+}
+{{/if}}

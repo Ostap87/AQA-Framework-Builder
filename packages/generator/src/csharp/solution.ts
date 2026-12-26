@@ -1,6 +1,6 @@
 /**
  * The solution file in the XML `.slnx` format (plan 10a, R-C14), written by the generator: `dotnet sln add` would write
- * CRLF line endings. Visual Studio 2022 17.13+, Rider and C# Dev Kit open it. The projects are grouped in the solution
+ * CRLF line endings. Visual Studio, Rider and C# Dev Kit open it. The projects are grouped in the solution
  * folders `/src/` (the framework library of `multi`) and `/tests/`.
  */
 import type { CsLayout } from './layout.ts';

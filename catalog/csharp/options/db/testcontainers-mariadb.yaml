@@ -1,0 +1,37 @@
+id: testcontainers-mariadb
+step: db
+name: Testcontainers MariaDB module
+summary:
+  en: >-
+    The MariaDB module of Testcontainers (Testcontainers.MariaDb 4.17.0), added automatically when Testcontainers and
+    MariaDB are both selected. Its MariaDbBuilder starts a throwaway mariadb:11.4 container for the Docker tests.
+  uk: >-
+    Модуль MariaDB пакета Testcontainers (Testcontainers.MariaDb 4.17.0) — додається автоматично, коли обрано
+    Testcontainers і MariaDB. Його MariaDbBuilder запускає одноразовий контейнер mariadb:11.4 для тестів Docker.
+details:
+  en: >-
+    Added automatically, not selectable. It has the version of Testcontainers (4.17.0) and knows the image's settings,
+    wait strategy and connection string. MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Має версію Testcontainers (4.17.0) і знає налаштування образу,
+    стратегію очікування та рядок підключення. MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: root
+versions:
+  - label: current
+    version: 4.17.0
+    artifacts: []
+    nuget:
+      - id: Testcontainers.MariaDb
+        version: 4.17.0
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Testcontainers.MariaDb/4.17.0
+docsUrl: https://dotnet.testcontainers.org/modules/
+githubRepo: testcontainers/testcontainers-dotnet

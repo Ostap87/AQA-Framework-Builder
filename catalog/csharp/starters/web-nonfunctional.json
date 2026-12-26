@@ -1,0 +1,69 @@
+{
+  "id": "web-nonfunctional",
+  "order": 9,
+  "title": {
+    "en": "Web with non-functional checks",
+    "uk": "Веб із нефункціональними перевірками"
+  },
+  "summary": {
+    "en": "Playwright and RestSharp on NUnit with Allure, plus axe-core accessibility scans, screenshot comparison against recorded baselines (Magick.NET) and a k6 load test. Every check works against the local demo site, so it needs no external service. The load test needs Docker and runs only when asked for (the Docker category).",
+    "uk": "Playwright і RestSharp на NUnit з Allure, а також сканування доступності axe-core, порівняння скриншотів із записаними еталонами (Magick.NET) і навантажувальний тест k6. Кожна перевірка працює проти локального демо-сайту, тож не потребує зовнішніх сервісів. Навантажувальному тесту потрібен Docker, і він запускається лише окремо (категорія Docker)."
+  },
+  "harnessCombo": "cs-starter-web-nonfunctional-single",
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp"
+    ],
+    "protocols": [],
+    "db": [],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure"
+    ],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [
+      "axe-playwright",
+      "visual-comparator",
+      "k6"
+    ],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  }
+}

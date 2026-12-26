@@ -1,0 +1,90 @@
+{{#if cs.db.sql}}
+using System.Data.Common;
+{{#if has.mssql}}
+using Microsoft.Data.SqlClient;
+{{/if}}
+{{#if has.sqlite}}
+using Microsoft.Data.Sqlite;
+{{/if}}
+{{#if (or has.mysql has.mariadb)}}
+using MySqlConnector;
+{{/if}}
+{{#if has.postgresql}}
+using Npgsql;
+{{/if}}
+{{#if has.oracle}}
+using Oracle.ManagedDataAccess.Client;
+{{/if}}
+
+namespace {{cs.name}}.Db;
+
+/// <summary>
+/// Opens ADO.NET connections by provider name, the DbProvider setting ({{#each cs.db.drivers}}{{id}}{{#unless @last}}, {{/unless}}{{/each}}): every
+/// driver implements the System.Data.Common base classes, so the code above them works with each database.
+/// </summary>
+public static class SqlDatabase
+{
+    /// <summary>The provider names of this project.</summary>
+    public static IReadOnlyList<string> Providers { get; } = [{{#each cs.db.drivers}}"{{id}}"{{#unless @last}}, {{/unless}}{{/each}}];
+
+    /// <summary>The ADO.NET factory of <paramref name="provider"/>.</summary>
+    public static DbProviderFactory FactoryOf(string provider) => provider switch
+    {
+{{#if has.postgresql}}
+        "postgresql" => NpgsqlFactory.Instance,
+{{/if}}
+{{#if has.mysql}}
+        "mysql" => MySqlConnectorFactory.Instance,
+{{/if}}
+{{#if has.mariadb}}
+        "mariadb" => MySqlConnectorFactory.Instance,
+{{/if}}
+{{#if has.mssql}}
+        "mssql" => SqlClientFactory.Instance,
+{{/if}}
+{{#if has.oracle}}
+        "oracle" => OracleClientFactory.Instance,
+{{/if}}
+{{#if has.sqlite}}
+        "sqlite" => SqliteFactory.Instance,
+{{/if}}
+        _ => throw new ArgumentException(
+            $"Unknown database provider \"{provider}\"; use one of: {string.Join(", ", Providers)}.", nameof(provider)),
+    };
+
+    /// <summary>Opens a connection of <paramref name="provider"/>; the caller disposes it.</summary>
+    public static async Task<DbConnection> OpenAsync(string provider, string connectionString, CancellationToken cancellationToken = default)
+    {
+        var connection = FactoryOf(provider).CreateConnection()
+            ?? throw new InvalidOperationException($"The {provider} provider cannot create connections.");
+        try
+        {
+            connection.ConnectionString = connectionString;
+            await connection.OpenAsync(cancellationToken);
+            return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>The prefix of a named SQL parameter: {{#if has.oracle}}":" on Oracle, "@" on the others{{else}}"@"{{/if}}.</summary>
+    public static string ParameterPrefix(string provider) => {{#if has.oracle}}provider == "oracle" ? ":" : "@"{{else}}"@"{{/if}};
+
+    /// <summary>The connection string with its password replaced by ***, for messages and logs.</summary>
+    public static string Mask(string connectionString)
+    {
+        var builder = new DbConnectionStringBuilder { ConnectionString = connectionString };
+        foreach (var key in new[] { "Password", "Pwd" })
+        {
+            if (builder.ContainsKey(key))
+            {
+                builder[key] = "***";
+            }
+        }
+        return builder.ConnectionString;
+    }
+}
+{{/if}}

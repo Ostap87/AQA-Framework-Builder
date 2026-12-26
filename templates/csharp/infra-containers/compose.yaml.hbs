@@ -16,9 +16,26 @@ services:
     environment:
       # The image has Playwright's own browser only: a PW_CHANNEL of your shell (e.g. msedge) is cleared.
       - PW_CHANNEL=
+{{#if (and cs.reqnroll cs.remotePlaywright)}}
+      # Another BROWSER of your shell works only with a remote browser: the image has {{cs.browsers.first.browserName}} alone.
+      - BROWSER=${BROWSER:-{{cs.browsers.first.browserName}}{{! closes the default }}}
+{{/if}}
       - ENV
       # Passed through from your shell when set; never write secrets into this file.
       - TEST_BASEURL
+{{#if (or cs.db.serverTitle has.mongodb has.redis)}}
+      # localhost is this container here: name the host of the database (host.docker.internal with Docker Desktop).
+{{/if}}
+{{#if cs.db.sql}}
+      - TEST_DBPROVIDER
+      - TEST_DBCONNECTIONSTRING
+{{/if}}
+{{#if has.mongodb}}
+      - TEST_MONGOCONNECTIONSTRING
+{{/if}}
+{{#if has.redis}}
+      - TEST_REDISCONNECTIONSTRING
+{{/if}}
 {{#if has.playwrightServer}}
       - PW_TEST_CONNECT_WS_ENDPOINT
 {{/if}}
@@ -26,15 +43,34 @@ services:
       - CLOUD_BROWSER
       - CLOUD_BUILD
 {{/if}}
-{{#if has.browserstackWeb}}
+{{#if cs.mobile}}
+      # localhost is this container here: name the host of the Appium server (host.docker.internal with Docker Desktop).
+      - APPIUM_URL
+{{#if cs.mobileTests}}
+      - RUN_MOBILE
+{{/if}}
+      - MOBILE_PLATFORM
+      - MOBILE_APP
+      - MOBILE_DEVICE_NAME
+      - MOBILE_PLATFORM_VERSION
+{{#if cs.mobileCloud}}
+      - MOBILE_CLOUD
+      - MOBILE_CLOUD_STATUS
+{{/if}}
+{{/if}}
+{{#if (or has.browserstackWeb has.browserstack)}}
       - BROWSERSTACK_USERNAME
       - BROWSERSTACK_ACCESS_KEY
+{{/if}}
+{{#if has.browserstackWeb}}
       - BROWSERSTACK_BROWSER
       - BROWSERSTACK_LOCAL
 {{/if}}
-{{#if has.sauceLabsWeb}}
+{{#if (or has.sauceLabsWeb has.sauceLabs)}}
       - SAUCE_USERNAME
       - SAUCE_ACCESS_KEY
+{{/if}}
+{{#if has.sauceLabsWeb}}
       - SAUCE_REGION
       - SAUCE_TUNNEL_NAME
 {{/if}}

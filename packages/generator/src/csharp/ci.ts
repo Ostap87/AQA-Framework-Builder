@@ -68,10 +68,16 @@ export interface CsCiInput {
   testsDir: string;
   tfm: string;
   smokeFilter: string;
+  /** The filter of the full run (the Docker category left out with Testcontainers, R-C265), or empty. */
+  fullFilter: string;
   browsers: CsBrowsers;
   /** Playwright drives the web tests (its browsers need installing). */
   playwrightWeb: boolean;
   selenium: boolean;
+  /** The `BROWSER` variable picks the browser of a run (Selenium, or Playwright under Reqnroll). */
+  browserEnv: boolean;
+  /** Playwright's test adapter takes the browser from the run settings after `--` (Playwright without Reqnroll). */
+  runSettings: boolean;
   dotnetFormat: boolean;
   allure: boolean;
   /** The non-functional checks write to `nonfunctional-reports/` (the template folder {@link CS_REPORTS_FOLDER}). */
@@ -80,7 +86,8 @@ export interface CsCiInput {
 
 export function csCiOf(input: CsCiInput): CsCi {
   const test = 'dotnet test --no-build --blame-hang-timeout 5m --blame-hang-dump-type none';
-  const suite = `if [ "$SUITE" = full ]; then set --; else set -- --filter ${input.smokeFilter}; fi`;
+  const full = input.fullFilter ? ` --filter ${input.fullFilter}` : '';
+  const suite = `if [ "$SUITE" = full ]; then set --${full}; else set -- --filter ${input.smokeFilter}; fi`;
   const runs = (targets: { id: string; prefix: string; settings: string }[]): string[] =>
     targets.length === 1
       ? [suite, `${targets[0]!.prefix}${test} "$@"${targets[0]!.settings}`]
@@ -94,8 +101,8 @@ export function csCiOf(input: CsCiInput): CsCi {
   const targets = web
     ? input.browsers.targets.map((t) => ({
         id: t.id,
-        prefix: input.selenium && input.browsers.matrix ? `BROWSER=${t.id} ` : '',
-        settings: input.playwrightWeb && input.browsers.matrix ? ` -- ${t.runSettings}` : '',
+        prefix: input.browserEnv && input.browsers.matrix ? `BROWSER=${t.id} ` : '',
+        settings: input.runSettings && input.browsers.matrix ? ` -- ${t.runSettings}` : '',
       }))
     : [{ id: '', prefix: '', settings: '' }];
   const script = `pwsh ${input.testsDir}/bin/Debug/${input.tfm}/playwright.ps1 install`;

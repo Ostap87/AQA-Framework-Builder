@@ -63,9 +63,15 @@ public sealed class TestRun
 }
 {{else}}
 /// <summary>
+{{#if cs.reqnroll}}
+/// The run of the scenarios: the [BeforeTestRun] hook of Hooks/TestRunHooks.cs starts it before the first scenario{{#if (or has.restsharp cs.demoSut)}}
+/// and its [AfterTestRun] hook stops it after the last{{/if}}. It fixes the base URL of the application under test{{#if cs.demoSut}} and, when none is
+/// configured, starts the offline demo application for the run{{/if}}{{#if has.restsharp}}; afterwards it disposes the shared RestSharp client{{/if}}.
+{{else}}
 /// The run of the tests{{#if cs.multi}} of a test project{{/if}}: Support/TestRunHooks.cs of {{#if cs.multi}}every{{else}}the{{/if}} test project starts it before the first
 /// test{{#if (or has.restsharp cs.demoSut)}} and stops it after the last{{/if}}. It fixes the base URL of the application under test{{#if cs.demoSut}} and, when none is
 /// configured, starts the offline demo application for the run{{/if}}{{#if has.restsharp}}; afterwards it disposes the shared RestSharp client{{/if}}.
+{{/if}}
 /// </summary>
 public static class TestRun
 {

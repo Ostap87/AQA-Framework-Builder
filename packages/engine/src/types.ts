@@ -232,6 +232,11 @@ export type Constraint =
       reason: I18n;
       fixStep: StepId;
       alternatives?: OptionId[];
+      /**
+       * `conflictsWith` on a default option only (R-C189): the wizard deselects the option when one of `options` is
+       * selected while the option is still the untouched catalog default, instead of blocking.
+       */
+      autoDeselectDefault?: boolean;
       /** Plan 6c: the reason shown instead while the key option is selected (see `Option.textsWith`). */
       textsWith?: Record<OptionId, ConstraintTexts>;
     }
@@ -345,10 +350,15 @@ export interface RepoMetrics {
   latestRelease: { tag: string; publishedAt: string } | null;
 }
 
-/** npm metrics of a package (plan 7i2), written by `fb metrics` for a catalog with npm packages. */
+/**
+ * Metrics of a package, written by `fb metrics`: npm (plan 7i2), PyPI (plan 9i) or NuGet (plan 10i). The two numbers are
+ * never compared with each other: a catalog has one kind.
+ */
 export interface PackageMetrics {
-  /** Downloads of the last 7 days (npm downloads API). */
-  weeklyDownloads: number;
+  /** npm, PyPI: downloads of the last 7 days. */
+  weeklyDownloads?: number;
+  /** NuGet: downloads of all versions since the package was published (nuget.org gives no weekly number). */
+  totalDownloads?: number;
   /** `owner/name` of the package's GitHub repository (a key of `repositories`); `null` when not on GitHub. */
   repository: string | null;
 }
@@ -358,7 +368,7 @@ export interface CatalogMetrics {
   collectedAt: string;
   source: string;
   repositories: Record<string, RepoMetrics>;
-  /** The npm downloads API (plan 7i2); present with `packages`. */
+  /** Where the downloads come from: the npm downloads API (plan 7i2), pypistats.org or nuget.org; present with `packages`. */
   downloadsSource?: string;
   /** npm packages (plan 7i2): absent for a catalog without packages; a package without an entry is normal. */
   packages?: Record<string, PackageMetrics>;

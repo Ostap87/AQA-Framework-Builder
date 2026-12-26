@@ -5,6 +5,7 @@
  */
 import type { FileTree } from '../generate.ts';
 import { conflictMarkers, mergeLines } from './diff3.ts';
+import { hasPackageLines, mergePackageLines } from './nuget-lines.ts';
 import { assertSafeTreePath } from './paths.ts';
 import { applyStyle, decodeText, equivalent, normalizeText, textStyle } from './text.ts';
 import type { Content } from './text.ts';
@@ -233,7 +234,7 @@ export function planUpgrade(input: UpgradeInput): UpgradePlan {
         entries.push({ path, status: 'conflict', sideFile: sideFile(path, t.content, t.mode) });
         continue;
       }
-      const merged = mergeLines(lines(bt), lines(ot), lines(tt));
+      const merged = (hasPackageLines(path) ? mergePackageLines : mergeLines)(lines(bt), lines(ot), lines(tt));
       write(path, applyStyle(merged.lines.join('\n'), textStyle(ot)), t.mode);
       entries.push(
         merged.conflicts === 0 ? { path, status: 'merged' } : { path, status: 'conflict', conflicts: merged.conflicts },

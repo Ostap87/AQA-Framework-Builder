@@ -16,3 +16,4 @@ learn:
     для всіх проєктів рішення.
 select: single
 required: true
+simple: true

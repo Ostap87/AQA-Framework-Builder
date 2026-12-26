@@ -1,0 +1,39 @@
+id: testcontainers-oracle
+step: db
+name: Testcontainers Oracle Database module
+summary:
+  en: >-
+    The Oracle Database module of Testcontainers (Testcontainers.Oracle 4.17.0), added automatically when Testcontainers
+    and Oracle Database are both selected. Its OracleBuilder starts a throwaway gvenzl/oracle-free:23-slim-faststart
+    container for the Docker tests.
+  uk: >-
+    Модуль Oracle Database пакета Testcontainers (Testcontainers.Oracle 4.17.0) — додається автоматично, коли обрано
+    Testcontainers і Oracle Database. Його OracleBuilder запускає одноразовий контейнер
+    gvenzl/oracle-free:23-slim-faststart для тестів Docker.
+details:
+  en: >-
+    Added automatically, not selectable. It has the version of Testcontainers (4.17.0) and knows the image's settings,
+    wait strategy and connection string. MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. Має версію Testcontainers (4.17.0) і знає налаштування образу,
+    стратегію очікування та рядок підключення. MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: root
+versions:
+  - label: current
+    version: 4.17.0
+    artifacts: []
+    nuget:
+      - id: Testcontainers.Oracle
+        version: 4.17.0
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Testcontainers.Oracle/4.17.0
+docsUrl: https://dotnet.testcontainers.org/modules/
+githubRepo: testcontainers/testcontainers-dotnet

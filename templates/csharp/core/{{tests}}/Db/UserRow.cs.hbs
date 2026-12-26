@@ -1,0 +1,13 @@
+{{#if (and project.includeExamples (or has.adoNet has.dapper has.efCore has.mongodb))}}
+namespace {{cs.name}}.Db;
+
+/// <summary>A row of the users table{{#if has.mongodb}} (a document of the users collection in MongoDB, Id as _id){{/if}}.</summary>
+public sealed record UserRow
+{
+    public int Id { get; init; }
+
+    public string Username { get; init; } = "";
+
+    public string DisplayName { get; init; } = "";
+}
+{{/if}}

@@ -23,6 +23,8 @@ export interface OptionCardProps {
   recommendation?: { domain: string; reason: I18n } | undefined;
   /** How to make an unavailable option available when the cause is in the option's own step (plan w1, R-U206). */
   stepFix?: StepFix | undefined;
+  /** Set while the option is selected but unavailable and can be deselected: the "Remove" action (R-C189). */
+  onRemove?: (() => void) | undefined;
   /** Set for the most popular option of a step whose options are comparable (plan v5). */
   popularity?: Popularity | undefined;
 }
@@ -36,7 +38,7 @@ export const isSafeUrl = (url: string | undefined): url is string => url !== und
  * valid: interactive content is not allowed inside a `<label>`.
  */
 export function OptionCard(props: OptionCardProps) {
-  const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName, recommendation, stepFix, popularity } = props;
+  const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName, recommendation, stepFix, onRemove, popularity } = props;
   const t = useT();
   const lang = useContext(LangContext);
   const today = useContext(TodayContext);
@@ -94,6 +96,7 @@ export function OptionCard(props: OptionCardProps) {
           optionName={optionName}
           name={option.name}
           stepFix={stepFix}
+          onRemove={selected ? onRemove : undefined}
         />
       )}
       <details className="card-details">

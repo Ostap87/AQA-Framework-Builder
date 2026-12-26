@@ -1,17 +1,20 @@
 # AGENTS.md
 
 Instructions for AI coding agents working on **{{project.name}}**, a test automation framework on .NET {{runtimeVersion}} (C#) and
-{{cs.runnerTitle}}{{#if cs.playwrightWeb}} with Playwright for .NET (web{{#if has.api}} and API{{/if}} tests){{else if cs.selenium}} with Selenium WebDriver (web{{#if has.api}} and API{{/if}} tests){{else if has.api}} (API tests){{/if}}. People read `README.md`; it explains every part in detail.
+{{cs.runnerTitle}}{{#if cs.playwrightWeb}} with Playwright for .NET (web{{#if has.api}} and API{{/if}} tests){{else if cs.atata}} with Atata on Selenium WebDriver (web{{#if has.api}} and API{{/if}} tests){{else if cs.selenium}} with Selenium WebDriver (web{{#if has.api}} and API{{/if}} tests){{else if has.api}} (API tests){{/if}}{{#if cs.mobile}} and Appium (mobile){{/if}}{{#if cs.reqnroll}}; Reqnroll runs the Gherkin scenarios of `Features/`{{/if}}. People read `README.md`; it explains every part in detail.
 
 ## Commands
 
 - Build: `dotnet build`{{#if has.dotnetFormat}} (CI adds `-warnaserror`: a new analyzer warning fails the build){{/if}}.
 - Smoke suite, run it before you finish a change: `dotnet test --filter {{cs.attrs.smokeFilter}}`.
-- All tests: `dotnet test`; one class or test: `dotnet test --filter "FullyQualifiedName~<name>"`.
+- All tests{{#if (or cs.dockerTests cs.cloudTests)}} except the categories left out by default (README, "Docker and cloud tests"){{/if}}: `dotnet test`; one class or test: `dotnet test --filter "FullyQualifiedName~<name>"`.
 - Environments: {{#each environments}}{{#unless @first}}, {{/unless}}`{{this}}`{{/each}}, chosen with the `ENV` variable (`ENV={{defaultEnv}} dotnet test --filter {{cs.attrs.smokeFilter}}`).
 {{#if cs.playwrightWeb}}
 - Browsers: after the first build `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}`, or use an installed
   Edge with `PW_CHANNEL=msedge`. Never change the Playwright version without reinstalling the browsers.
+{{#if cs.reqnroll}}
+  `BROWSER=<chromium|edge|firefox|webkit>` picks the browser (default `{{cs.browsers.first.id}}`), `HEADED=1` shows it.
+{{/if}}
 {{/if}}
 {{#if cs.selenium}}
 - Browsers: the installed {{cs.browsers.title}}; `BROWSER=<chrome|edge|firefox>` picks one (default `{{cs.browsers.first.id}}`), `HEADLESS=false`
@@ -38,16 +41,20 @@ Instructions for AI coding agents working on **{{project.name}}**, a test automa
 - `{{cs.frameworkDir}}/Config/TestSettings.cs`: the settings of the selected environment (`TestSettings.Current`).
 {{#if cs.multi}}
 {{#if cs.testRun}}
-- `{{cs.frameworkDir}}/Support/`: `TestRun` (the base URL){{#if cs.selenium}}, `DriverFactory` (the browser){{/if}}{{#if has.logging}}, `Logging`{{/if}}; `Support/` of each test project:
-  `TestRunHooks`{{#if has.web}}, `BaseTest` (browser tests){{/if}}{{#if has.playwrightApi}}, `ApiBaseTest` (Playwright API tests){{/if}}.
+- `{{cs.frameworkDir}}/Support/`: `TestRun` (the base URL){{#if cs.selenium}}, `DriverFactory` (the browser){{/if}}{{#if has.logging}}, `Logging`{{/if}}{{#unless cs.reqnroll}}; `Support/` of each test project:
+  `TestRunHooks`{{#if has.web}}, `BaseTest` (browser tests){{/if}}{{#if has.playwrightApi}}, `ApiBaseTest` (Playwright API tests){{/if}}{{/unless}}.
 {{/if}}
 {{else}}
 {{#if cs.testRun}}
-- `{{cs.testsDir}}/Support/`: `TestRun` (the base URL){{#if has.web}}, `BaseTest` (browser tests){{/if}}{{#if cs.selenium}}, `DriverFactory` (the browser){{/if}}{{#if has.playwrightApi}}, `ApiBaseTest` (Playwright API tests){{/if}}{{#if has.logging}}, `Logging`{{/if}}.
+- `{{cs.testsDir}}/Support/`: `TestRun` (the base URL){{#unless cs.reqnroll}}{{#if has.web}}, `BaseTest` (browser tests){{/if}}{{/unless}}{{#if cs.selenium}}, `DriverFactory` (the browser){{/if}}{{#unless cs.reqnroll}}{{#if has.playwrightApi}}, `ApiBaseTest` (Playwright API tests){{/if}}{{/unless}}{{#if has.logging}}, `Logging`{{/if}}.
 {{/if}}
 {{/if}}
 {{#if has.web}}
+{{#if cs.atata}}
+- `{{cs.frameworkDir}}/Pages/`: Atata page objects (`Page<_>` with controls found by attributes){{#if project.includeExamples}}; `Steps/` business steps{{/if}}.
+{{else}}
 - `{{cs.frameworkDir}}/Pages/`: page objects (locators and {{#if cs.selenium}}actions{{else}}async actions{{/if}}){{#if project.includeExamples}}, `Pages/Components/` page components; `Steps/` business steps{{/if}}.
+{{/if}}
 {{/if}}
 {{#if (or has.restsharp has.httpclient has.refit has.newtonsoftJson has.njsonschema (and project.includeExamples (or has.pact has.playwrightApi)))}}
 - `{{cs.frameworkDir}}/Api/`: API clients (service objects).
@@ -55,7 +62,17 @@ Instructions for AI coding agents working on **{{project.name}}**, a test automa
 {{#if project.includeExamples}}
 - `{{cs.frameworkDir}}/Data/`: test data (`User`, `UserBuilder`){{#if has.dataJson}}; `TestData/` JSON files read by `TestDataLoader`{{/if}}.
 {{/if}}
-{{#if cs.multi}}
+{{#if cs.mobile}}
+- `{{cs.frameworkDir}}/Mobile/`: `MobileDriverFactory` (the Appium session, set by environment variables),
+  `MobileCapabilities` and `Screens/` (screen objects; locators by accessibility id work on Android and iOS).
+{{/if}}
+{{#if cs.reqnroll}}
+- `{{cs.testsDir}}/Features/`: the Gherkin scenarios; `StepDefinitions/`: their `[Binding]` classes; `Hooks/`: the hooks of
+  the run and of each scenario (the browser){{#if cs.reqnrollDi}} and `Dependencies.cs`, the services the step classes get{{/if}}.
+{{#if project.includeExamples}}
+- `{{cs.testsDir}}/Tests/`: the {{cs.runnerTitle}} test classes of the parts without a scenario (test data, helpers).
+{{/if}}
+{{else if cs.multi}}
 - `Tests/` of each test project: the test classes, one folder per area; the namespace follows the folder.
 {{else}}
 - `{{cs.testsDir}}/Tests/`: the test classes, one folder per area; the namespace follows the folder.
@@ -69,7 +86,12 @@ Instructions for AI coding agents working on **{{project.name}}**, a test automa
 {{#if has.web}}
 - Layers: a test calls steps, page objects and API clients; browser and HTTP calls live in those classes, never in
   tests. Assertions stay in tests; page objects and clients return values and assert nothing.
-{{#if cs.selenium}}
+{{#if cs.atata}}
+- Locators: controls of the page objects with `[FindById]`, `[FindByLabel]` or `[FindByXPath]`; a test never builds a
+  locator.
+- Waits: no `Thread.Sleep` or `Task.Delay`. Atata waits for every control it finds; check a value with Atata's
+  `.Should` (it retries) or read it and assert it.
+{{else if cs.selenium}}
 - Locators: prefer `By.Id` and attribute selectors (`[role='status']`, `[data-testid='...']`) over XPath; locators live
   in the page objects.
 - Waits: no `Thread.Sleep` or `Task.Delay`, and no implicit waits. Use the explicit `Wait` of `BasePage`
@@ -84,14 +106,22 @@ Instructions for AI coding agents working on **{{project.name}}**, a test automa
 - Waits: no fixed sleeps. Poll a condition that settles later until a deadline.
 {{/if}}
 - Async: `async Task` all the way; never `.Result` or `.Wait()`.
-{{#if cs.nunit}}
+{{#if cs.reqnroll}}
+- Scenarios: reuse the existing steps before you add one; a step definition calls steps, page objects and API clients
+  and keeps the state of its scenario in fields{{#if cs.reqnrollDi}} (the services of `Hooks/Dependencies.cs` are scoped to a scenario){{/if}}; mark
+  fast scenarios `@Smoke`.
+- Binding classes: `sealed`, no static mutable state; every scenario creates its own data{{#if project.includeExamples}}
+  (`new UserBuilder().Build()`){{/if}}. The features run in parallel, the scenarios of one feature one after another.
+{{else if cs.nunit}}
 - Test classes: `sealed`, `{{cs.attrs.parallel}}` (classes run in parallel), no static mutable state; every test creates
   its own data{{#if project.includeExamples}} (`new UserBuilder().Build()`){{/if}}.
 {{else}}
 - Test classes: `sealed`{{#if cs.mstest}}, `[TestClass]`{{/if}} (classes run in parallel), no static mutable state; every test creates
   its own data{{#if project.includeExamples}} (`new UserBuilder().Build()`){{/if}}. Test methods: `{{{cs.attrs.test}}}`{{#if cs.attrs.retry}} with `{{{cs.attrs.retry}}}`{{/if}}.
 {{/if}}
-- Suites: mark fast checks with `{{{cs.attrs.smoke}}}`; every test runs in the full suite.
+{{#unless cs.reqnroll}}
+- Suites: mark fast checks with `{{{cs.attrs.smoke}}}`; every test runs in the full suite{{#if (or cs.dockerTests cs.cloudTests)}} except those of the categories left out by default{{/if}}.
+{{/unless}}
 - Configuration: read values through `TestSettings.Current`; never read environment variables elsewhere or hard-code
   URLs. Secrets come from {{#if has.msConfiguration}}user secrets or {{/if}}environment variables{{#if has.dotnetenv}} (or the git-ignored `.env`){{/if}}, never from files in the repository.
 - Dependencies: add a package with its exact version to `Directory.Packages.props` and a `PackageReference` without a

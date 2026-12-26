@@ -2,8 +2,8 @@
 
 {{project.description}}
 
-Test automation framework on .NET {{runtimeVersion}} (C#) with {{#each options}}{{#if (eq step "runner")}}{{name}} {{version}}{{/if}}{{/each}}{{#if cs.selenium}}{{#if cs.playwright}}, {{else}} and {{/if}}{{#each options}}{{#if (eq id "selenium")}}{{name}} {{version}}{{/if}}{{/each}}{{/if}}{{#if cs.playwright}} and Playwright for .NET {{cs.playwrightVersion}}{{/if}}: {{#if cs.multi}}the
-framework library `{{cs.frameworkDir}}` and the test projects
+Test automation framework on .NET {{runtimeVersion}} (C#) with {{#each options}}{{#if (eq step "runner")}}{{name}} {{version}}{{/if}}{{/each}}{{#if cs.selenium}}{{#if cs.playwright}}, {{else}} and {{/if}}{{#each options}}{{#if (eq id "selenium")}}{{name}} {{version}}{{/if}}{{#if (eq id "atata")}}{{name}} {{version}} on Selenium WebDriver{{/if}}{{/each}}{{/if}}{{#if cs.playwright}} and Playwright for .NET {{cs.playwrightVersion}}{{/if}}{{#if cs.reqnroll}}, Gherkin scenarios run by{{#each options}}{{#if (eq id "reqnroll")}} Reqnroll {{version}}{{/if}}{{/each}}{{/if}}{{#if cs.mobile}}, mobile tests with{{#each options}}{{#if (eq id "appium-android")}} Appium.WebDriver {{version}}{{/if}}{{#if (eq id "appium-ios")}}{{#unless @root.has.appiumAndroid}} Appium.WebDriver {{version}}{{/unless}}{{/if}}{{/each}}{{/if}}: {{#if cs.multi}}the
+framework library `{{cs.frameworkDir}}` and {{#if cs.reqnroll}}the test project{{else}}the test projects{{/if}}
 {{#each cs.testProjects}}{{#unless @first}}{{#if @last}} and {{else}}, {{/if}}{{/unless}}`{{dir}}`{{/each}} in the solution `{{cs.solution}}`{{else}}one test project
 `{{cs.testsDir}}` in the solution `{{cs.solution}}`{{/if}}, with every NuGet version pinned in `Directory.Packages.props`.
 {{#if has.learning}}
@@ -15,8 +15,8 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 ## Prerequisites
 
 - **The .NET {{runtimeVersion}} SDK** ({{cs.sdkVersion}} or a later feature band, see `global.json`): `dotnet --version`.
-- An IDE that opens `.slnx` solutions, if you use one: Visual Studio 2022 17.13+ or Visual Studio 2026, JetBrains Rider
-  2024.3+, or VS Code with C# Dev Kit. `dotnet` alone builds and runs everything.
+- An IDE for .NET {{runtimeVersion}}, if you use one: Visual Studio 2026 (18.0 or later, for .NET 11 18.12 or later), JetBrains
+  Rider 2025.3 or later, or VS Code with C# Dev Kit. Visual Studio 2022 cannot target it. `dotnet` alone builds and runs everything.
 {{#if cs.playwright}}
 - **PowerShell 7** (`pwsh`) for Playwright's install script (`playwright.ps1`; on Linux and macOS install it once).
 {{#if cs.playwrightWeb}}
@@ -30,6 +30,14 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 - **The browser{{#if cs.browsers.matrix}}s{{/if}} of the web tests, installed: {{cs.browsers.title}}.** Selenium Manager (part of
   Selenium WebDriver) finds the installed browser and downloads its driver on the first run, so no driver install is
   needed.
+{{/if}}
+{{#if cs.mobile}}
+- Optional, {{#if cs.reqnroll}}for the mobile steps you add{{else}}for the device tests only{{/if}}: an Appium 2 server with the {{#if has.appiumAndroid}}UiAutomator2{{#if has.appiumIos}} and {{/if}}{{/if}}{{#if has.appiumIos}}XCUITest{{/if}} driver{{#if has.appiumAndroid}}{{#if has.appiumIos}}s{{/if}}{{/if}} and a
+  device or emulator{{#if cs.mobileCloud}}, or a device cloud account{{/if}} (see [Mobile tests](#mobile-tests)){{#unless cs.reqnroll}}; the device test runs only with `RUN_MOBILE=1`{{/unless}}.
+{{/if}}
+{{#if has.testcontainers}}
+- **Docker** (Docker Desktop, Rancher Desktop or Docker Engine) for the database tests in containers:
+  `docker version`. Only `{{{cs.db.dockerRun}}}` needs it.
 {{/if}}
 - Internet access for `dotnet restore` (the packages are cached in `~/.nuget/packages` afterwards).
 {{#if has.allure3}}
@@ -45,7 +53,7 @@ run it, where everything is, what each chosen tool does, and exercises to write 
 ```bash
 dotnet build
 {{#if cs.playwrightWeb}}
-pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}   # or: export PW_CHANNEL=msedge
+pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 install {{cs.browsers.install}}   # or: export PW_CHANNEL=msedge (PowerShell: $env:PW_CHANNEL='msedge')
 {{/if}}
 dotnet test --filter {{cs.attrs.smokeFilter}}
 dotnet test
@@ -59,7 +67,18 @@ port when no `BaseUrl` is configured; point `BaseUrl` (or `TEST_BASEURL`) at you
 The example tests check the settings and the test data of the framework; add your tests next to them.
 {{/if}}
 {{else}}
+{{#if cs.reqnroll}}
+The project has no example scenarios yet: add `.feature` files under `{{cs.testsDir}}/Features/` and their step
+definitions under `{{cs.testsDir}}/StepDefinitions/` (an empty run passes).
+{{else}}
 The project has no example tests yet: add test classes under `{{cs.testsDir}}/Tests/` (an empty run passes).
+{{/if}}
+{{/if}}
+{{#if cs.xunit}}
+
+On Windows, keep the project in a short folder: xUnit v3 starts the `.exe` of the test project, and Windows does not
+start a program whose full path has 260 characters or more. The run then stops with `Win32Exception (206)`; move the
+project to a shorter folder or give it a shorter name.
 {{/if}}
 
 ## Commands
@@ -68,19 +87,23 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 | --- | --- |
 | `dotnet build` | restores the packages and builds the solution |
 | `dotnet test` | runs every test{{#if (or cs.dockerTests cs.cloudTests)}} except the {{#if (and cs.dockerTests cs.cloudTests)}}categories{{else}}category{{/if}} {{#if cs.dockerTests}}`Docker`{{/if}}{{#if (and cs.dockerTests cs.cloudTests)}} and {{/if}}{{#if cs.cloudTests}}`Cloud`{{/if}}: run them with `dotnet test --filter {{cs.attrs.category}}={{#if cs.dockerTests}}Docker{{else}}Cloud{{/if}}`{{#if (and cs.dockerTests cs.cloudTests)}} or `--filter {{cs.attrs.category}}=Cloud`{{/if}} (see "Docker and cloud tests"){{/if}} |
-| `dotnet test --filter {{cs.attrs.smokeFilter}}` | runs the smoke tests (`{{{cs.attrs.smoke}}}`) |
+| `dotnet test --filter {{cs.attrs.smokeFilter}}` | runs the smoke tests ({{#if cs.reqnroll}}the scenarios tagged `@Smoke`{{else}}`{{{cs.attrs.smoke}}}`{{/if}}) |
 {{#if (and has.visualComparator project.includeExamples)}}
 | `dotnet test` with the environment variable `UPDATE_BASELINES=1` | records the baselines of your visual tests (`VisualComparator.ForProject`) again instead of comparing: that run fails, the next one compares |
 {{/if}}
 | `dotnet test --filter "FullyQualifiedName~Login"` | runs the tests whose name contains `Login` |
 {{#if cs.playwrightWeb}}
+{{#if cs.reqnroll}}
+| `BROWSER=firefox dotnet test`<br>`$env:BROWSER='firefox'; dotnet test` | runs the scenarios in another browser (`chromium`, `edge`, `firefox`, `webkit`; default `{{cs.browsers.first.id}}`) |
+{{else}}
 | `dotnet test -- Playwright.BrowserName=firefox` | runs the web tests in another browser (`chromium`, `firefox`, `webkit`) |
-| `PW_CHANNEL=msedge dotnet test` | runs the Chromium tests in the installed Microsoft Edge (`chrome` for Google Chrome) |
-| `HEADED=1 dotnet test` | shows the browser (Playwright's `HEADED`; `PWDEBUG=1` opens the inspector) |
+{{/if}}
+| `PW_CHANNEL=msedge dotnet test`<br>`$env:PW_CHANNEL='msedge'; dotnet test` | runs the Chromium tests in the installed Microsoft Edge (`chrome` for Google Chrome) |
+| `HEADED=1 dotnet test`<br>`$env:HEADED='1'; dotnet test` | shows the browser (Playwright's `HEADED`; `PWDEBUG=1` opens the inspector) |
 {{/if}}
 {{#if cs.selenium}}
-| `BROWSER=firefox dotnet test` | runs the web tests in another installed browser (`chrome`, `edge`, `firefox`; default `{{cs.browsers.first.id}}`) |
-| `HEADLESS=false dotnet test` | shows the browser (the web tests run headless by default) |
+| `BROWSER=firefox dotnet test`<br>`$env:BROWSER='firefox'; dotnet test` | runs the web tests in another installed browser (`chrome`, `edge`, `firefox`; default `{{cs.browsers.first.id}}`) |
+| `HEADLESS=false dotnet test`<br>`$env:HEADLESS='false'; dotnet test` | shows the browser (the web tests run headless by default) |
 {{/if}}
 {{#if has.dotnetFormat}}
 | `dotnet format` | formats the code and applies the analyzer fixes (`.editorconfig`); CI runs `dotnet format --verify-no-changes` |
@@ -92,21 +115,26 @@ The project has no example tests yet: add test classes under `{{cs.testsDir}}/Te
 {{#if has.sonar}}
 | `dotnet tool restore` | installs the .NET tools of `.config/dotnet-tools.json` (the SonarScanner for .NET) |
 {{/if}}
+{{#if has.web}}
 
-The test settings of the run are in `{{cs.testsDir}}/.runsettings` ({{#if cs.multi}}one per test project: {{/if}}{{#if cs.nunit}}NUnit workers{{/if}}{{#if cs.xunit}}xUnit's `MaxParallelThreads`{{/if}}{{#if cs.mstest}}the loggers{{/if}}{{#if cs.playwright}}, the browser, headless and the
+A command with a variable is given for bash (first line) and PowerShell (second line). In PowerShell the variable stays
+set until the window is closed; `Remove-Item Env:{{#if cs.browserEnv}}BROWSER{{else}}PW_CHANNEL{{/if}}` removes it.
+{{/if}}
+
+The test settings of the run are in `{{cs.testsDir}}/.runsettings` ({{#if cs.multi}}one per test project: {{/if}}{{#if cs.nunit}}NUnit workers{{/if}}{{#if cs.xunit}}xUnit's `MaxParallelThreads`{{/if}}{{#if cs.mstest}}the loggers{{/if}}{{#if cs.playwrightSettings}}, the browser, headless and the
 `Expect` timeout{{/if}}); the command line after `--` overrides them.{{#if cs.mstest}} MSTest's workers are set in `MSTestSettings.cs`
 (`[assembly: Parallelize]`).{{/if}}
 {{#if has.web}}
 {{#if cs.browsers.matrix}}
 
-The project targets {{cs.browsers.title}}. A run uses one browser, `{{#if cs.selenium}}{{cs.browsers.first.id}}{{else}}{{cs.browsers.first.browserName}}{{/if}}` by default; CI runs the tests
+The project targets {{cs.browsers.title}}. A run uses one browser, `{{#if cs.browserEnv}}{{cs.browsers.first.id}}{{else}}{{cs.browsers.first.browserName}}{{/if}}` by default; CI runs the tests
 once per browser:
 
-{{#if cs.selenium}}
-| Browser | Command |
-| --- | --- |
+{{#if cs.browserEnv}}
+| Browser | bash | PowerShell |
+| --- | --- | --- |
 {{#each cs.browsers.targets}}
-| {{title}} | `BROWSER={{id}} dotnet test` |
+| {{title}} | `BROWSER={{id}} dotnet test` | `$env:BROWSER='{{id}}'; dotnet test` |
 {{/each}}
 {{else}}
 | Browser | Run settings |
@@ -157,10 +185,18 @@ attribute); a test that passes only on a repeat is flaky: fix it rather than rai
 ### What is deliberately not here
 
 - **A shared (singleton) browser or driver**: every test gets a new {{#if cs.selenium}}WebDriver session{{else}}browser context{{/if}}, so tests do not leak state.
+{{#if cs.atata}}
+- **Page Factory** (`[FindsBy]`): moved out of Selenium into DotNetSeleniumExtras, which has no maintainer; Atata's own
+  attributes (`[FindById]` and the others) find the controls of the page objects.
+{{else}}
 - **Page Factory** (`[FindsBy]`): moved out of Selenium into DotNetSeleniumExtras, which has no maintainer; locators
   live in the page objects.
+{{/if}}
 - **Screenplay**: its .NET library (Boa.Constrictor) has not been released since 2023.
-{{#if cs.selenium}}
+{{#if cs.atata}}
+- **Hand-written fluent page methods**: Atata's controls are fluent already (`.Username.Set(...).LogIn.Click()`), so
+  the page objects declare controls only.
+{{else if cs.selenium}}
 - **Fluent page methods** (`page.Fill().Submit()`): a chain hides which step failed, so the steps call the page methods
   one by one.
 {{else}}
@@ -198,7 +234,7 @@ renovate.json                   the Renovate configuration (one grouped pull req
 {{/if}}
 {{/if}}
 {{#if has.web}}
-  Pages/                        page objects{{#if project.includeExamples}} and Components/ (page components){{/if}}
+  Pages/                        {{#if cs.atata}}Atata page objects (controls found by attributes){{else}}page objects{{#if project.includeExamples}} and Components/ (page components){{/if}}{{/if}}
 {{#if project.includeExamples}}
   Steps/                        business steps over the pages
 {{/if}}
@@ -235,41 +271,62 @@ renovate.json                   the Renovate configuration (one grouped pull req
 {{#if (or has.dataJson has.dataCsv has.dataYaml has.dataExcel)}}
   TestData/                     {{listOf has.dataJson "JSON" has.dataCsv "CSV" has.dataYaml "YAML" has.dataExcel "Excel"}} test data, copied next to the tests
 {{/if}}
+{{#if (or cs.db.sql has.mongodb has.redis)}}
+  Db/                           database code: {{#if cs.db.sql}}SqlDatabase (connections){{#if (and project.includeExamples cs.db.access.length)}}, the users repository{{/if}}{{#if (or has.dbup has.fluentmigrator)}}, DatabaseMigrator and Migrations/{{/if}}{{/if}}{{#if has.mongodb}}{{#if cs.db.sql}}, {{/if}}DocumentDatabase{{/if}}{{#if has.redis}}{{#if (or cs.db.sql has.mongodb)}}, {{/if}}KeyValueStore{{/if}}{{#if has.testcontainers}}, DbContainers{{/if}}
+{{/if}}
 {{#if cs.demoSut}}
   DemoSut/                      the demo application of the examples
+{{/if}}
+{{#if cs.mobile}}
+  Mobile/                       Appium: MobileConfig (environment variables), MobileCapabilities, MobileDriverFactory,
+                                Screens/ (screen objects)
 {{/if}}
 {{#each cs.testProjects}}
 {{dir}}/
   {{name}}.csproj   a test project that references the framework library
-  .runsettings                  {{@root.cs.runnerTitle}}{{#if @root.cs.playwright}} and Playwright{{/if}} settings of a run
+  .runsettings                  {{@root.cs.runnerTitle}}{{#if @root.cs.playwrightSettings}} and Playwright{{/if}} settings of a run
 {{#if @root.cs.mstest}}
   MSTestSettings.cs             the parallel test classes of MSTest
 {{/if}}
+{{#if @root.cs.reqnroll}}
+  reqnroll.json                 the Reqnroll settings (the language of the features)
+{{#if @root.project.includeExamples}}
+  Features/                     the Gherkin scenarios (.feature)
+  StepDefinitions/              the [Binding] classes of the steps
+{{/if}}
+{{#if (or @root.cs.testRun (and @root.cs.mstest @root.has.testcontainers) @root.has.web @root.cs.reqnrollDi)}}
+  Hooks/                        {{listOf (or @root.cs.testRun (and @root.cs.mstest @root.has.testcontainers)) "TestRunHooks (start and end of the run)" @root.has.web "the browser of a scenario" @root.cs.reqnrollDi "Dependencies (the services of the steps)"}}
+{{/if}}
+{{#if @root.project.includeExamples}}
+  Tests/                        the test classes next to the scenarios
+{{/if}}
+{{else}}
 {{#if @root.cs.testRun}}
   Support/                      TestRunHooks (start and end of the run){{#if (eq role "web")}}, BaseTest{{#if (and @root.has.reportportal @root.cs.mstest)}}, ResultFiles (attachments){{/if}}{{/if}}{{#if (eq role "api")}}{{#if @root.has.playwrightApi}}, ApiBaseTest{{/if}}{{/if}}
 {{/if}}
 {{#if @root.project.includeExamples}}
   Tests/                        the test classes
 {{/if}}
+{{/if}}
 {{/each}}
 {{else}}
 {{cs.testsDir}}/
   {{cs.testsProject}}.csproj         the test project (package references without versions)
-  .runsettings                  {{cs.runnerTitle}}{{#if cs.playwright}} and Playwright{{/if}} settings of a run
+  .runsettings                  {{cs.runnerTitle}}{{#if cs.playwrightSettings}} and Playwright{{/if}} settings of a run
 {{#if cs.mstest}}
   MSTestSettings.cs             the parallel test classes of MSTest
 {{/if}}
   appsettings*.json             the settings per environment
   Config/                       TestSettings: the settings, loaded once
 {{#if cs.testRun}}
-  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{#if (and has.reportportal cs.mstest)}}, ResultFiles (attachments){{/if}}{{/if}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.logging}}, logging{{/if}}{{#if has.msDi}}, Services (dependency injection){{/if}}
+  Support/                      TestRun (base URL{{#if cs.demoSut}}, demo application{{/if}}){{#unless cs.reqnroll}}{{#unless cs.nunitSingle}}, TestRunHooks{{/unless}}{{#if has.web}}, BaseTest{{/if}}{{/unless}}{{#if (and has.web has.reportportal cs.mstest)}}, ResultFiles (attachments){{/if}}{{#if cs.selenium}}, DriverFactory{{/if}}{{#unless cs.reqnroll}}{{#if has.playwrightApi}}, ApiBaseTest{{/if}}{{/unless}}{{#if has.polly}}, Eventually (waiting){{/if}}{{#if has.logging}}, logging{{/if}}{{#if has.msDi}}, Services (dependency injection){{/if}}
 {{else}}
 {{#if (or has.logging has.polly has.msDi)}}
   Support/                      {{listOf has.polly "Eventually (waiting)" has.logging "logging" has.msDi "Services (dependency injection)"}}
 {{/if}}
 {{/if}}
 {{#if has.web}}
-  Pages/                        page objects{{#if project.includeExamples}} and Components/ (page components){{/if}}
+  Pages/                        {{#if cs.atata}}Atata page objects (controls found by attributes){{else}}page objects{{#if project.includeExamples}} and Components/ (page components){{/if}}{{/if}}
 {{#if project.includeExamples}}
   Steps/                        business steps over the pages
 {{/if}}
@@ -306,17 +363,41 @@ renovate.json                   the Renovate configuration (one grouped pull req
 {{#if (or has.dataJson has.dataCsv has.dataYaml has.dataExcel)}}
   TestData/                     {{listOf has.dataJson "JSON" has.dataCsv "CSV" has.dataYaml "YAML" has.dataExcel "Excel"}} test data, copied next to the tests
 {{/if}}
+{{#if (or cs.db.sql has.mongodb has.redis)}}
+  Db/                           database code: {{#if cs.db.sql}}SqlDatabase (connections){{#if (and project.includeExamples cs.db.access.length)}}, the users repository{{/if}}{{#if (or has.dbup has.fluentmigrator)}}, DatabaseMigrator and Migrations/{{/if}}{{/if}}{{#if has.mongodb}}{{#if cs.db.sql}}, {{/if}}DocumentDatabase{{/if}}{{#if has.redis}}{{#if (or cs.db.sql has.mongodb)}}, {{/if}}KeyValueStore{{/if}}{{#if has.testcontainers}}, DbContainers{{/if}}
+{{/if}}
 {{#if cs.demoSut}}
   DemoSut/                      the demo application of the examples
 {{/if}}
+{{#if cs.mobile}}
+  Mobile/                       Appium: MobileConfig (environment variables), MobileCapabilities, MobileDriverFactory,
+                                Screens/ (screen objects)
+{{/if}}
+{{#if cs.reqnroll}}
+  reqnroll.json                 the Reqnroll settings (the language of the features)
 {{#if project.includeExamples}}
+  Features/                     the Gherkin scenarios (.feature)
+  StepDefinitions/              the [Binding] classes of the steps
+{{/if}}
+{{#if (or cs.testRun (and cs.mstest has.testcontainers) has.web cs.reqnrollDi)}}
+  Hooks/                        {{listOf (or cs.testRun (and cs.mstest has.testcontainers)) "TestRunHooks (start and end of the run)" has.web "the browser of a scenario" cs.reqnrollDi "Dependencies (the services of the steps)"}}
+{{/if}}
+{{#if project.includeExamples}}
+  Tests/                        the test classes next to the scenarios
+{{/if}}
+{{else if project.includeExamples}}
   Tests/                        the test classes
 {{/if}}
 {{/if}}
 ```
 
-Namespaces follow the folders ({{#if has.web}}`{{cs.name}}.Pages`, `{{cs.name}}.Tests.Web`{{else}}`{{cs.name}}.Config`, `{{cs.name}}.Tests`{{/if}}).
-{{#if has.web}}
+Namespaces follow the folders ({{#if cs.reqnroll}}`{{cs.name}}.Config`, `{{cs.name}}.StepDefinitions`{{else if has.web}}`{{cs.name}}.Pages`, `{{cs.name}}.Tests.Web`{{else}}`{{cs.name}}.Config`, `{{cs.name}}.Tests`{{/if}}).
+{{#if cs.reqnroll}}
+A new scenario goes into a `.feature` file of `Features/` (tag fast ones `@Smoke`, the category of the smoke run); its
+steps go into a `[Binding]` class of `StepDefinitions/`{{#if cs.reqnrollDi}}, whose constructor gets the services of `Hooks/Dependencies.cs`{{else}},
+whose constructor gets the objects of the scenario (Reqnroll's context injection){{/if}}{{#if has.web}}; `Hooks/BrowserHooks.cs` opens the browser of
+every scenario tagged `@Web` and closes it afterwards{{/if}}.
+{{else if has.web}}
 A new browser test class derives from `BaseTest`{{#if has.playwrightApi}}, a Playwright API test class from `ApiBaseTest`{{/if}};
 other test classes need no base class.
 {{else if has.playwrightApi}}
@@ -324,7 +405,9 @@ A new Playwright API test class derives from `ApiBaseTest`; other test classes n
 {{else}}
 A new test class needs no base class.
 {{/if}}
-{{#if cs.nunit}}
+{{#if cs.reqnroll}}
+The features and the test classes run in parallel, the scenarios of one feature and the tests of one class one after another.
+{{else if cs.nunit}}
 Every test class carries `{{cs.attrs.parallel}}`: test classes run in parallel, the tests of one class one
 after another.
 {{else if cs.mstest}}
@@ -333,6 +416,148 @@ after another.
 {{else}}
 xUnit runs the test classes in parallel (each class is a test collection of its own), the tests of one class one after
 another.
+{{/if}}
+{{#if domain}}
+
+## Domain notes: {{domain.title}}
+
+{{domain.summary}} The project was configured with this domain preset of AQA Framework Builder; the preset only
+pre-selected options, so everything below is advice, not generated code.
+
+{{#each domain.notes}}
+- {{this}}
+{{/each}}
+
+Recommended for this domain:
+
+{{#each domain.recommendations}}
+- {{name}}{{#unless selected}} (not selected){{/unless}}: {{reason}}
+{{/each}}
+{{/if}}
+{{#if cs.reqnroll}}
+
+## Scenarios (Reqnroll)
+
+At build time Reqnroll turns every scenario into a test of {{cs.runnerTitle}}: `dotnet test` runs them like other tests, and a
+tag is a test category (`@Smoke` makes `{{cs.attrs.smokeFilter}}` select the scenario). The Reqnroll extension of
+Visual Studio, Rider or VS Code finds the step of a line and the lines without a step.
+{{#if project.includeExamples}}
+The features cover the settings{{#if has.web}}, the login page{{/if}}{{#if (or has.restsharp has.playwrightApi)}}, the users API{{/if}}; the checks of the other parts are test classes of
+{{cs.runnerTitle}} in `Tests/`, which the same `dotnet test` runs. A test class needs no base class{{#if has.web}}; a browser test is a
+scenario: `Hooks/BrowserHooks.cs` opens the browser for `@Web` scenarios only{{/if}}.
+{{#if has.restsharp}}
+{{#if has.playwrightApi}}
+With both API clients chosen, the steps of `Features/Users.feature` use RestSharp (`Api/UsersClient.cs`);
+`Api/PlaywrightUsersClient.cs` takes a request context (`playwright.APIRequest.NewContextAsync`, as
+`Hooks/PlaywrightHost.cs` gives the Playwright instance) for the steps you add. With the Playwright request API alone,
+`Hooks/ApiSession.cs` starts that context for every `@Api` scenario and the steps use it.
+{{/if}}
+{{/if}}
+{{/if}}
+{{#if (and project.includeExamples (or has.axePlaywright has.axeSelenium has.visualComparator))}}
+There is no example scenario of the {{listOf (or has.axePlaywright has.axeSelenium) "accessibility scan (`AccessibilityChecker`)" has.visualComparator "visual comparison (`VisualComparator`)"}}: call it in a step with the page of `BrowserSession`.
+{{/if}}
+{{#if cs.mobile}}
+The mobile tests are not generated as scenarios: `Mobile/` holds the Appium session and the screen objects for the
+steps you add.
+{{/if}}
+{{/if}}
+{{#if cs.mobile}}
+
+## Mobile tests
+
+`Mobile/MobileDriverFactory.cs` starts an Appium session from environment variables only, so no device or cloud key
+lands in the repository{{#if has.dotnetenv}} (the git-ignored `.env` works too){{/if}}:
+
+| Variable | What it sets |
+| --- | --- |
+| `APPIUM_URL` | the Appium server{{#if cs.mobileCloud}} or the device cloud hub{{/if}}, e.g. `http://127.0.0.1:4723`; a URL with credentials (`user:key@host`) is rejected |
+{{#if cs.mobileTests}}
+| `RUN_MOBILE` | `1` to run the device test; unset: it is skipped, even with `APPIUM_URL` set |
+{{/if}}
+| `MOBILE_PLATFORM` | {{#if has.appiumAndroid}}`android`{{#if has.appiumIos}} or `ios`{{/if}}{{else}}`ios`{{/if}} (default `{{#if has.appiumAndroid}}android{{else}}ios{{/if}}`) |
+| `MOBILE_APP` | the app: a local {{#if has.appiumAndroid}}`.apk`{{#if has.appiumIos}}, {{/if}}{{/if}}{{#if has.appiumIos}}`.ipa` or `.app`{{/if}} path{{#if cs.mobileCloud}} or the app id of the device cloud{{/if}} |
+| `MOBILE_DEVICE_NAME`, `MOBILE_PLATFORM_VERSION` | the device and the OS version (optional) |
+{{#if cs.mobileCloud}}
+| `MOBILE_CLOUD` | {{#if has.browserstack}}`browserstack`{{/if}}{{#if has.sauceLabs}}`sauce-labs`{{/if}} to add the options of the device cloud (default `none`) |
+{{#if has.browserstack}}
+| `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY` | the BrowserStack account (`bstack:options`; a paid service) |
+{{/if}}
+{{#if has.sauceLabs}}
+| `SAUCE_USERNAME`, `SAUCE_ACCESS_KEY` | the Sauce Labs account (`sauce:options`; a paid service) |
+{{/if}}
+| `MOBILE_CLOUD_STATUS` | `1` to report passed or failed to the device cloud dashboard (`Mobile/MobileCloudStatus.cs`) |
+{{/if}}
+
+{{#if cs.mobileCloud}}
+{{#if cs.cloudBrowsers}}
+`MOBILE_CLOUD` and `CLOUD_BROWSER` (see "Remote and cloud browsers") are separate switches: the browsers can run on this
+machine and the devices in a cloud.{{#if (or (and has.browserstack has.browserstackWeb) (and has.sauceLabs has.sauceLabsWeb))}} Both read the same account variables.{{/if}}{{#if (and has.sauceLabs has.sauceLabsWeb)}} `SAUCE_REGION` sets the data centre of the browsers
+only; the one of the devices is part of `APPIUM_URL`.{{/if}}
+
+{{/if}}
+The cloud credentials go in the variables above, never in `APPIUM_URL`. With `MOBILE_CLOUD` set, `MobileDriverFactory`
+guarantees this much:
+
+- `APPIUM_URL` must be one of the vendor's documented hubs below: https, the default port, no user info, query or
+  fragment. Anything else is rejected before a request is sent, and the error does not show the URL.
+- The session goes through `Mobile/MobileCommandExecutor.cs`. It does not follow redirects (a 3xx answer fails the
+  command, so the capabilities with the key go to that hub only), it does not log request or response bodies, and it
+  silences Selenium's Debug log of the commands and responses.
+- The errors of the transport, the session start and its set-up (a refused connection included) are masked: every URL,
+  the hub's host:port and both credentials are replaced. Any other text that the server writes into its error is shown as it is.
+
+Not covered: Appium's direct connect (a session URL proposed by the server) and its `X-Idempotency-Key` header are not
+used, and what your own code logs or reports (see `MobileCloudStatus` below) is up to you. Hubs (no credentials in the
+URL):
+
+| Device cloud | `APPIUM_URL` | `MOBILE_APP` |
+| --- | --- | --- |
+{{#if has.browserstack}}
+| BrowserStack App Automate | `https://hub-cloud.browserstack.com/wd/hub` or `https://hub.browserstack.com/wd/hub` | `bs://<app-id>`, the `app_url` that the upload returns: `curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY" -X POST https://api-cloud.browserstack.com/app-automate/upload -F "file=@{{#if has.appiumAndroid}}app.apk{{else}}app.ipa{{/if}}"` |
+{{/if}}
+{{#if has.sauceLabs}}
+| Sauce Labs | the data centre of the account: `https://ondemand.us-west-1.saucelabs.com/wd/hub`, `https://ondemand.eu-central-1.saucelabs.com/wd/hub`, `https://ondemand.us-east-4.saucelabs.com/wd/hub` or `https://ondemand.asia-south-2.saucelabs.com/wd/hub` (no virtual devices in the last two) | an app of Sauce Storage: `storage:filename={{#if has.appiumAndroid}}app.apk{{else}}app.ipa{{/if}}` or `storage:<file-id>` |
+{{/if}}
+
+{{#if cs.mobileTests}}
+With `MOBILE_CLOUD_STATUS=1` the device test reports its result:{{#if has.browserstack}} BrowserStack's `setSessionStatus`{{/if}}{{#if has.sauceLabs}} Sauce Labs' `sauce:job-result` (the reason as
+`sauce:context`){{/if}}. Without it the dashboard shows only that the session ended. Call
+`MobileCloudStatus.Report(driver, config, passed, reason)` the same way in the tests you add: the reason is cut to one
+line of 256 characters, without the credentials; a failure to report is ignored. Pass a fixed text (as the device test
+does), not an exception message: only the credentials and URL user info are removed, and the vendor's dashboard shows
+the rest.
+{{else}}
+`MobileCloudStatus.Report(driver, config, passed, reason)` reports the result of the {{#if cs.reqnroll}}steps{{else}}tests{{/if}} you add (with
+`MOBILE_CLOUD_STATUS=1`): the reason is cut to one line of 256 characters, without the credentials. Pass a fixed text,
+not an exception message: only the credentials and URL user info are removed, and the vendor's dashboard shows the rest.
+{{/if}}
+{{else}}
+A URL with credentials (`user:key@host`) is rejected, and the errors of `MobileDriverFactory` do not show the URL. The
+session goes through `Mobile/MobileCommandExecutor.cs`, which does not follow redirects, leaves out Selenium's Trace log
+of the request and response bodies (its Debug log of the commands and responses stays as you configure it) and masks the
+URLs and the server's host:port in its errors; Appium's direct connect and `X-Idempotency-Key` header are not used.
+{{/if}}
+
+{{#if cs.mobileTests}}
+The setup tests (category `Smoke`) check the capabilities, the URL rules and the redaction of secrets without a device;
+three of them start a session against a local fake hub (127.0.0.1) to check that a redirect is not followed and that the
+server and connection errors are masked.
+The device test (category `Mobile`) is opt-in: with `RUN_MOBILE=1` and `APPIUM_URL` it starts a session and checks that
+the Appium server returned a session id; otherwise it is skipped, so a plain `dotnet test` never opens a device{{#if cs.mobileCloud}} or a
+paid device cloud{{/if}} session:
+
+```bash
+RUN_MOBILE=1 APPIUM_URL=http://127.0.0.1:4723 MOBILE_APP=/path/to/{{#if has.appiumAndroid}}app.apk{{else}}App.app{{/if}} dotnet test --filter {{#if cs.mstest}}TestCategory{{else}}Category{{/if}}=Mobile
+```
+
+```powershell
+$env:RUN_MOBILE='1'; $env:APPIUM_URL='http://127.0.0.1:4723'; $env:MOBILE_APP='/path/to/{{#if has.appiumAndroid}}app.apk{{else}}App.app{{/if}}'
+dotnet test --filter {{#if cs.mstest}}TestCategory{{else}}Category{{/if}}=Mobile
+```
+
+{{/if}}
+A screen object of `Mobile/Screens/` finds its elements by accessibility id, which Android and iOS both support.
 {{/if}}
 
 ## Environments and configuration
@@ -349,7 +574,8 @@ another.
 {{#if has.dotnetenv}}
 {{#if has.msConfiguration}}4{{else}}3{{/if}}. the `.env` file of the repository (copy `.env.example`; a variable that is already set wins), not committed;
 {{/if}}
-{{#if has.msConfiguration}}{{#if has.dotnetenv}}5{{else}}4{{/if}}{{else}}{{#if has.dotnetenv}}4{{else}}3{{/if}}{{/if}}. environment variables with the `TEST_` prefix: `TEST_BASEURL`{{#if has.web}}, `TEST_LOCALE`, `TEST_VIEWPORTWIDTH`{{/if}}.
+{{#if has.msConfiguration}}{{#if has.dotnetenv}}5{{else}}4{{/if}}{{else}}{{#if has.dotnetenv}}4{{else}}3{{/if}}{{/if}}. environment variables with the `TEST_` prefix: `TEST_BASEURL`{{#if has.web}}, `TEST_LOCALE`, `TEST_VIEWPORTWIDTH`{{/if}}{{#if cs.db.sql}}, `TEST_DBPROVIDER`,
+   `TEST_DBCONNECTIONSTRING`{{/if}}{{#if has.mongodb}}, `TEST_MONGOCONNECTIONSTRING`{{/if}}{{#if has.redis}}, `TEST_REDISCONNECTIONSTRING`{{/if}}.
 
 Add an environment by adding `appsettings.<name>.json`; add a setting as a property of `TestSettings` and a key of
 `appsettings.json`. Keep secrets out of the JSON files.
@@ -414,18 +640,65 @@ The files of `TestData/` are copied next to the test assembly on build; add a fi
 `dotnet test` writes a TRX file and a JUnit XML file per run to `{{cs.testsDir}}/TestResults/` (the loggers of
 `.runsettings`{{#if cs.multi}}; every other test project writes to its own `TestResults/`{{/if}}); CI uploads them.
 {{#if cs.playwrightWeb}}
-A failed web test keeps a screenshot and a Playwright trace in `playwright-traces/` of the test output and attaches them to
+A failed {{#if cs.reqnroll}}web scenario{{else}}web test{{/if}} keeps a screenshot and a Playwright trace in `playwright-traces/` of the test output and attaches them to
 its result; open the trace with `pwsh {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace <file>.zip`.
 {{/if}}
 {{#if cs.selenium}}
-A failed web test keeps a screenshot and the page source in `screenshots/` of the test output
+A failed {{#if cs.reqnroll}}web scenario{{else}}web test{{/if}} keeps a screenshot and the page source in `screenshots/` of the test output
 (`{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/screenshots/`) and attaches them to its result.
+{{/if}}
+{{#if cs.reqnroll}}
+
+Reqnroll's own reports (its formatters): an HTML report of the scenarios (`reqnroll_report.html`) and the Cucumber
+Messages of the run (`reqnroll_report.ndjson`, for the tools that read the Cucumber format). They are off by default;
+turn them on for one run with a variable, or for every run with the `formatters` section of `reqnroll.json`
+(`"formatters": { "html": { "outputFilePath": "reqnroll_report.html" } }`). The files are written to the test output
+(`{{cs.testsDir}}/bin/Debug/{{cs.tfm}}/`).
+
+```bash
+REQNROLL_FORMATTERS_HTML=true REQNROLL_FORMATTERS_MESSAGE=true dotnet test
+```
+
+```powershell
+$env:REQNROLL_FORMATTERS_HTML='true'; $env:REQNROLL_FORMATTERS_MESSAGE='true'; dotnet test
+```
+{{#if has.web}}
+
+The file names end with the scenario title and a short id of the scenario's run (`<title>-<id>.png`), so every row of a
+Scenario Outline and every run keeps its own files. Keeping them is best effort: when a capture fails, the scenario still
+fails with its own error and the output says which file was not kept. {{#if cs.xunit}}With xUnit v3 the hooks attach the
+files through `TestContext.Current.AddAttachment`; the TRX report lists them as result files.{{else}}The hooks attach
+them through Reqnroll's `IReqnrollOutputHelper.AddAttachment`{{#if cs.nunit}} (NUnit's `TestContext.AddTestAttachment`){{/if}}{{#if cs.mstest}} (MSTest's `TestContext.AddResultFile`){{/if}}; the TRX report lists them as result files.{{/if}}
+{{/if}}
 {{/if}}
 {{#if has.allure}}
 
 Allure (Allure.NUnit): the test classes carry `[AllureNUnit]`, and every run writes `allure-results/` next to the
 test assembly (`allureConfig.json`). Show the report with the Allure command line (a separate install, Java 8+):
 `allure serve {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/allure-results`.
+{{/if}}
+{{#if has.allureReqnroll}}
+
+Allure (Allure.Reqnroll): every scenario reports its steps, tables, doc strings, examples and errors, and every run writes
+`allure-results/` next to the test assembly. Show the report with the Allure command line (a separate install, Java 8+):
+`allure serve {{cs.testsDir}}/bin/Debug/{{cs.tfm}}/allure-results`. The test classes next to the scenarios are not in it: see
+their TRX and JUnit XML results. Tags set the labels: `@critical`, `@allure.label.owner:qa`.
+
+The adapter writes to `allure-raw/` (`allureConfig.json`), and at the end of the run `Hooks/AllureResults.cs` moves the
+results to `allure-results/` with `***` for the secrets. A name gives a secret away: password, pwd, secret, token, credential,
+authorization, cookie, API key, private key, connection string and the like, as an environment variable, an example or
+table column, the first cell of a two-column row, or a field in JSON, XML, form data, a connection string or a header
+(`password: value` in a log only at the start of a line).
+Passwords in URLs, bearer tokens and JSON web tokens are hidden too. Every other secret needs `AllureResults.Hide(value)`
+once the test has it: one from a settings file or a secret store, or one written in the text of a step. A value shorter than four
+characters in a table column stays, and so do the words after the first of an unquoted `password=two words` outside a
+connection string, and nested JSON values (`{"tokens": ["..."]}`) and the content of images, videos,
+archives and PDF files. Give a two-column table of names and values a header row
+(`field | value`): without one, a password on top that has only letters, spaces, `_` and `-` looks like a column name: it is
+hidden in that table only, and the cells below it become `***` in the whole report. Keep `allure-raw` as the folder of the adapter: a run that is killed
+leaves it unmasked in the build output and publishes nothing, so do not share it, and Allure TestOps gets no result of that run.{{#if has.web}} A failed browser scenario attaches its screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}}; no text rule masks {{#if cs.selenium}}the
+screenshot{{else}}them. With `ALLURE_TOKEN` set (the results go to Allure TestOps) the trace, which records the values typed into the page, is left out unless
+`SEND_PLAYWRIGHT_TRACES=true`; a separate `allurectl upload` after a run without the token sends it{{/if}}.{{/if}}
 {{/if}}
 {{#if has.allure3}}
 
@@ -446,7 +719,7 @@ the {{#if cs.nunit}}run fails at start{{else}}logger prints an error and sends n
 the package ([agent-net-nunit#100](https://github.com/reportportal/agent-net-nunit/issues/100)).{{else}} `.runsettings` adds the
 logger to every `dotnet test`.{{/if}}{{#if cs.nunit}} If the server does not answer, the tests still run and the console shows no
 warning, so check the first launch on the server.{{/if}}{{#if (and cs.mstest has.web)}} On Linux and macOS the logger stops at a file of `TestContext.AddResultFile` and never
-finishes the launch: attach files with `ResultFiles.Add` (`Support/ResultFiles.cs`), as `BaseTest` does. There the
+finishes the launch: attach files with `ResultFiles.Add` (`Support/ResultFiles.cs`), as {{#if cs.reqnroll}}`Hooks/BrowserHooks.cs`{{else}}`BaseTest`{{/if}} does. There the
 launch gets the path of a file, and the file stays in the build output (and in the reports CI keeps).{{else if cs.mstest}} On Linux and macOS the logger stops at a file of `TestContext.AddResultFile` and never
 finishes the launch: do not attach files that way there while `RP_ENABLED=true`.{{/if}}{{#if has.githubActions}}
 The GitHub Actions workflow sets `RP_ENABLED=true` on the nightly and manual runs once the RP_API_KEY secret exists
@@ -463,6 +736,16 @@ them with the other reports{{/if}}.
 
 ## Test management
 
+{{#if cs.reqnroll}}
+{{#if has.allureReqnroll}}
+The links below belong to test classes, except Allure TestOps, which gets the Gherkin scenarios. The results of the
+scenarios carry no other test key, so write the checks you want linked elsewhere as test classes under `Tests/`.
+{{else}}
+The links below belong to test classes. The project sets up no link for the Gherkin scenarios: their results carry no test
+key, so write the checks you want linked as test classes under `Tests/`.
+{{/if}}
+
+{{/if}}
 {{#if (and cs.multi (or has.xray has.zephyrScale has.testrail))}}
 Every test project writes a JUnit report of its own, `tests/<project>/TestResults/<project>.junit.xml`: run the commands below
 once per report.
@@ -556,9 +839,12 @@ once per report.
   {{cs.tools.allurectl}} from https://github.com/allure-framework/allurectl/releases; check the SHA-256 of the downloaded
   binary against the digest GitHub shows for the release asset) runs the tests and streams the Allure results to Allure
   TestOps; set `ALLURE_ENDPOINT` (an `https://` address, so the token is not sent in clear text), `ALLURE_PROJECT_ID` and
-  `ALLURE_TOKEN`. `[AllureId(123)]` (Allure.NUnit) links a test to its TestOps case.{{#if has.web}} The results include the
+  `ALLURE_TOKEN`. {{#if has.allureReqnroll}}The tag `@allure.label.ALLURE_ID:123` links a scenario to its TestOps case; the results arrive at the
+  end of the run, with the secrets hidden (see Reports).{{#if has.web}} They include the screenshot{{#if cs.selenium}} and page source{{/if}} of a failed scenario{{#if cs.playwrightWeb}}
+  (the Playwright trace only with `SEND_PLAYWRIGHT_TRACES=true`){{/if}}: run the tests against test accounts, not real
+  credentials.{{/if}}{{else}}`[AllureId(123)]` (Allure.NUnit) links a test to its TestOps case.{{#if has.web}} The results include the
   screenshot and {{#if cs.selenium}}page source{{else}}Playwright trace{{/if}} of a failed test, which record the values typed into the page: run the tests against
-  test accounts, not real credentials.{{/if}}{{#if has.githubActions}} The GitHub Actions workflow wraps the nightly and
+  test accounts, not real credentials.{{/if}}{{/if}}{{#if has.githubActions}} The GitHub Actions workflow wraps the nightly and
   manual test runs (never a pull request) in allurectl once the ALLURE_TOKEN secret exists (ALLURE_ENDPOINT, an
   `https://` address, and ALLURE_PROJECT_ID are variables); it checks the binary's SHA-256 before it runs it.{{/if}}
 {{/if}}
@@ -703,6 +989,118 @@ The targets and the layout are configured in code (`LoggingConfiguration`), so n
 {{/if}}
 {{#if (and project.includeExamples cs.testRun)}}
 The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, generated at compile time).
+{{/if}}
+{{/if}}
+{{#if (or cs.db.sql has.mongodb has.redis)}}
+
+## Databases
+
+{{#if cs.multi}}
+The database code is in the framework library (`{{cs.frameworkDir}}/Db/`){{#if project.includeExamples}}, the database tests in `{{cs.apiTestsDir}}/Tests/Db/`{{/if}}.
+
+{{/if}}
+{{#if cs.db.sql}}
+`Db/SqlDatabase.cs` opens an ADO.NET connection by provider name ({{cs.db.providerList}}). The settings
+`DbProvider` (default `{{cs.db.defaultProvider}}`) and `DbConnectionString` name the database {{#if (and project.includeExamples (eq cs.db.serverTitle ""))}}of your own tests (the examples do not read them){{else}}under test{{/if}}; keep the connection string,
+with its password, in an environment variable{{#if has.msConfiguration}}{{#if has.dotnetenv}},{{else}} or{{/if}} the user secrets{{/if}}{{#if has.dotnetenv}} or the git-ignored `.env`{{/if}}, never in `appsettings*.json`.
+{{#if project.includeExamples}}
+{{#if cs.db.access.length}}
+`Tests/Db/UserRepositoryTests.cs` runs the same repository checks for every data access library ({{cs.db.accessTitle}})
+{{#if has.sqlite}}on SQLite in memory (every run){{/if}}{{#if (and has.sqlite cs.db.servers.length)}} and {{/if}}{{#if cs.db.servers.length}}on {{cs.db.serverTitle}}{{#if has.testcontainers}} in Docker
+containers (the Docker run){{else}} when `DbProvider` and `DbConnectionString` name such a database (ignored otherwise){{/if}}{{/if}}.
+{{#unless has.testcontainers}}
+{{#if cs.db.servers.length}}
+
+> **Warning:** against a configured database the tests create the `users` table when it is missing and delete only the
+> users they add; point them at a test database, not at production.
+
+{{/if}}
+{{/unless}}
+{{/if}}
+{{/if}}
+{{#if has.dbup}}
+DbUp runs the SQL scripts of `Db/Migrations/` (copied next to the tests) in name order, each once, and records them in
+the `schemaversions` table: add a script with the next number (`0002_add_email.sql`) to change the schema.
+`DatabaseMigrator.MigrateUp(provider, connectionString)` applies the pending scripts{{#if project.includeExamples}}{{#if cs.db.access.length}}; the repository tests call it once per database{{/if}}{{/if}}.
+{{/if}}
+{{#if has.fluentmigrator}}
+FluentMigrator runs the `[Migration(n)]` classes of the project (`Db/Migrations/`) in number order, each once, and records
+them in the `VersionInfo` table: add a class with the next number to change the schema.
+`DatabaseMigrator.MigrateUp(provider, connectionString)` applies the pending migrations{{#if project.includeExamples}}{{#if cs.db.access.length}}; the repository tests call it once per database{{/if}}{{/if}}.
+{{/if}}
+{{/if}}
+{{#if has.mongodb}}
+`Db/DocumentDatabase.cs` opens the MongoDB database of `MongoConnectionString`{{#if project.includeExamples}}; `Tests/Db/MongoTests.cs` checks the users
+store against it{{#unless has.testcontainers}} (ignored while the setting is empty){{/unless}}{{/if}}.
+⚠ The driver is Apache-2.0, but the MongoDB server is under the Server Side Public License v1 (SSPL-1.0), which is not
+OSI-approved: read its terms (https://www.mongodb.com/legal/licensing/server-side-public-license) before you run it
+beyond development and tests.
+{{/if}}
+{{#if has.redis}}
+`Db/KeyValueStore.cs` keeps JSON values under prefixed keys on the Redis server of `RedisConnectionString`{{#if project.includeExamples}};
+`Tests/Db/RedisTests.cs` checks it against that server{{#unless has.testcontainers}} (ignored while the setting is empty){{/unless}}{{/if}}.
+Redis 7.4 and later are under RSALv2/SSPLv1 (Redis 8 also under AGPLv3); Valkey, its BSD-3-Clause fork, speaks the same
+protocol{{#if has.testcontainers}} and is the server of the Docker tests{{/if}}.
+{{/if}}
+{{#if (or has.dbup has.fluentmigrator has.redis)}}
+
+{{#if project.includeExamples}}The example tests pass the test's cancellation token to the database calls, so a stopped or
+timed-out test stops its call, but {{else}}A cancellation token stops a database call, but {{/if}}{{#if (or has.dbup has.fluentmigrator)}}the migrations take no
+token: {{#if has.dbup}}DbUp{{else}}FluentMigrator{{/if}} runs them synchronously to the end{{#if has.redis}}, and {{/if}}{{/if}}{{#if has.redis}}a Redis call takes
+none{{#if (or has.dbup has.fluentmigrator)}} either{{/if}}: StackExchange.Redis ends it after its own timeouts (`syncTimeout`, `asyncTimeout`, 5 s by default){{/if}}.
+{{/if}}
+{{#if (and project.includeExamples (or cs.db.sql has.mongodb))}}
+
+The cleanup after a database test (deleting the users it added) does not take the test's token, so it also runs after a
+cancelled test, but it has a 30-second timeout of its own.
+{{/if}}
+{{#if has.testcontainers}}
+
+{{#if project.includeExamples}}
+With Testcontainers the server tests use a throwaway Docker container per database instead of the settings, started on
+first use and removed after the run.
+{{else}}
+With Testcontainers `DbContainers.ConnectionStringAsync(provider)` starts a throwaway Docker container per database on
+first use; `DbContainers.DisposeAllAsync()` removes them after the run. Give the tests that use it `{{{cs.attrs.docker}}}`.
+{{/if}}
+{{#if project.includeExamples}}
+They are in the `Docker` category, so `dotnet test` and the smoke tests leave them out: run them with
+{{else}}
+A plain `dotnet test` and the smoke tests leave the `Docker` category out: run its tests with
+{{/if}}
+`{{{cs.db.dockerRun}}}` on a machine with Docker (see "Docker and cloud tests").
+The first run pulls the images{{#if cs.db.bigImageTitle}} ({{cs.db.bigImageTitle}} about 1-1.5 GB{{#if (and has.oracle has.mssql)}} each{{/if}}){{/if}}:
+
+| Database | Image (`Db/DbContainers.cs`) | Server license |
+| --- | --- | --- |
+{{#each cs.db.images}}
+| {{title}} | `{{{tag}}}` | {{#if nonOsi}}⚠ {{/if}}{{license}}{{#if nonOsi}}, not OSI-approved{{/if}} |
+{{/each}}
+
+{{#if cs.db.nonOsiImages.length}}
+⚠ The servers marked above are not under an open source (OSI-approved) license: read their terms before you use them
+beyond development and tests.{{#if has.mssql}} `MsSqlBuilder` sets `ACCEPT_EULA=Y`, accepting the SQL Server Developer Edition
+license (development and tests only) for you.{{/if}}
+
+{{/if}}
+Each image is pinned by the digest of its tag (`tag@sha256:...`), so every run uses the same build: for a newer build,
+`docker buildx imagetools inspect <tag>` prints the tag's current digest (Dependabot does not update them).
+
+The containers publish their ports on 127.0.0.1 only, and every server{{#if has.redis}} but Valkey{{/if}} gets a new random password each
+run: nothing else on the network reaches the databases. While the tests run, though, Ryuk (the Testcontainers resource
+reaper) listens on every interface of the Docker host without authentication and can remove Docker resources: on an
+untrusted network, firewall the Docker host or use a private Docker host.
+
+The environment variables of the containers:
+
+- `TESTCONTAINERS_BIND_ADDRESS`: the address the ports are published on (default `127.0.0.1`). With a remote Docker host
+  (`DOCKER_HOST` on another machine) the tests cannot reach its loopback and fail with a hint: set an address of the
+  Docker host the tests reach; `0.0.0.0` opens the databases to the whole network of the Docker host.{{#if cs.otherDockerTests}} The other
+  Docker tests publish their ports on this address too.{{/if}}
+- `TESTCONTAINERS_START_TIMEOUT_MINUTES`: how long a container may take to pull its image and start (default `10`);
+  past it the tests that need it fail instead of hanging.{{#if has.githubActions}} The `docker` job of the CI stops a test run without progress
+  after 15 minutes (see its step `Run the Docker tests`): raise that limit too for a longer start.{{/if}} Removing a container gets a minute, and Ryuk removes what is
+  left when the run ends.
 {{/if}}
 {{/if}}
 {{#if (or has.httpclient has.refit has.newtonsoftJson has.njsonschema has.pact has.wiremock has.polly has.protocols)}}
@@ -868,7 +1266,14 @@ clone, run that command once. Without gitleaks on the PATH the hook warns and le
 ## Containers
 
 `Dockerfile` builds the tests on the .NET SDK image with the Playwright browsers; `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` runs the
-smoke tests in it (the reports land in `./TestResults`). The demo application runs inside the container.
+smoke tests in it (the reports land in `./TestResults`).{{#if cs.demoSut}} The demo application runs inside the container.{{/if}}
+{{#unless has.testcontainers}}
+{{#if (and project.includeExamples (or cs.db.serverTitle has.mongodb has.redis))}}
+The smoke run leaves out the tests that need a database server: `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests dotnet test --no-build` runs them too, against the
+databases of the `TEST_*` variables of your shell (see "Databases"). `localhost` is the container itself there: name the
+host of the database.
+{{/if}}
+{{/unless}}
 {{#if has.playwrightServer}}
 `{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright` starts the Playwright server of the project on `127.0.0.1:3000` (see "Remote and cloud
 browsers"); `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright down` stops and removes it.
@@ -903,8 +1308,11 @@ A Docker test without a Docker engine is skipped on this machine and fails on a 
 `JENKINS_URL`, `TEAMCITY_VERSION` or `GITLAB_CI` set) or with `REQUIRE_DOCKER=1`; `REQUIRE_DOCKER=0` skips there too.
 So a CI job that runs this category never passes with every test skipped; set `REQUIRE_DOCKER=1` on a CI agent that
 none of those variables marks. The smoke run of the CI leaves the category out{{#if has.githubActions}}: the optional `docker` job below runs it{{/if}}.
-A Docker test fails after 5 minutes (`DockerRuntime.TimeLimit`, the first pull of its image included){{#if has.zap}}, the ZAP scan after 9,{{/if}} instead of
-hanging the run. The "Run All" of an IDE (Visual Studio, Rider, VS Code) ignores the filter of
+{{#if cs.otherDockerTests}}
+A Docker test{{#if has.testcontainers}} outside `Tests/Db/`{{/if}} fails after 5 minutes (`DockerRuntime.TimeLimit`, the first pull of its image included){{#if has.zap}}, the ZAP scan after 9,{{/if}} instead of
+hanging the run{{#if has.testcontainers}}; the database containers have a limit of their own (see "Databases"){{/if}}. The{{else}}
+A database container that does not start in time fails its tests instead of hanging the run (see "Databases").
+The{{/if}} "Run All" of an IDE (Visual Studio, Rider, VS Code) ignores the filter of
 `Directory.Build.props` and runs the `Docker`{{#if cs.cloudTests}} and `Cloud`{{/if}} tests too: without an engine{{#if cs.cloudTests}} or keys{{/if}} they are
 skipped or fail there, unlike in a plain `dotnet test`.
 
@@ -914,23 +1322,26 @@ skipped or fail there, unlike in a plain `dotnet test`.
   `TESTCONTAINERS_RYUK_DISABLED=true` or put `ryuk.disabled=true` in `~/.testcontainers.properties`; the tests still
   remove their containers, and the ones a crash leaves behind go with
   `docker rm -f $(docker ps -aq --filter label=org.testcontainers=true)`.
-- **Images**: the first run pulls them from Docker Hub{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk has.opcua)}}; not from there:{{#if has.keycloak}} Keycloak (quay.io){{/if}}{{#if has.playwrightServer}}{{#if has.keycloak}},{{/if}} Playwright (mcr.microsoft.com){{/if}}{{#if has.toxiproxy}}{{#if (or has.keycloak has.playwrightServer)}},{{/if}} Toxiproxy (ghcr.io){{/if}}{{#if has.sshNet}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy)}},{{/if}} OpenSSH (lscr.io){{/if}}{{#if has.azureSdk}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet)}},{{/if}} Azurite (mcr.microsoft.com){{/if}}{{#if has.opcua}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk)}},{{/if}} the OPC PLC simulator (mcr.microsoft.com){{/if}}{{/if}}. Behind a mirror or a proxy
+- **Images**: the first run pulls them from Docker Hub{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk has.opcua has.testcontainersMssql)}}; not from there:{{#if has.keycloak}} Keycloak (quay.io){{/if}}{{#if has.playwrightServer}}{{#if has.keycloak}},{{/if}} Playwright (mcr.microsoft.com){{/if}}{{#if has.toxiproxy}}{{#if (or has.keycloak has.playwrightServer)}},{{/if}} Toxiproxy (ghcr.io){{/if}}{{#if has.sshNet}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy)}},{{/if}} OpenSSH (lscr.io){{/if}}{{#if has.azureSdk}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet)}},{{/if}} Azurite (mcr.microsoft.com){{/if}}{{#if has.opcua}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk)}},{{/if}} the OPC PLC simulator (mcr.microsoft.com){{/if}}{{#if has.testcontainersMssql}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk has.opcua)}},{{/if}} SQL Server (mcr.microsoft.com){{/if}}{{/if}}. Behind a mirror or a proxy
   registry, set `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` (for example `registry.example.com/dockerhub/`): it goes before
-  every Docker Hub image{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk has.opcua)}}, not before those of the other registries{{/if}}.
+  every Docker Hub image{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk has.opcua has.testcontainersMssql)}}, not before those of the other registries{{/if}}.
 - **Ports**: every port of the test containers is published on `127.0.0.1` only. With an engine on another machine
-  (`DOCKER_HOST=tcp://…` of another host, or `TESTCONTAINERS_HOST_OVERRIDE`) the ports stay on its interfaces, or the
-  tests could not reach them: use such an engine in a trusted network only.
+  (`DOCKER_HOST=tcp://…` of another host, or `TESTCONTAINERS_HOST_OVERRIDE`) {{#if cs.otherDockerTests}}the ports stay on its interfaces, or the
+  tests could not reach them: use such an engine in a trusted network only.{{#if has.testcontainers}} The database containers do not start there
+  until `TESTCONTAINERS_BIND_ADDRESS` names the address to publish on (see "Databases"); it then holds for every port.{{/if}}{{else}}the database containers do not
+  start until `TESTCONTAINERS_BIND_ADDRESS` names the address to publish on (see "Databases").{{/if}}
 - **Devcontainers**: in a devcontainer that uses the engine of the host (Docker outside of Docker, or the socket of the
   host mounted into it) the test containers run next to the devcontainer, not in it, so `localhost` does not reach them.
   Set `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` (`containerEnv` of `devcontainer.json`; on a Linux host also
-  `"runArgs": ["--add-host=host.docker.internal:host-gateway"]`): the tests then reach the containers through the host,
-  whose ports stay on its interfaces as with a remote engine (see "Ports").
+  `"runArgs": ["--add-host=host.docker.internal:host-gateway"]`){{#if has.testcontainers}} and `TESTCONTAINERS_BIND_ADDRESS` to an address of the
+  host the devcontainer reaches{{/if}}: the tests then reach the containers through the host{{#if cs.otherDockerTests}},
+  whose ports stay on its interfaces as with a remote engine{{/if}} (see "Ports").
 {{#if has.githubActions}}
 - **CI**: the `docker` job of `.github/workflows/tests.yml` runs `dotnet test --filter {{cs.attrs.category}}=Docker` with
   `REQUIRE_DOCKER=1` nightly and on manual runs when the repository or organisation variable `RUN_DOCKER_TESTS` is
   `true` (Settings > Secrets and variables > Actions > Variables).
-{{else if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.jenkins has.teamcity)}}
-- **CI**: the generated pipeline runs the smoke tests only. To run the Docker tests there, add a scheduled job on an
+{{else if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.circleci has.jenkins has.teamcity)}}
+- **CI**: no run of the generated pipeline includes the Docker tests. To run them there, add a scheduled job on an
   agent with a Docker engine that runs `dotnet test --filter {{cs.attrs.category}}=Docker` with `REQUIRE_DOCKER=1`.
 {{/if}}
 - **Engine**: Testcontainers takes the engine of `DOCKER_HOST` (`unix://…`, `npipe://…` or `tcp://host:2376` with
@@ -953,8 +1364,9 @@ federation (an AWS IAM role, an Azure workload identity) to stored keys.
 
 {{#if cs.playwrightWeb}}
 The web tests{{#if cs.cloudBrowsers}} start their browsers in the cloud of `CLOUD_BROWSER`{{#if has.playwrightServer}}, else{{/if}}{{/if}}{{#if has.playwrightServer}} connect them to the
-Playwright server of `PW_TEST_CONNECT_WS_ENDPOINT`{{/if}}; when it is empty they launch on this machine (`BaseTest` overrides
-`ConnectOptionsAsync` of Playwright's test base).
+Playwright server of `PW_TEST_CONNECT_WS_ENDPOINT`{{/if}}; when it is empty they launch on this machine {{#if cs.reqnroll}}(`Hooks/PlaywrightHost.cs`,
+one browser for the run).{{else}}(`BaseTest` overrides
+`ConnectOptionsAsync` of Playwright's test base).{{/if}}
 {{else}}
 The WebDriver tests start their browser in the cloud of `CLOUD_BROWSER`{{#if has.seleniumGrid}}, else on the Selenium Grid of `BROWSER_REMOTE_URL`{{/if}}; when it is
 empty they launch it on this machine (`DriverFactory`).
@@ -968,7 +1380,7 @@ The keys come from the environment ({{#if has.dotnetenv}}`.env` or {{/if}}the CI
   has no authentication: it is for local use only{{#if (or has.docker has.podman)}}, and `compose.yaml` publishes its port on `127.0.0.1` alone{{/if}}.
   `ws://` is accepted for `localhost`, `127.0.0.1`, `::1` or a compose service name only; a server on another host
   needs `wss://`, and its browsers do not reach the addresses of this machine. Do not set `PW_CHANNEL` with a server:
-  it has its own browsers. The Docker run starts a server with Testcontainers and opens the demo app in it.
+  it has its own browsers{{#if cs.reqnroll}}, and `BROWSER=edge` is Chromium there{{/if}}.{{#if project.includeExamples}} The Docker run starts a server with Testcontainers and opens the demo app in it.{{/if}}
 {{/if}}
 {{#if cs.cloudBrowsers}}
 - **Cloud browsers** (`Infra/Browsers/CloudBrowser.cs`, paid services with a free trial): `CLOUD_BROWSER` is {{#if has.browserstackWeb}}`browserstack`
@@ -980,8 +1392,9 @@ The keys come from the environment ({{#if has.dotnetenv}}`.env` or {{/if}}the CI
   Chromium tests: `Chrome` (default), `MicrosoftEdge` or `pw-chromium`{{/if}}), {{/if}}with the keys of that cloud.
   `CLOUD_BUILD` names the build the sessions are grouped under (default: the project name). With `CLOUD_BROWSER` set,
   every web test runs in the cloud; a cloud browser reaches the addresses of this machine only through the tunnel of
-  its cloud, so set `TEST_BASEURL` to a public address otherwise. `dotnet test --filter {{cs.attrs.category}}=Cloud` opens a page in
-  a cloud browser.{{#if (and cs.playwrightWeb has.sauceLabsWeb)}} Sauce Labs runs only the Playwright versions it lists: a newer one is refused until
+  its cloud, so set `TEST_BASEURL` to a public address otherwise.{{#if project.includeExamples}} `dotnet test --filter {{cs.attrs.category}}=Cloud` opens a page in
+  a cloud browser.{{/if}}{{#if (and cs.reqnroll cs.playwrightWeb)}}
+  `BROWSER=edge` means Chromium for a cloud{{#if (or has.browserstackWeb has.testmuAiWeb)}}: set {{#if has.browserstackWeb}}`BROWSERSTACK_BROWSER=edge`{{/if}}{{#if (and has.browserstackWeb has.testmuAiWeb)}} or {{/if}}{{#if has.testmuAiWeb}}`TESTMU_BROWSER=MicrosoftEdge`{{/if}} for Edge{{/if}}.{{/if}}{{#if (and cs.playwrightWeb has.sauceLabsWeb)}} Sauce Labs runs only the Playwright versions it lists: a newer one is refused until
   it is supported.{{/if}}
   An error of `CloudBrowser` shows `***` in place of the keys{{#if (and cs.playwrightWeb (or has.browserstackWeb has.testmuAiWeb))}} and of the query of an endpoint: the Playwright endpoints
   of {{#if has.browserstackWeb}}BrowserStack{{/if}}{{#if (and has.browserstackWeb has.testmuAiWeb)}} and {{/if}}{{#if has.testmuAiWeb}}TestMu AI{{/if}} carry the keys in their query (`wss://…?caps=…`), which Playwright leaves

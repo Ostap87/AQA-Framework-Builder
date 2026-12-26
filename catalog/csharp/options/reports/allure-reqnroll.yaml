@@ -1,0 +1,78 @@
+id: allure-reqnroll
+step: reports
+name: Allure Report (Allure.Reqnroll)
+summary:
+  en: >-
+    Allure.Reqnroll 2.15.0 writes allure-results for every Reqnroll scenario on NUnit, xUnit v3 and MSTest: the Gherkin
+    steps with their tables, the examples, and the screenshot of a failed browser scenario, with the secrets hidden.
+  uk: >-
+    Allure.Reqnroll 2.15.0 пише allure-results для кожного сценарію Reqnroll на NUnit, xUnit v3 і MSTest: кроки Gherkin з
+    їхніми таблицями, приклади та знімок екрана упалого браузерного сценарію, з прихованими секретами.
+details:
+  en: >-
+    Why chosen: the Allure report of a BDD project shows the scenarios step by step, as they are written, next to their
+    history. What is generated: the package (a Reqnroll plugin, so the bindings need no attribute), allureConfig.json
+    and Hooks/AllureResults.cs. The adapter copies tables, doc strings, examples and errors as they are, so it writes to
+    allure-raw/, and after the run the hook publishes them to allure-results/ with *** for the values that a variable,
+    a column, a parameter or a JSON field named password, token, secret, API key or the like gives away;
+    AllureResults.Hide(value) hides any other value. A
+    failed browser scenario attaches its screenshot and Playwright trace or page source; with ALLURE_TOKEN (Allure
+    TestOps) the trace is left out unless SEND_PLAYWRIGHT_TRACES=true. Tags such as @allure.label.owner:qa set the
+    labels. The report shows the scenarios only: the test classes next to them are in the TRX and JUnit XML results. The
+    HTML report is built by the Allure command-line tool, installed separately. Apache-2.0. When not: the tests are classic
+    (Allure.NUnit reports those), or Reqnroll's own HTML report is enough.
+  uk: >-
+    Чому обирають: звіт Allure проєкту BDD показує сценарії крок за кроком, як їх написано, поруч з їхньою історією. Що
+    генерується: пакет (плагін Reqnroll, тож прив'язкам не потрібен атрибут), allureConfig.json і
+    Hooks/AllureResults.cs. Адаптер копіює таблиці, багаторядкові тексти, приклади й помилки як є, тому пише їх в
+    allure-raw/, а після прогону хук публікує їх в allure-results/ з *** замість значень, які видає назва змінної, стовпця,
+    параметра чи поля JSON: password, token, secret, API key тощо; AllureResults.Hide(value) приховує будь-яке інше
+    значення. Упалий
+    браузерний сценарій додає знімок екрана й трасу Playwright або код сторінки; з ALLURE_TOKEN (Allure TestOps) траса не
+    додається, якщо не задано SEND_PLAYWRIGHT_TRACES=true. Теги на зразок @allure.label.owner:qa задають мітки. Звіт
+    показує лише сценарії: тестові класи поруч із ними є в результатах TRX і JUnit XML. HTML-звіт будує інструмент
+    командного рядка Allure, який встановлюється окремо. Apache-2.0. Коли не підходить: тести класичні (про них
+    звітує Allure.NUnit) або вистачає власного HTML-звіту Reqnroll.
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+  note:
+    en: The NuGet package declares its licence as a file (Apache-2.0), not as an SPDX expression.
+    uk: Пакет NuGet оголошує ліцензію файлом (Apache-2.0), а не SPDX-виразом.
+constraints:
+  - type: requiresAnyOf
+    options: [reqnroll]
+    reason:
+      en: A Reqnroll plugin that reports the Gherkin scenarios; choose Reqnroll in the Test approach step.
+      uk: Плагін Reqnroll, який звітує про сценарії Gherkin; оберіть Reqnroll на кроці «Підхід до тестів».
+    fixStep: approach
+  - type: conflictsWith
+    options: [allure]
+    reason:
+      en: >-
+        Allure.NUnit reports classic NUnit tests and does not work with Reqnroll; one Allure adapter per project, so
+        remove Allure Report (Allure.NUnit).
+      uk: >-
+        Allure.NUnit звітує про класичні тести NUnit і не працює з Reqnroll; у проєкті має бути один адаптер Allure, тож
+        приберіть Allure Report (Allure.NUnit).
+    fixStep: reports
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 2.15.0
+    artifacts: []
+    nuget:
+      - id: Allure.Reqnroll
+        version: 2.15.0
+templates: [reports-allure-reqnroll]
+verifiedAt: "2026-12-26"
+sourceUrls:
+  - https://www.nuget.org/packages/Allure.Reqnroll/2.15.0
+  - https://allurereport.org/docs/reqnroll/
+  - https://allurereport.org/docs/reqnroll-reference/
+docsUrl: https://allurereport.org/docs/reqnroll/
+githubRepo: allure-framework/allure-csharp

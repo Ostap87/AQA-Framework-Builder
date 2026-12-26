@@ -1,0 +1,68 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Atata Nunit Single",
+    "artifactId": "cs-atata-nunit-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csatatanunitsingle",
+    "version": "0.1.0",
+    "description": "Atata on NUnit in Edge with RestSharp, retries, the English tutorial and AGENTS.md",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "atata"
+    ],
+    "browsers": [
+      "edge"
+    ],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "agents-md"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "retries"
+    ],
+    "infrastructure": [],
+    "learning": [
+      "tutorial-en"
+    ],
+    "mobile": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 10,
+    "fullTestsMax": 10,
+    "fullRunExceedsSmoke": true
+  }
+}

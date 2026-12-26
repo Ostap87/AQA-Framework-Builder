@@ -1,0 +1,76 @@
+id: fluentmigrator
+step: db
+name: FluentMigrator
+summary:
+  en: >-
+    FluentMigrator 8.0.1, migrations as C# classes: Db/DatabaseMigrator.cs runs the [Migration] classes in number order,
+    each once, and the example Db/Migrations/CreateUsers.cs creates the users table. The runner of each chosen database
+    is added automatically.
+  uk: >-
+    FluentMigrator 8.0.1 — міграції як класи C#: Db/DatabaseMigrator.cs виконує класи [Migration] у порядку номерів,
+    кожен один раз, а приклад Db/Migrations/CreateUsers.cs створює таблицю users. Раннер для кожної обраної БД додається
+    автоматично.
+details:
+  en: >-
+    Why chosen: a database-independent fluent C# API (Create.Table(...).WithColumn(...)) that writes the SQL of each
+    database, recorded in a VersionInfo table; the closest .NET match to Liquibase. DatabaseMigrator builds the runner
+    with Microsoft.Extensions.DependencyInjection (from FluentMigrator.Runner.Core) and replaces UsersSchema. Only the
+    runners of the chosen databases are added (FluentMigrator.Runner.Postgres, .MySql, .SqlServer, .Oracle, .SQLite
+    8.0.1), not the FluentMigrator.Runner package that brings all of them. Apache-2.0. When not: you prefer plain SQL
+    scripts (DbUp).
+  uk: >-
+    Чому обирають: незалежний від БД fluent-API на C# (Create.Table(...).WithColumn(...)), який пише SQL кожної БД і
+    записує міграції в таблицю VersionInfo; найближчий аналог Liquibase у .NET. DatabaseMigrator будує раннер через
+    Microsoft.Extensions.DependencyInjection (з FluentMigrator.Runner.Core) і замінює UsersSchema. Додаються лише
+    раннери обраних БД (FluentMigrator.Runner.Postgres, .MySql, .SqlServer, .Oracle, .SQLite 8.0.1), а не пакет
+    FluentMigrator.Runner, що приносить усі. Apache-2.0. Коли не підходить: віддаєте перевагу звичайним SQL-скриптам
+    (DbUp).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+constraints:
+  - type: requiresAnyOf
+    options: [ado-net, dapper, ef-core]
+    reason:
+      en: FluentMigrator migrates a SQL database, so it needs a data access library (ADO.NET, Dapper or Entity Framework Core).
+      uk: FluentMigrator мігрує SQL-БД, тож йому потрібна бібліотека доступу до БД (ADO.NET, Dapper чи Entity Framework Core).
+    fixStep: db
+  - type: conflictsWith
+    options: [dbup]
+    reason:
+      en: A project uses one migration tool; FluentMigrator and DbUp cannot be combined.
+      uk: У проєкті один інструмент міграцій; FluentMigrator і DbUp не поєднуються.
+    fixStep: db
+    alternatives: [dbup]
+depth: wired
+module: root
+autoInclude:
+  - option: fluentmigrator-postgresql
+    ifSelected: [postgresql]
+  - option: fluentmigrator-mysql
+    ifSelected: [mysql, mariadb]
+  - option: fluentmigrator-sqlserver
+    ifSelected: [mssql]
+  - option: fluentmigrator-oracle
+    ifSelected: [oracle]
+  - option: fluentmigrator-sqlite
+    ifSelected: [sqlite]
+versions:
+  - label: current
+    version: 8.0.1
+    artifacts: []
+    nuget:
+      - id: FluentMigrator
+        version: 8.0.1
+      - id: FluentMigrator.Runner.Core
+        version: 8.0.1
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/FluentMigrator/8.0.1
+  - https://www.nuget.org/packages/FluentMigrator.Runner.Core/8.0.1
+  - https://github.com/fluentmigrator/fluentmigrator/blob/main/LICENSE.txt
+docsUrl: https://fluentmigrator.github.io/
+githubRepo: fluentmigrator/fluentmigrator

@@ -4,6 +4,7 @@ import { directDependencies } from '@fb/engine';
 import type { CatalogMetrics, Criterion, CriterionValue, ImplicitDefault, Lang, Language, Option, OptionId, VersionVariant } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
+import { isNuget, packageMetrics } from '../model/popularity.ts';
 import { DefaultBadge } from './Badges.tsx';
 
 export interface CompareTableProps {
@@ -42,29 +43,33 @@ function dependencies(option: Option, language: Language): string[] {
   return variant === undefined ? [] : directDependencies(variant, language).map((d) => (d.ecosystem === 'maven' ? d.key : d.ecosystem === 'nuget' ? d.pkg.id : d.pkg.name));
 }
 
-/** The title of the metrics column: GitHub, plus npm (plan 7i2) or PyPI (plan 9i) when packages have downloads. */
-function metricsTitle(metrics: CatalogMetrics): 'compare.github' | 'compare.githubNpm' | 'compare.githubPypi' {
+/** The title of the metrics column: GitHub, plus npm (plan 7i2), PyPI (plan 9i) or NuGet (plan 10i) when packages have downloads. */
+function metricsTitle(metrics: CatalogMetrics): 'compare.github' | 'compare.githubNpm' | 'compare.githubPypi' | 'compare.githubNuget' {
   if (metrics.packages === undefined) return 'compare.github';
+  if (isNuget(metrics)) return 'compare.githubNuget';
   return metrics.downloadsSource?.startsWith('https://pypistats.org/') === true ? 'compare.githubPypi' : 'compare.githubNpm';
 }
 
-/** npm packages (plan 7i2) or PyPI projects (plan 9i) of the default variant that have metrics, in catalog order. */
+/** npm packages (plan 7i2), PyPI projects (plan 9i) or NuGet packages (plan 10i) of the default variant that have metrics, in catalog order. */
 function measuredPackages(option: Option, metrics: CatalogMetrics): string[] {
   const variant = option.versions.find((v) => v.label === 'current' && v.requiresAnyOf === undefined) ?? option.versions[0];
+  if (isNuget(metrics)) return (variant?.nuget ?? []).map((p) => p.id).filter((id) => packageMetrics(metrics, id) !== undefined);
   return (variant?.packages ?? []).map((p) => p.name).filter((name) => metrics.packages?.[name] !== undefined);
 }
 
 /**
  * Stars, last push and latest release of the option's repository, or "not on GitHub"; for npm packages (plan 7i2) the
- * repository of the first measured package when the option names none, and each package's weekly downloads.
+ * repository of the first measured package when the option names none, and each package's weekly (NuGet: total) downloads.
  */
 function githubCell(option: Option, metrics: CatalogMetrics, lang: Lang, t: ReturnType<typeof useT>): ReactNode {
   const packages = measuredPackages(option, metrics);
-  const repoName = option.githubRepo ?? packages.map((p) => metrics.packages![p]!.repository).find((r) => r !== null) ?? undefined;
+  const repoName = option.githubRepo ?? packages.map((p) => packageMetrics(metrics, p)!.repository).find((r) => r !== null) ?? undefined;
   const repo = repoName === undefined ? undefined : metrics.repositories[repoName];
-  const downloads = packages.map((p) => (
-    <li key={`npm-${p}`}>{t('compare.downloads', { name: p, count: numberFormat(lang).format(metrics.packages![p]!.weeklyDownloads) })}</li>
-  ));
+  const downloads = packages.map((p) => {
+    const { weeklyDownloads, totalDownloads } = packageMetrics(metrics, p)!;
+    const key = totalDownloads === undefined ? 'compare.downloads' : 'compare.totalDownloads';
+    return <li key={`npm-${p}`}>{t(key, { name: p, count: numberFormat(lang).format(totalDownloads ?? weeklyDownloads ?? 0) })}</li>;
+  });
   if (repo === undefined) {
     if (downloads.length === 0) return <span className="compare-none">{t('compare.noGithub')}</span>;
     return (

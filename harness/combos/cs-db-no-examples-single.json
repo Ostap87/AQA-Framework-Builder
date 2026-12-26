@@ -1,0 +1,62 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db No Examples Single",
+    "artifactId": "cs-db-no-examples-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbnoexamplessingle",
+    "version": "0.1.0",
+    "description": "Every data access library on SQLite and PostgreSQL with DbUp and Testcontainers, without examples",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": false
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "ado-net",
+      "dapper",
+      "ef-core",
+      "sqlite",
+      "postgresql",
+      "dbup",
+      "testcontainers"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 0,
+    "smokeTestsMax": 0,
+    "fullTestsMin": 0,
+    "fullTestsMax": 0,
+    "fullRunExceedsSmoke": false,
+    "docker": true,
+    "dockerTests": 0
+  }
+}

@@ -8,7 +8,7 @@ import { loadCatalogFromDir } from '../src/fs-catalog.ts';
 // Change them only together with a new check of the sources (docs/decisions.md, R-J620 and after).
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
-const LANGUAGES = ['java', 'typescript', 'python'] as const;
+const LANGUAGES = ['java', 'typescript', 'python', 'csharp'] as const;
 const IDS = ['government', 'media', 'edtech', 'medical'] as const;
 type Language = (typeof LANGUAGES)[number];
 type Text = { en: string; uk: string };
@@ -192,6 +192,22 @@ const DRM_HOW_TO: Record<Language, Text> = {
       '["--disable-component-update"] до словника, який фікстура browser_type_launch_args повертає для chromium.',
     ].join(' '),
   },
+  csharp: {
+    en: [
+      'If Playwright drives the browser, set PW_CHANNEL=chrome (or msedge) for Chrome or Edge and run dotnet test --',
+      "Playwright.BrowserName=chromium; Playwright's default argument --disable-component-update can leave even branded Chrome and",
+      'Edge without Widevine, so for Widevine checks add',
+      "<IgnoreDefaultArgs>['--disable-component-update']</IgnoreDefaultArgs> to LaunchOptions in .runsettings (with Reqnroll,",
+      'set BROWSER=chromium and IgnoreDefaultArgs in Hooks/PlaywrightHost.cs).',
+    ].join(' '),
+    uk: [
+      'Якщо браузером керує Playwright, для Chrome чи Edge задайте PW_CHANNEL=chrome (або msedge) і запускайте',
+      'dotnet test -- Playwright.BrowserName=chromium; Widevine може бути',
+      'недоступним навіть у фірмових Chrome і Edge через типовий аргумент Playwright --disable-component-update, тож для',
+      "перевірок Widevine додайте <IgnoreDefaultArgs>['--disable-component-update']</IgnoreDefaultArgs> до LaunchOptions у",
+      '.runsettings (з Reqnroll — задайте BROWSER=chromium і IgnoreDefaultArgs у Hooks/PlaywrightHost.cs).',
+    ].join(' '),
+  },
 };
 
 const catalogs = {} as Record<Language, Catalog>;
@@ -249,7 +265,7 @@ describe.each(LANGUAGES)('%s preset wording (plan y2)', (language) => {
 
   // R-YR4: the notes are the same with Selenium, whose project has none of these files, commands or settings.
   it('media names the Playwright commands and settings of the project only under a condition', () => {
-    const PROJECT_FACT = /-Dbrowser\.name|PlaywrightFactory|setIgnoreDefaultArgs|--browser-channel|browser_type_launch_args|channel:|launchOptions/;
+    const PROJECT_FACT = /-Dbrowser\.name|PlaywrightFactory|setIgnoreDefaultArgs|--browser-channel|browser_type_launch_args|channel:|launchOptions|PW_CHANNEL|IgnoreDefaultArgs|\.runsettings/;
     for (const [lang, condition] of [['en', 'If Playwright drives the browser, '], ['uk', 'Якщо браузером керує Playwright, ']] as const) {
       const sentences = notes(language, 'media').flatMap((n) => n[lang].split(/(?<=[^.]\.) (?=[A-ZА-ЯІЇЄҐ])/));
       const facts = sentences.filter((s) => PROJECT_FACT.test(s));
@@ -305,6 +321,10 @@ describe('sources of the preset wording (plan y2)', () => {
 
   it('python media cites the pytest plugin options', () => {
     expect(preset('python', 'media').sourceUrls).toContain('https://playwright.dev/python/docs/test-runners');
+  });
+
+  it('csharp media cites the .NET runner settings', () => {
+    expect(preset('csharp', 'media').sourceUrls).toContain('https://playwright.dev/dotnet/docs/test-runners');
   });
 
   it.each(LANGUAGES)('%s: the date the sources were checked', (language) => {

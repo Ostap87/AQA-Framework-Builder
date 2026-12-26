@@ -1,0 +1,65 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Reqnroll Di Mstest Atata Single",
+    "artifactId": "cs-reqnroll-di-mstest-atata-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csreqnrolldimstestatatasingle",
+    "version": "0.1.0",
+    "description": "Reqnroll on MSTest with Microsoft.Extensions.DependencyInjection, Atata in Edge and RestSharp",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "reqnroll"
+    ],
+    "web": [
+      "atata"
+    ],
+    "browsers": [
+      "edge"
+    ],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [],
+    "data": [],
+    "config": [
+      "reqnroll-di"
+    ],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "adr",
+      "agents-md"
+    ],
+    "vcs": [
+      "azure-repos"
+    ],
+    "ci": [
+      "azure-pipelines"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": [],
+    "mobile": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true
+  }
+}

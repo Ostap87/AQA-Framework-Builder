@@ -1,0 +1,77 @@
+id: oracle
+step: db
+name: Oracle Database (ODP.NET)
+summary:
+  en: >-
+    Oracle.ManagedDataAccess.Core 23.26.401 (ODP.NET Core), Oracle's ADO.NET driver. It is free to use under the Oracle
+    Free Distribution, Hosting, and Use Terms and Conditions.
+  uk: >-
+    Oracle.ManagedDataAccess.Core 23.26.401 (ODP.NET Core) — ADO.NET-драйвер від Oracle. Безкоштовний за умовами Oracle
+    Free Distribution, Hosting, and Use Terms and Conditions.
+details:
+  en: >-
+    Why chosen: the official, fully managed driver, published on NuGet. It is free to use under the Oracle Free
+    Distribution, Hosting, and Use Terms and Conditions (see the license note), which is not an open-source license, so
+    it is marked restrictive. Named parameters use a colon (:name), and ODP.NET binds them by position by default
+    (OracleCommand.BindByName is false), so the generated code adds them in the order of the SQL. Set DbProvider to
+    oracle and DbConnectionString (the TEST_DBCONNECTIONSTRING variable; with Microsoft.Extensions.Configuration also a
+    user secret, with DotNetEnv also .env; never Git) to an Oracle database you own: the repository tests create the
+    users table when it is missing and delete only the users they add; without the setting they are ignored. With
+    Testcontainers they run against gvenzl/oracle-free:23-slim-faststart in a container instead, in the Docker run: its
+    scripts are Apache-2.0, and the Oracle Database Free inside is under Oracle's own Free Use Terms and Conditions.
+    When not: your policy requires an OSI-approved license.
+  uk: >-
+    Чому обирають: офіційний повністю керований драйвер, опублікований у NuGet. Безкоштовний за умовами Oracle Free
+    Distribution, Hosting, and Use Terms and Conditions (див. примітку до ліцензії) — це не ліцензія відкритого коду,
+    тому позначений як обмежувальний. Іменовані параметри пишуться з двокрапкою (:name), а ODP.NET за замовчуванням
+    зв'язує їх за позицією (OracleCommand.BindByName = false), тож згенерований код додає їх у порядку SQL. Задайте
+    DbProvider = oracle і DbConnectionString (змінна TEST_DBCONNECTIONSTRING; з Microsoft.Extensions.Configuration —
+    також секрет користувача, з DotNetEnv — також .env; ніколи не Git) для БД Oracle, яка вам належить: тести
+    репозиторію створюють таблицю users, якщо її немає, і видаляють лише тих користувачів, яких додали; без
+    налаштування вони пропускаються. З Testcontainers вони натомість виконуються на gvenzl/oracle-free:23-slim-faststart
+    у контейнері, у запуску Docker: скрипти образу під Apache-2.0, а Oracle Database Free всередині — за окремими
+    умовами Oracle Free Use Terms and Conditions. Коли не підходить: ваша політика вимагає ліцензії, схваленої OSI.
+status: active
+pricing:
+  model: free
+license:
+  spdx: LicenseRef-Oracle-Free-Distribution-Hosting-Use
+  restrictive: true
+  note:
+    en: >-
+      Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 (LICENSE.txt of the package), not an
+      SPDX-listed or open-source license. You may use, host and redistribute the unmodified driver, also inside a paid
+      product that adds substantial value, if every distribution includes a copy of the license, you charge no extra
+      fee for the driver, keep Oracle's notices, comply with export control laws and do not modify, reverse engineer
+      or decompile it. Read the terms before use:
+      https://www.nuget.org/packages/Oracle.ManagedDataAccess.Core/23.26.401/License
+    uk: >-
+      Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 (LICENSE.txt пакета) — не з переліку SPDX і
+      не ліцензія відкритого коду. Незмінний драйвер можна використовувати, хостити й поширювати, зокрема в платному
+      продукті, що додає суттєву цінність, якщо кожне поширення містить копію ліцензії, за драйвер не береться
+      додаткова плата, позначки Oracle збережено, дотримано законів про експортний контроль, а драйвер не змінюють, не
+      декомпілюють і не досліджують зворотною розробкою. Прочитайте умови перед використанням:
+      https://www.nuget.org/packages/Oracle.ManagedDataAccess.Core/23.26.401/License
+constraints:
+  - type: requiresAnyOf
+    options: [ado-net, dapper, ef-core]
+    reason:
+      en: A database driver needs a data access library (ADO.NET, Dapper or Entity Framework Core).
+      uk: Драйверу БД потрібна бібліотека доступу до БД (ADO.NET, Dapper чи Entity Framework Core).
+    fixStep: db
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 23.26.401
+    artifacts: []
+    nuget:
+      - id: Oracle.ManagedDataAccess.Core
+        version: 23.26.401
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Oracle.ManagedDataAccess.Core/23.26.401
+  - https://www.nuget.org/packages/Oracle.ManagedDataAccess.Core/23.26.401/License
+  - https://github.com/gvenzl/oci-oracle-free
+docsUrl: https://docs.oracle.com/en/database/oracle/oracle-database/23/odpnt/

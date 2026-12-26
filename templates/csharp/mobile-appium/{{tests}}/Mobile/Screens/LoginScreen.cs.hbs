@@ -1,0 +1,19 @@
+{{#if project.includeExamples}}
+using OpenQA.Selenium;
+
+namespace {{cs.name}}.Mobile.Screens;
+
+/// <summary>
+/// Example screen object: a login screen whose fields carry the accessibility ids username, password and login.
+/// Replace them with those of your app (Appium Inspector shows them).
+/// </summary>
+public sealed class LoginScreen(IWebDriver driver) : BaseScreen(driver)
+{
+    public void LogIn(string user, string secret)
+    {
+        ByAccessibilityId("username").SendKeys(user);
+        ByAccessibilityId("password").SendKeys(secret);
+        ByAccessibilityId("login").Click();
+    }
+}
+{{/if}}

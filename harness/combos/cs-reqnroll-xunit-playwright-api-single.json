@@ -1,0 +1,64 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Reqnroll Xunit Playwright Api Single",
+    "artifactId": "cs-reqnroll-xunit-playwright-api-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csreqnrollxunitplaywrightapisingle",
+    "version": "0.1.0",
+    "description": "Reqnroll on xUnit v3 with Playwright and the Playwright request API as the only API client, JSON test data, the English tutorial",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "xunit-v3"
+    ],
+    "approach": [
+      "reqnroll"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "playwright-api"
+    ],
+    "assertions": [],
+    "data": [
+      "data-json"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": [
+      "tutorial-en"
+    ],
+    "mobile": []
+  },
+  "expect": {
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 11,
+    "fullTestsMax": 11,
+    "fullRunExceedsSmoke": true
+  }
+}

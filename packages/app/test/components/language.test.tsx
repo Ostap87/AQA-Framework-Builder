@@ -242,6 +242,35 @@ describe('Python starters (plan 9i, N2, bundled catalog)', () => {
   });
 });
 
+describe('C# starters and domains (plan 10i, bundled catalog)', () => {
+  setupCleanWizard();
+  const cs = bundledCatalogFor('csharp')!;
+
+  it('the first C# step shows the eleven starters; Use API only sets every step and Multi-module', async () => {
+    const user = userEvent.setup();
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
+    await user.click(languageButton('C#'));
+    expect(cs.starters).toHaveLength(11);
+    for (const s of cs.starters!) expect(screen.queryByRole('button', { name: `Use ${s.title.en}` }), s.id).not.toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Use API only' }));
+    expect(screen.getByRole('status').textContent).toContain('The preset was applied: API only');
+    expect(stored().selection.language).toBe('csharp');
+    expect(stored().selection.structure).toBe('multi');
+    expect(stored().selection.choices).toEqual(cs.starters!.find((s) => s.id === 'api-only')!.choices);
+  });
+
+  it('offers the fourteen domains; Medical / Healthcare selects FHIR', async () => {
+    const user = userEvent.setup();
+    render(<App catalogs={bundledCatalogs} today={FIXTURE_TODAY} />);
+    await user.click(languageButton('C#'));
+    const domain = screen.getByRole('combobox', { name: 'Domain of the system under test' });
+    expect([...(domain as HTMLSelectElement).options].map((o) => o.value)).toEqual(['', ...cs.presets!.map((p) => p.id)]);
+    expect(cs.presets).toHaveLength(14);
+    await user.selectOptions(domain, 'Medical / Healthcare');
+    expect(stored().selection.choices['protocols']).toContain('fhir');
+  });
+});
+
 describe('visited steps per language (plan y4a)', () => {
   setupCleanWizard();
   const visited = () => (stored() as unknown as { visited: string[] }).visited;

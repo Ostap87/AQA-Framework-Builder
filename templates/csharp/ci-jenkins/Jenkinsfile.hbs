@@ -1,6 +1,6 @@
 // Jenkins declarative pipeline for {{commentText project.name}} (Linux agents with the .NET {{runtimeVersion}} SDK of global.json{{#if has.playwright}} and PowerShell{{/if}}).
 // - every build of a branch or pull request (Multibranch Pipeline): {{#if has.dotnetFormat}}the build with the analyzers as errors, the format check, {{/if}}the chosen suite, smoke by default
-// - nightly around 02:00 on the main branch (timer trigger): the full suite (dotnet test)
+// - nightly around 02:00 on the main branch (timer trigger): the full suite (dotnet test{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}})
 // - "Build with Parameters": the chosen suite against the chosen environment
 {{#if has.gitleaks}}
 // - every build except the nightly one first runs the secret scan (gitleaks)
@@ -43,7 +43,7 @@ pipeline {
   }
 
   parameters {
-    choice(name: 'SUITE', choices: ['smoke', 'full'], description: 'Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test)')
+    choice(name: 'SUITE', choices: ['smoke', 'full'], description: 'Test suite: smoke (dotnet test --filter {{cs.attrs.smokeFilter}}) or full (dotnet test{{#if cs.db.fullFilter}} --filter {{cs.db.fullFilter}}{{/if}})')
     choice(name: 'ENV', choices: [{{#each project.environments}}{{#unless @first}}, {{/unless}}'{{this}}'{{/each}}], description: 'Environment (ENV)')
   }
 

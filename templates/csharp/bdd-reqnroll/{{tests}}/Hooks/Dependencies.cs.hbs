@@ -1,0 +1,43 @@
+{{#if cs.reqnrollDi}}
+{{#if (and has.restsharp project.includeExamples)}}
+using {{cs.name}}.Api;
+{{/if}}
+{{#if (and has.web project.includeExamples)}}
+using {{cs.name}}.Steps;
+{{/if}}
+using Microsoft.Extensions.DependencyInjection;
+using Reqnroll.Microsoft.Extensions.DependencyInjection;
+
+namespace {{cs.name}}.Hooks;
+
+/// <summary>
+/// The services of a scenario for Microsoft.Extensions.DependencyInjection: Reqnroll calls this method once, registers
+/// the binding classes and its own contexts itself and creates a scope per scenario, so a scoped service is one instance
+/// per scenario, disposed at its end. A binding class asks for a service in its constructor.
+/// </summary>
+public static class Dependencies
+{
+    [ScenarioDependencies]
+    public static IServiceCollection CreateServices()
+    {
+        var services = new ServiceCollection();
+{{#if has.web}}
+        services.AddScoped<BrowserSession>();
+{{#if project.includeExamples}}
+{{#if cs.playwrightWeb}}
+        services.AddScoped(provider => new LoginSteps(provider.GetRequiredService<BrowserSession>().Page));
+{{else if cs.atata}}
+        services.AddScoped(provider => new LoginSteps(provider.GetRequiredService<BrowserSession>().Session));
+{{else}}
+        services.AddScoped(provider => new LoginSteps(provider.GetRequiredService<BrowserSession>().Driver));
+{{/if}}
+{{/if}}
+{{/if}}
+{{#if (and has.restsharp project.includeExamples)}}
+        // The shared RestSharp client of the run (TestRun disposes it after the last scenario).
+        services.AddScoped(_ => new UsersClient(RestClientFactory.Shared));
+{{/if}}
+        return services;
+    }
+}
+{{/if}}

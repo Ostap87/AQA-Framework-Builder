@@ -1,5 +1,8 @@
+import { registryText } from '../registry-text.ts';
 import type { FreshnessReport, GroupResult, HeldBackRelease } from './check.ts';
 import type { ReviewNote } from './apply.ts';
+import { renderDotnetCi } from './dotnet-ci.ts';
+import type { DotnetCiReport } from './dotnet-ci.ts';
 import { renderPythonCi } from './python-ci.ts';
 import type { PythonCiReport } from './python-ci.ts';
 
@@ -14,6 +17,8 @@ export interface FullReport extends FreshnessReport {
   reviewNotes: ReviewNote[];
   /** A Python catalog (plan 9i, N3): the CI actions of the generator and the Python minors, report-only. */
   pythonCi?: PythonCiReport;
+  /** A C# catalog (plan 10i): setup-dotnet, the container images and the .NET versions, report-only. */
+  dotnetCi?: DotnetCiReport;
 }
 
 export function summaryCounts(report: FreshnessReport): Record<string, number> {
@@ -27,6 +32,9 @@ export function summaryCounts(report: FreshnessReport): Record<string, number> {
     error: count('error'),
     engines: count('engines'),
     requiresPython: count('requires-python'),
+    targetFrameworks: count('target-frameworks'),
+    // Every group with a release the licence rules do not allow, also one on a newer line only (R-C23).
+    licence: report.groups.filter((g) => (g.licence ?? []).length > 0).length,
     newLine: report.groups.filter((g) => g.newLine !== undefined).length,
     generatorUpdates: report.generatorPins.filter((p) => p.status === 'bump').length,
     stale: report.stale.length,
@@ -73,6 +81,16 @@ function pypiIntro(report: FullReport): string {
   );
 }
 
+/** The NuGet wording of the report (plan 10i): only when the catalog has NuGet packages. */
+function nugetIntro(report: FullReport): string {
+  const what = report.registries?.includes('maven') ? 'Maven Central versions of every catalog artifact and nuget.org' : 'nuget.org';
+  return (
+    `${what} versions of every catalog package (plan 10i; rules G9/G11: no pre-releases, no unlisted or deprecated versions, ` +
+    `releases younger than ${report.minAgeDays} days held back, the catalog's version line kept, the target frameworks of the catalog kept: ` +
+    `${(report.targetFrameworks ?? []).join(', ') || 'none'}; a version whose licence the rules of the harness audit do not allow is never proposed, R-C23). `
+  );
+}
+
 /** The Markdown report: the pull request body of the weekly run and the output of a dry run. */
 export function renderMarkdown(report: FullReport): string {
   const counts = summaryCounts(report);
@@ -80,17 +98,18 @@ export function renderMarkdown(report: FullReport): string {
   const packages = report.registries !== undefined;
   const npm = report.registries?.includes('npm') === true;
   const pypi = report.registries?.includes('pypi') === true;
+  const nuget = report.registries?.includes('nuget') === true;
   const maven = !packages || report.registries!.includes('maven');
   const label = packages && !maven ? 'Package' : 'Artifact';
   const lines: string[] = [
     `# Catalog freshness check (${report.today})`,
     '',
-    `${pypi ? pypiIntro(report) : npm ? npmIntro(report) : `Maven Central versions of every catalog artifact (plan 4, C2; rules G9/G11: no pre-releases, releases younger than ${report.minAgeDays} days held back, the catalog's version line kept). `}` +
+    `${nuget ? nugetIntro(report) : pypi ? pypiIntro(report) : npm ? npmIntro(report) : `Maven Central versions of every catalog artifact (plan 4, C2; rules G9/G11: no pre-releases, releases younger than ${report.minAgeDays} days held back, the catalog's version line kept). `}` +
       `${report.applied ? 'This run edited the catalog.' : 'Dry run: nothing was written.'}`,
     '',
     `- Catalog version: ${report.catalogVersion}${report.nextCatalogVersion === undefined ? '' : ` → ${report.nextCatalogVersion}`}`,
     `- Bumps: ${counts.bump}; pins to re-check: ${counts.pin}; held (\`versionHold\`): ${counts.held}; held back (too new): ${counts.heldBack}; ` +
-      `${npm ? `held for \`engines\`: ${counts.engines}; ` : ''}${pypi ? `held for \`Requires-Python\`: ${counts.requiresPython}; ` : ''}up to date: ${counts.upToDate}; errors: ${counts.error}`,
+      `${npm ? `held for \`engines\`: ${counts.engines}; ` : ''}${pypi ? `held for \`Requires-Python\`: ${counts.requiresPython}; ` : ''}${nuget ? `held for the target frameworks: ${counts.targetFrameworks}; licence not allowed: ${counts.licence}; ` : ''}up to date: ${counts.upToDate}; errors: ${counts.error}`,
     `- New version lines available: ${counts.newLine}; ${maven ? `generator constants with an update: ${counts.generatorUpdates}; ` : ''}options not verified for over 90 days: ${counts.stale}`,
     '',
   ];
@@ -132,6 +151,26 @@ export function renderMarkdown(report: FullReport): string {
       ),
     );
   }
+  if (nuget) {
+    lines.push('## Licence not allowed: needs a replacement / потребує заміни (R-C23, never applied)', '');
+    lines.push(
+      ...table(
+        [label, 'Catalog', 'Release', 'Licence', 'Why', 'Options'],
+        report.groups.flatMap((g) =>
+          (g.licence ?? []).map((l) => [coordinates(g), g.version, `${l.version}${l.newLine === true ? ' (new line)' : ''}`, registryText(l.licence), registryText(l.problem), options(g)]),
+        ),
+      ),
+    );
+    lines.push('## Held: newer releases drop a target framework of the catalog (not applied)', '');
+    lines.push(
+      ...table(
+        [label, 'Catalog', 'Skipped release', 'Target frameworks', 'Drops', 'Options'],
+        report.groups.flatMap((g) =>
+          (g.targetFrameworks ?? []).map((e) => [coordinates(g), g.version, e.version, registryText(e.frameworks.join(', ')), e.drops.join(', '), options(g)]),
+        ),
+      ),
+    );
+  }
   if (packages) {
     lines.push('## Packages of one group that differ (bumped together only to a version every package has)', '');
     lines.push(...table([label, 'Catalog', 'Note', 'Options'], report.groups.flatMap((g) => (g.notes ?? []).map((n) => [coordinates(g), g.version, n, options(g)]))));
@@ -167,8 +206,8 @@ export function renderMarkdown(report: FullReport): string {
     ),
   );
   const errors = [
-    ...groups('error').map((g) => [coordinates(g), g.version, g.errors.join('; ')]),
-    ...report.generatorPins.filter((p) => p.status === 'error').map((p) => [p.key, p.version, p.errors.join('; ')]),
+    ...groups('error').map((g) => [coordinates(g), g.version, registryText(g.errors.join('; '))]),
+    ...report.generatorPins.filter((p) => p.status === 'error').map((p) => [p.key, p.version, registryText(p.errors.join('; '))]),
   ];
   lines.push('## Errors (not checked this run)', '');
   lines.push(...table([label, 'Catalog', 'Error'], errors));
@@ -193,6 +232,7 @@ export function renderMarkdown(report: FullReport): string {
   lines.push('## Options not verified for over 90 days (C1)', '');
   lines.push(...table(['Option', 'Verified', 'Days'], report.stale.map((s) => [s.optionId, s.verifiedAt, String(s.ageDays)])));
   if (report.pythonCi !== undefined) lines.push(...renderPythonCi(report.pythonCi));
+  if (report.dotnetCi !== undefined) lines.push(...renderDotnetCi(report.dotnetCi));
   if (report.changedFiles.length > 0) {
     lines.push(`## ${report.applied ? 'Changed' : 'Would change'} files`, '', ...report.changedFiles.map((f) => `- \`${f}\``), '');
   }

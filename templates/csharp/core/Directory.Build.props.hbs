@@ -1,4 +1,4 @@
-{{#if cs.playwright}}
+{{#if cs.playwrightSettings}}
 <!-- TreatAsLocalProperty: the run settings after the double dash of dotnet test keep the PW_CHANNEL channel below. -->
 <Project TreatAsLocalProperty="VSTestCLIRunSettings">
 {{else}}
@@ -47,7 +47,7 @@
     <SonarQubeTestProject>false</SonarQubeTestProject>
   </PropertyGroup>
 {{/if}}
-{{#if cs.playwright}}
+{{#if cs.playwrightSettings}}
   <!--
     PW_CHANNEL=msedge (or chrome) runs the tests in the installed Microsoft Edge (or Google Chrome) instead of Playwright's
     own Chromium: run settings files do not expand environment variables, so the channel is passed to dotnet test here.

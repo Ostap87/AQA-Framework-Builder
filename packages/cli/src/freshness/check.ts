@@ -3,6 +3,9 @@ import type { MavenClient } from './maven.ts';
 import type { NpmClient, NpmPackument } from './npm.ts';
 import { comparePep440, isCatalogRelease, supportsPythonMinor } from './pep440.ts';
 import type { PypiClient, PypiProject, PypiRelease } from './pypi.ts';
+import { releaseLicence } from './nuget-licence-gate.ts';
+import { compareNugetVersions, isNugetPreRelease, nearestFramework, normalizeNugetVersion } from './nuget-version.ts';
+import type { NugetClient, NugetPackageInfo, NugetRelease } from './nuget.ts';
 import { compareNpmVersions, continuesPreRelease, isNpmPreRelease, supportsNodeMajor } from './semver.ts';
 import { collectTargets, coordinateOf, groupTargets } from './targets.ts';
 import type { CatalogFile, Group, PackageRegistry, UncheckedVersion } from './targets.ts';
@@ -10,9 +13,20 @@ import { compareVersions, isPreRelease, lineDepth, lineOf, sameQualifier } from 
 
 /**
  * `engines` (plan 7i2): every newer release on the line drops a Node.js major the catalog supports; `requires-python`
- * (plan 9i): every newer release on the line drops a Python minor the catalog supports.
+ * (plan 9i): every newer release on the line drops a Python minor the catalog supports; `target-frameworks` (plan 10i): the
+ * same for a .NET version of a C# catalog; `licence` (plan 10i, R-C23): no newer release on the line has an allowed licence.
  */
-export type GroupStatus = 'bump' | 'up-to-date' | 'held-back' | 'pin' | 'held' | 'error' | 'engines' | 'requires-python';
+export type GroupStatus =
+  | 'bump'
+  | 'up-to-date'
+  | 'held-back'
+  | 'pin'
+  | 'held'
+  | 'error'
+  | 'engines'
+  | 'requires-python'
+  | 'target-frameworks'
+  | 'licence';
 
 export interface HeldBackRelease {
   version: string;
@@ -36,6 +50,27 @@ export interface RequiresPythonHeldRelease {
   requiresPython?: string;
   /** The Python minors of the catalog (`3.12`) the release no longer supports. */
   drops: string[];
+}
+
+/** A newer NuGet release skipped because it drops a target framework of the catalog (plan 10i). */
+export interface FrameworksHeldRelease {
+  version: string;
+  /** The target frameworks the release declares dependencies for (of the first package that drops one). */
+  frameworks: string[];
+  /** The target frameworks of the catalog (`net10.0`) the release no longer supports. */
+  drops: string[];
+}
+
+/**
+ * A newer NuGet release the licence rules do not allow (plan 10i, R-C23): never proposed; the package needs a
+ * replacement, or a person reads the new licence and extends the rules.
+ */
+export interface LicenceHeldRelease {
+  version: string;
+  licence: string;
+  problem: string;
+  /** The release is on a newer version line, which the catalog does not move to by itself. */
+  newLine?: true;
 }
 
 export interface TargetRef {
@@ -65,13 +100,17 @@ export interface GroupResult {
   holds: string[];
   errors: string[];
   targets: TargetRef[];
-  /** `npm` or `pypi` for packages (plans 7i2, 9i); absent: Maven. */
+  /** `npm`, `pypi` or `nuget` for packages (plans 7i2, 9i, 10i); absent: Maven. */
   registry?: PackageRegistry;
   /** npm: newer releases skipped for `engines.node` (R-T604); absent when none. */
   engines?: EnginesHeldRelease[];
   /** PyPI: newer releases skipped for `Requires-Python` (plan 9i); absent when none. */
   requiresPython?: RequiresPythonHeldRelease[];
-  /** npm, PyPI: packages of the group whose newest release differs (R-T605); absent when none. */
+  /** NuGet: newer releases skipped for the catalog's target frameworks (plan 10i); absent when none. */
+  targetFrameworks?: FrameworksHeldRelease[];
+  /** NuGet: newer releases skipped for their licence (plan 10i, R-C23); absent when none. */
+  licence?: LicenceHeldRelease[];
+  /** npm, PyPI, NuGet: packages of the group whose newest release differs (R-T605); absent when none. */
   notes?: string[];
 }
 
@@ -112,6 +151,8 @@ export interface FreshnessReport {
   nodeMajors?: number[];
   /** The Python minors of the catalog's `build` options that the PyPI `Requires-Python` check keeps (plan 9i). */
   pythonMinors?: string[];
+  /** The target frameworks (`net10.0`) of the catalog's `build` options that the NuGet check keeps (plan 10i). */
+  targetFrameworks?: string[];
   groups: GroupResult[];
   generatorPins: GeneratorPinResult[];
   unchecked: UncheckedVersion[];
@@ -126,6 +167,8 @@ export interface CheckOptions {
   npm?: NpmClient;
   /** PyPI (plan 9i); needed when the catalog has PyPI packages. */
   pypi?: PypiClient;
+  /** nuget.org (plan 10i); needed when the catalog has NuGet packages. */
+  nuget?: NugetClient;
   /** The registry of the catalog's packages (from catalog.json `language`, plan 9i); default npm. */
   packageRegistry?: PackageRegistry;
 }
@@ -138,6 +181,8 @@ interface Evaluation {
   errors: string[];
   engines?: EnginesHeldRelease[];
   requiresPython?: RequiresPythonHeldRelease[];
+  targetFrameworks?: FrameworksHeldRelease[];
+  licence?: LicenceHeldRelease[];
   notes?: string[];
 }
 
@@ -491,10 +536,190 @@ async function evaluatePypi(
   return result;
 }
 
+/**
+ * The .NET versions of the catalog (plan 10i): the whole numbers (`10`) of its `build` options' variants, each the target
+ * framework `net10.0` of a generated project.
+ */
+export function catalogDotnetMajors(files: CatalogFile[]): number[] {
+  const majors = new Set<number>();
+  for (const f of files) {
+    if (f.option.step !== 'build') continue;
+    for (const variant of f.option.versions ?? []) if (/^\d+$/.test(variant.version)) majors.add(Number(variant.version));
+  }
+  return [...majors].sort((a, b) => a - b);
+}
+
+/**
+ * The options a project with `optionId` has for certain (plan 10i, the rule RESTRICTIVE_LICENCE_OPTIONS): itself,
+ * the only option of a `requiresAnyOf`, and for a hidden option, which only `autoInclude` adds, the options that add it.
+ */
+export function optionsWith(files: CatalogFile[], optionId: string): Set<string> {
+  const byId = new Map(files.map((f) => [f.option.id, f.option]));
+  const found = new Set<string>();
+  const add = (id: string): void => {
+    if (found.has(id)) return;
+    found.add(id);
+    const option = byId.get(id);
+    for (const c of option?.constraints ?? []) if (c.type === 'requiresAnyOf' && c.options.length === 1) add(c.options[0]!);
+    if (option?.status !== 'hidden') return;
+    const sources = files.flatMap((f) =>
+      (f.option.autoInclude ?? []).flatMap((a) => (typeof a === 'string' ? (a === id ? [[f.option.id]] : []) : a.option === id ? [[f.option.id, ...((a.ifSelected ?? []).length === 1 ? a.ifSelected! : [])]] : [])),
+    );
+    // Several ways to add it: only what every one of them has.
+    for (const source of sources[0] ?? []) if (sources.every((s) => s.includes(source))) add(source);
+  };
+  add(optionId);
+  return found;
+}
+
+/** Whether a release has assets for `net<major>.0`; undefined when it declares no target framework at all. */
+function supportsDotnet(release: NugetRelease | undefined, major: number): boolean | undefined {
+  if (release === undefined || release.groups.length === 0) return undefined;
+  return nearestFramework(release.groups.map((g) => g.framework), major) !== undefined;
+}
+
+/**
+ * The NuGet counterpart of `evaluatePypi` (plan 10i): the same line rules (R-P5, R-P6, R-P14) in NuGet order, with
+ * candidates that are listed, not deprecated and no pre-release, the G11 holdback on the publication date, no release
+ * that drops a target framework the catalog version supports, and no release, on the line or on a newer one, whose
+ * licence the rules of the harness audit do not allow (R-C23).
+ */
+async function evaluateNuget(
+  group: Group,
+  catalogVersions: Map<string, Set<string>>,
+  client: NugetClient | undefined,
+  dotnetMajors: number[],
+  files: CatalogFile[],
+  options: CheckOptions,
+): Promise<Evaluation> {
+  const { coordinates, version, lines } = group;
+  const known = (c: string): string[] => [...(catalogVersions.get(c) ?? [version])];
+  const errors: string[] = [];
+  const lineNumbers = (l: string): number => l.split('.').length;
+  for (const l of lines) {
+    if (lineOf(version, lineNumbers(l)) !== l) errors.push(`version ${version} is not on its versionLine ${l}`);
+  }
+  if (client === undefined) return { heldBack: [], errors: [...errors, 'no NuGet client'].sort() };
+  const fixedDepth = Math.max(0, ...lines.map(lineNumbers));
+  const packages = new Map<string, NugetPackageInfo>();
+  await Promise.all(
+    coordinates.map(async (c) => {
+      try {
+        packages.set(c, await client.package(c));
+      } catch (error) {
+        errors.push(`${c}: ${errorText(error)}`);
+      }
+    }),
+  );
+  if (errors.length > 0) return { heldBack: [], errors: errors.sort() };
+
+  const releaseIn = (c: string, v: string): NugetRelease | undefined => packages.get(c)!.releases.find((r) => r.version === normalizeNugetVersion(v));
+  const eligible = (r: NugetRelease): boolean => r.listed && r.deprecation === undefined && !isNugetPreRelease(r.version);
+  const depth = Math.max(fixedDepth, ...coordinates.map((c) => lineDepth(version, known(c))));
+  const perCoordinate = new Map<string, string[]>();
+  let common: Set<string> | undefined;
+  for (const c of coordinates) {
+    const higher = known(c).filter((v) => compareNugetVersions(v, version) > 0);
+    const candidates = packages
+      .get(c)!
+      .releases.filter(
+        (r) =>
+          eligible(r) &&
+          compareNugetVersions(r.version, version) > 0 &&
+          lineOf(r.version, depth) === lineOf(version, depth) &&
+          higher.every((h) => compareNugetVersions(r.version, h) < 0),
+      )
+      .map((r) => r.version);
+    perCoordinate.set(c, candidates);
+    common = new Set(common === undefined ? candidates : candidates.filter((v) => common!.has(v)));
+  }
+
+  const result: Evaluation = { heldBack: [], errors: [] };
+  const newest = (list: string[]): string | undefined => [...list].sort(compareNugetVersions).at(-1);
+  if (coordinates.length > 1) {
+    const newestEach = coordinates.map((c) => [c, newest(perCoordinate.get(c)!) ?? version] as const);
+    if (new Set(newestEach.map(([, v]) => v)).size > 1) {
+      result.notes = [
+        `the packages of this group differ: ${newestEach.map(([c, v]) => `${c} ${v}`).join(', ')}; the group moves only to a version every package has`,
+      ];
+    }
+  }
+
+  // A package with a restrictive licence is allowed only with its own option (RESTRICTIVE_LICENCE_OPTIONS).
+  const sets = [...new Set(group.targets.map((t) => t.optionId))].map((id) => optionsWith(files, id));
+  const chosen = new Set([...(sets[0] ?? [])].filter((id) => sets.every((s) => s.has(id))));
+  const licenceProblem = async (ids: string[], v: string): Promise<LicenceHeldRelease | undefined> => {
+    for (const c of ids) {
+      const release = releaseIn(c, v);
+      if (release === undefined) continue;
+      const verdict = await releaseLicence(client, c, release, dotnetMajors, chosen);
+      if (verdict.problem !== undefined) return { version: v, licence: verdict.licence, problem: verdict.problem };
+    }
+    return undefined;
+  };
+
+  let newLine: string | undefined;
+  for (const c of coordinates) {
+    const catalog = known(c);
+    const highest = catalog.reduce((a, b) => (compareNugetVersions(a, b) >= 0 ? a : b));
+    const depthOfLine = Math.max(fixedDepth, lineDepth(version, catalog));
+    if (highest !== version || depthOfLine === 0) continue;
+    const catalogLines = new Set(catalog.map((v) => lineOf(v, depthOfLine)));
+    for (const r of packages.get(c)!.releases) {
+      if (!eligible(r) || compareNugetVersions(r.version, highest) <= 0 || catalogLines.has(lineOf(r.version, depthOfLine))) continue;
+      if (newLine === undefined || compareNugetVersions(r.version, newLine) > 0) newLine = r.version;
+    }
+  }
+
+  try {
+    for (const candidate of [...(common ?? [])].sort((a, b) => compareNugetVersions(b, a))) {
+      let held: FrameworksHeldRelease | undefined;
+      const dates: (string | undefined)[] = [];
+      for (const c of coordinates) {
+        const current = releaseIn(c, version);
+        const next = releaseIn(c, candidate)!;
+        dates.push(next.publishedAt);
+        const drops = dotnetMajors.filter((m) => supportsDotnet(current, m) !== false && supportsDotnet(next, m) === false);
+        if (drops.length > 0 && held === undefined) held = { version: candidate, frameworks: next.groups.map((g) => g.framework), drops: drops.map((m) => `net${m}.0`) };
+      }
+      if (held !== undefined) {
+        (result.targetFrameworks ??= []).push(held);
+        continue;
+      }
+      const knownDates = dates.filter((d): d is string => d !== undefined).sort();
+      const latest = knownDates[knownDates.length - 1];
+      const complete = knownDates.length === dates.length && latest !== undefined;
+      if (!complete || staleness(latest, options.today).ageDays < options.minAgeDays) {
+        result.heldBack.push(complete ? { version: candidate, releasedAt: latest } : { version: candidate });
+        continue;
+      }
+      const licence = await licenceProblem(coordinates, candidate);
+      if (licence !== undefined) {
+        (result.licence ??= []).push(licence);
+        continue;
+      }
+      result.proposed = candidate;
+      result.proposedReleasedAt = latest;
+      break;
+    }
+    if (newLine !== undefined) {
+      const licence = await licenceProblem(coordinates, newLine);
+      if (licence === undefined) result.newLine = newLine;
+      else (result.licence ??= []).push({ ...licence, newLine: true });
+    }
+  } catch (error) {
+    // A licence finding made before the failure stays: a failed check must not hide it (R-C23).
+    return { heldBack: [], ...(result.licence === undefined ? {} : { licence: result.licence }), errors: [errorText(error)] };
+  }
+  return result;
+}
+
 function statusOf(group: Group, evaluation: Evaluation): GroupStatus {
   if (evaluation.errors.length > 0) return 'error';
   if (evaluation.proposed === undefined) {
     if (evaluation.heldBack.length > 0) return 'held-back';
+    if ((evaluation.licence ?? []).some((l) => l.newLine !== true)) return 'licence';
+    if ((evaluation.targetFrameworks ?? []).length > 0) return 'target-frameworks';
     if ((evaluation.engines ?? []).length > 0) return 'engines';
     return (evaluation.requiresPython ?? []).length > 0 ? 'requires-python' : 'up-to-date';
   }
@@ -520,6 +745,8 @@ export async function checkFreshness(files: CatalogFile[], client: MavenClient, 
   const nodeMajors = hasNpm ? catalogNodeMajors(files) : [];
   const hasPypi = collected.targets.some((t) => t.registry === 'pypi');
   const pythonMinors = hasPypi ? catalogPythonMinors(files) : [];
+  const hasNuget = collected.targets.some((t) => t.registry === 'nuget');
+  const dotnetMajors = hasNuget ? catalogDotnetMajors(files) : [];
 
   const results = await Promise.all(
     groups.map(async (group): Promise<GroupResult> => {
@@ -528,7 +755,9 @@ export async function checkFreshness(files: CatalogFile[], client: MavenClient, 
           ? await evaluateNpm(group.coordinates, group.version, group.lines, catalogVersions, options.npm, nodeMajors, options)
           : group.registry === 'pypi'
             ? await evaluatePypi(group.coordinates, group.version, group.lines, catalogVersions, options.pypi, pythonMinors, options)
-            : await evaluate(group.coordinates, group.version, group.lines, catalogVersions, client, options);
+            : group.registry === 'nuget'
+              ? await evaluateNuget(group, catalogVersions, options.nuget, dotnetMajors, files, options)
+              : await evaluate(group.coordinates, group.version, group.lines, catalogVersions, client, options);
       return withoutUndefined({
         status: statusOf(group, evaluation),
         version: group.version,
@@ -554,6 +783,8 @@ export async function checkFreshness(files: CatalogFile[], client: MavenClient, 
         registry: group.registry,
         engines: (evaluation.engines ?? []).length > 0 ? evaluation.engines : undefined,
         requiresPython: (evaluation.requiresPython ?? []).length > 0 ? evaluation.requiresPython : undefined,
+        targetFrameworks: (evaluation.targetFrameworks ?? []).length > 0 ? evaluation.targetFrameworks : undefined,
+        licence: (evaluation.licence ?? []).length > 0 ? evaluation.licence : undefined,
         notes: evaluation.notes,
       });
     }),
@@ -591,6 +822,7 @@ export async function checkFreshness(files: CatalogFile[], client: MavenClient, 
     minAgeDays: options.minAgeDays,
     ...(hasNpm ? { registries: hasMaven ? ['maven', 'npm'] : ['npm'], nodeMajors } : {}),
     ...(hasPypi ? { registries: hasMaven ? ['maven', 'pypi'] : ['pypi'], pythonMinors } : {}),
+    ...(hasNuget ? { registries: hasMaven ? ['maven', 'nuget'] : ['nuget'], targetFrameworks: dotnetMajors.map((m) => `net${m}.0`) } : {}),
     groups: results,
     generatorPins,
     unchecked: [...collected.unchecked, ...unchecked].sort((a, b) => (order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : 0)),

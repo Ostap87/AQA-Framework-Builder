@@ -1,0 +1,33 @@
+{{#if (and project.includeExamples (or has.adoNet has.dapper has.efCore))}}
+namespace {{cs.name}}.Tests.Db;
+
+/// <summary>
+/// Runs a set-up once per key for the tests of a run (the schema of a database): the first caller runs it while the
+/// others wait, and a key is done only after its set-up succeeded, so a failed or cancelled set-up runs again for the
+/// next caller.
+/// </summary>
+public sealed class OnceGate : IDisposable
+{
+    private readonly SemaphoreSlim gate = new(1, 1);
+    private readonly HashSet<string> done = [];
+
+    public async Task RunOnceAsync(string key, Func<Task> setUp, CancellationToken cancellationToken)
+    {
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (!done.Contains(key))
+            {
+                await setUp();
+                done.Add(key);
+            }
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    public void Dispose() => gate.Dispose();
+}
+{{/if}}

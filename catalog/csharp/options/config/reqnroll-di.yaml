@@ -1,0 +1,66 @@
+id: reqnroll-di
+step: config
+name: Reqnroll with Microsoft.Extensions.DependencyInjection
+summary:
+  en: >-
+    Reqnroll.Microsoft.Extensions.DependencyInjection 3.3.4: the step definitions and hooks get their objects from a
+    Microsoft.Extensions.DependencyInjection container that Hooks/Dependencies.cs fills, instead of Reqnroll's own
+    context injection.
+  uk: >-
+    Reqnroll.Microsoft.Extensions.DependencyInjection 3.3.4: визначення кроків і хуки отримують свої об'єкти з
+    контейнера Microsoft.Extensions.DependencyInjection, який заповнює Hooks/Dependencies.cs, замість власного
+    впровадження контексту Reqnroll.
+details:
+  en: >-
+    Why chosen: the same container as ASP.NET Core and the generic host, so the services of the framework (the browser
+    session, the login steps, the API clients) are registered in one place with an explicit lifetime, and a binding
+    class asks for them in its constructor. The plugin registers the binding classes and Reqnroll's contexts itself.
+    What is generated: Hooks/Dependencies.cs with a [ScenarioDependencies] method that registers the services of a
+    scenario (scoped: a new instance per scenario); the step definitions take the steps facade and the API client in
+    their constructors. Microsoft.Extensions.DependencyInjection is pinned to 11.0.1 (the plugin asks for 6.0.0 or
+    later). BSD-3-Clause, the container MIT. When not: the scenarios share a few plain objects — Reqnroll's built-in
+    context injection needs no registration.
+  uk: >-
+    Чому обирають: той самий контейнер, що в ASP.NET Core і generic host, тож сервіси фреймворку (сесія браузера, кроки
+    входу, API-клієнти) реєструються в одному місці з явним часом життя, а клас прив'язок просить їх у конструкторі.
+    Плагін сам реєструє класи прив'язок і контексти Reqnroll. Що генерується: Hooks/Dependencies.cs з методом
+    [ScenarioDependencies], який реєструє сервіси сценарію (scoped: новий екземпляр на кожен сценарій); визначення
+    кроків отримують фасад кроків і API-клієнт у конструкторі. Microsoft.Extensions.DependencyInjection зафіксовано на
+    11.0.1 (плагін просить 6.0.0 або новіший). BSD-3-Clause, контейнер — MIT. Коли не підходить: сценарії ділять кілька
+    простих об'єктів — вбудованому впровадженню контексту Reqnroll реєстрація не потрібна.
+status: active
+pricing:
+  model: free
+license:
+  spdx: BSD-3-Clause
+  note:
+    en: The plugin is BSD-3-Clause; Microsoft.Extensions.DependencyInjection is MIT.
+    uk: Плагін — BSD-3-Clause; Microsoft.Extensions.DependencyInjection — MIT.
+constraints:
+  - type: requiresAnyOf
+    options: [reqnroll]
+    reason:
+      en: A Reqnroll plugin; choose Reqnroll in the Test approach step.
+      uk: Плагін Reqnroll; оберіть Reqnroll на кроці «Підхід до тестів».
+    fixStep: approach
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 3.3.4
+    artifacts: []
+    nuget:
+      - id: Reqnroll.Microsoft.Extensions.DependencyInjection
+        version: 3.3.4
+      # The plugin depends on Microsoft.Extensions.DependencyInjection 6.0.0 or later; the catalog's Microsoft.Extensions line.
+      - id: Microsoft.Extensions.DependencyInjection
+        version: 11.0.1
+templates: []
+verifiedAt: "2026-12-23"
+sourceUrls:
+  - https://www.nuget.org/packages/Reqnroll.Microsoft.Extensions.DependencyInjection/3.3.4
+  - https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection/11.0.1
+  - https://docs.reqnroll.net/latest/integrations/dependency-injection.html
+docsUrl: https://docs.reqnroll.net/latest/integrations/dependency-injection.html
+githubRepo: reqnroll/Reqnroll

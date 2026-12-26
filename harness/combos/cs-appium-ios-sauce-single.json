@@ -1,0 +1,61 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Appium Ios Sauce Single",
+    "artifactId": "cs-appium-ios-sauce-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csappiumiossaucesingle",
+    "version": "0.1.0",
+    "description": "Appium for iOS with the Sauce Labs preset on MSTest, mobile tests only",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "mstest"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [
+      "agents-md"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": [],
+    "mobile": [
+      "appium-ios",
+      "sauce-labs"
+    ]
+  },
+  "expect": {
+    "smokeTestsMin": 15,
+    "smokeTestsMax": 15,
+    "fullTestsMin": 17,
+    "fullTestsMax": 17,
+    "fullRunExceedsSmoke": true
+  }
+}

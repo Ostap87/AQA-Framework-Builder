@@ -1,0 +1,64 @@
+{
+  "id": "api-db",
+  "order": 5,
+  "title": {
+    "en": "API + database",
+    "uk": "API + база даних"
+  },
+  "summary": {
+    "en": "RestSharp with JSON Schema validation (NJsonSchema) and Dapper against PostgreSQL in Testcontainers, on NUnit. The database tests need Docker.",
+    "uk": "RestSharp із перевіркою JSON Schema (NJsonSchema) і Dapper до PostgreSQL у Testcontainers, на NUnit. Тестам бази даних потрібен Docker."
+  },
+  "harnessCombo": "cs-starter-api-db-multi",
+  "structure": "multi",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "mobile": [],
+    "api": [
+      "restsharp",
+      "njsonschema"
+    ],
+    "protocols": [],
+    "db": [
+      "dapper",
+      "postgresql",
+      "testcontainers"
+    ],
+    "hardware": [],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [],
+    "utilities": [],
+    "tms": [],
+    "nonfunctional": [],
+    "patterns": [
+      "adr"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  }
+}

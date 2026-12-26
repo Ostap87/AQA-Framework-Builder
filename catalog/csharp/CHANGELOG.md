@@ -12,6 +12,130 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.11 - 2026-12-26
+
+Nine new starters, the fourteen domain presets and simple mode for C#; NuGet downloads in the comparison table (plan v4, stage 10i). _(plan v4)_
+
+- Starters and presets select free options only: a paid or restrictive one is a recommendation.
+- Existing selections: only one item of the README changes. It names the IDE versions that can target the .NET version of the project: Visual Studio 2026 18.0 or later (.NET 11: 18.12), Rider 2025.3 or later, or VS Code. Visual Studio 2022 cannot target .NET 10.
+- Complexity in the wizard: Moderate ends at 46 instead of 47, the median of the domain presets, so a selection that scores exactly 47 is now Heavy.
+- Documentation links: AngleSharp, AutoFixture, axe-core for Playwright, StackExchange.Redis, StyleCop.Analyzers and four Testcontainers modules point to working pages again; the ADRs name them.
+
+### Added
+
+- Starter `api-db`.
+- Starter `api-only`.
+- Starter `bdd-reqnroll`.
+- Starter `extended`.
+- Starter `hardware-qat`.
+- Starter `mobile-api`.
+- Starter `protocols`.
+- Starter `web-infrastructure`.
+- Starter `web-nonfunctional`.
+- Domain preset `automotive`.
+- Domain preset `ecommerce`.
+- Domain preset `edtech`.
+- Domain preset `finance`.
+- Domain preset `gaming`.
+- Domain preset `government`.
+- Domain preset `health-fitness`.
+- Domain preset `insurance`.
+- Domain preset `logistics`.
+- Domain preset `media`.
+- Domain preset `medical`.
+- Domain preset `sport-betting`.
+- Domain preset `telecom`.
+- Domain preset `travel`.
+
+## 2026.12.10 - 2026-12-26
+
+Allure report for BDD: Allure.Reqnroll 2.15.0 reports every Reqnroll scenario on NUnit, xUnit v3 and MSTest, with the secrets hidden before the results reach CI or Allure TestOps (plan v3). _(plan v3)_
+
+- Existing selections: only the ADRs change, and with Allure Report 3 one sentence of the README. They name Allure.Reqnroll as an alternative, and the Reqnroll and Allure Report 3 texts say where Allure works.
+
+### Added
+
+- **Allure Report (Allure.Reqnroll)** (`allure-reqnroll`), step `reports`: 2.15.0.
+
+## 2026.12.9 - 2026-12-26
+
+Atata page objects on Selenium WebDriver, BDD with Reqnroll on every runner, and mobile tests with Appium on Android and iOS, on your own Appium server or on BrowserStack and Sauce Labs devices (plan 10g). _(plan 10g)_
+
+- With Reqnroll the scenarios replace the web tests, the configuration tests and the users tests of RestSharp and of the Playwright request API; the other test classes (databases, protocols, infrastructure, utilities, test data) stay next to them. The scenarios open the browser in the cloud of CLOUD_BROWSER or on the Playwright server, like the classic tests. Retries, Allure and the Playwright WebSocket example cannot be chosen with Reqnroll; the option texts say why.
+- A cloud provider has one account for its browsers and its devices: the same BROWSERSTACK_* or SAUCE_* variables. MOBILE_CLOUD chooses the devices, CLOUD_BROWSER the browsers. The device tests were checked without a real cloud session.
+- More type names are reserved in every C# project: an artifact id such as login, session, button, link, command or binding now gets the suffix Framework.
+- Existing selections: the README gives the browser commands for PowerShell too, and the ADRs name Reqnroll, Reqnroll with dependency injection and Atata as alternatives. The remote browser tests name Microsoft.Playwright.Assertions in full: with Snapshooter or Shouldly they did not compile. Without examples the README no longer describes the Docker and cloud tests of remote browsers.
+- SCPI over TCP: closing ScpiInstrument no longer throws after a timeout or while a command is being sent. Before, an ObjectDisposedException could hide the TimeoutException of the query, and an InvalidOperationException came when a command was still on its way. In a project you already generated, replace Hardware/ScpiInstrument.cs with the new version.
+
+### Added
+
+- Wizard step `mobile`.
+- **Appium — Android (UiAutomator2)** (`appium-android`), step `mobile`: 9.1.0.
+- **Appium — iOS (XCUITest)** (`appium-ios`), step `mobile`: 9.1.0.
+- **Atata** (`atata`), step `web`: 4.1.0.
+- **BrowserStack App Automate** (`browserstack`), step `mobile`: n/a.
+- **Reqnroll (BDD)** (`reqnroll`), step `approach`: 3.3.4.
+- **Reqnroll with Microsoft.Extensions.DependencyInjection** (`reqnroll-di`), step `config`: 3.3.4.
+- **Sauce Labs Real Device Cloud** (`sauce-labs`), step `mobile`: n/a.
+
+### Changed
+
+- **SCPI over TCP (generated)** (`scpi-socket`): generated output changed (see the notes).
+
+## 2026.12.8 - 2026-12-26
+
+Databases: ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL, MySQL, MariaDB, SQL Server and Oracle, MongoDB, Redis (Valkey), migrations with DbUp or FluentMigrator, and throwaway servers with Testcontainers, for every runner and both layouts (plan 10d). _(plan 10d)_
+
+- The tests that start a database container carry the Docker category, like the other Docker tests: dotnet test skips them, dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. The containers publish their ports on 127.0.0.1; TESTCONTAINERS_BIND_ADDRESS changes the address.
+- SQL Server, Oracle and the MongoDB server image come under vendor terms or licences that are not OSI-approved; the option texts name them. Entity Framework Core cannot be chosen with MySQL or MariaDB: no provider with an allowed licence supports EF Core 10 yet.
+- The type names of the database code are reserved only in a project with a database option: there an artifact id such as database or migration gets the suffix Framework.
+- Existing selections: with Docker or cloud tests AGENTS.md and the tutorials now say that dotnet test leaves those categories out, and with a CI other than GitHub Actions the README says that no run of the pipeline includes the Docker tests and how to add one. The README of xUnit v3 projects explains the Windows limit of 260 characters for the path of the test program. Nothing else in the output of existing selections changes.
+
+### Added
+
+- Wizard step `db`.
+- **ADO.NET** (`ado-net`), step `db`: .NET.
+- **Dapper** (`dapper`), step `db`: 2.1.100.
+- **DbUp** (`dbup`), step `db`: 6.1.1.
+- **DbUp MySQL and MariaDB support** (`dbup-mysql`), step `db`: 6.1.0 (hidden companion option).
+- **DbUp Oracle Database support** (`dbup-oracle`), step `db`: 6.2.0 (hidden companion option).
+- **DbUp PostgreSQL support** (`dbup-postgresql`), step `db`: 7.0.1 (hidden companion option).
+- **DbUp SQLite support** (`dbup-sqlite`), step `db`: 6.0.4 (hidden companion option).
+- **DbUp SQL Server support** (`dbup-sqlserver`), step `db`: 7.2.0 (hidden companion option).
+- **Entity Framework Core** (`ef-core`), step `db`: 10.0.16.
+- **EF Core Oracle provider** (`ef-core-oracle`), step `db`: 10.23.26400 (hidden companion option).
+- **EF Core PostgreSQL provider (Npgsql)** (`ef-core-postgresql`), step `db`: 10.0.4 (hidden companion option).
+- **EF Core SQLite provider** (`ef-core-sqlite`), step `db`: 10.0.16 (hidden companion option).
+- **EF Core SQL Server provider** (`ef-core-sqlserver`), step `db`: 10.0.16 (hidden companion option).
+- **FluentMigrator** (`fluentmigrator`), step `db`: 8.0.1.
+- **FluentMigrator MySQL and MariaDB runner** (`fluentmigrator-mysql`), step `db`: 8.0.1 (hidden companion option).
+- **FluentMigrator Oracle Database runner** (`fluentmigrator-oracle`), step `db`: 8.0.1 (hidden companion option).
+- **FluentMigrator PostgreSQL runner** (`fluentmigrator-postgresql`), step `db`: 8.0.1 (hidden companion option).
+- **FluentMigrator SQLite runner** (`fluentmigrator-sqlite`), step `db`: 8.0.1 (hidden companion option).
+- **FluentMigrator SQL Server runner** (`fluentmigrator-sqlserver`), step `db`: 8.0.1 (hidden companion option).
+- **MariaDB (MySqlConnector)** (`mariadb`), step `db`: 3.0.0.
+- **MongoDB (MongoDB.Driver)** (`mongodb`), step `db`: 3.14.2.
+- **SQL Server (Microsoft.Data.SqlClient)** (`mssql`), step `db`: 8.0.0.
+- **MySQL (MySqlConnector)** (`mysql`), step `db`: 3.0.0.
+- **Oracle Database (ODP.NET)** (`oracle`), step `db`: 23.26.401.
+- **PostgreSQL (Npgsql)** (`postgresql`), step `db`: 11.0.0.
+- **Redis (StackExchange.Redis)** (`redis`), step `db`: 3.6.0.
+- **SQLite (Microsoft.Data.Sqlite)** (`sqlite`), step `db`: 10.0.16.
+- **Testcontainers** (`testcontainers`), step `db`: 4.17.0.
+- **Testcontainers MariaDB module** (`testcontainers-mariadb`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers MongoDB module** (`testcontainers-mongodb`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers SQL Server module** (`testcontainers-mssql`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers MySQL module** (`testcontainers-mysql`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers Oracle Database module** (`testcontainers-oracle`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers PostgreSQL module** (`testcontainers-postgresql`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers Redis module** (`testcontainers-redis`), step `db`: 4.17.0 (hidden companion option).
+
+### Changed
+
+- **AGENTS.md (instructions for AI coding agents)** (`agents-md`): generated output changed (see the notes).
+- **Tutorial in English** (`tutorial-en`): generated output changed (see the notes).
+- **Tutorial in Ukrainian** (`tutorial-uk`): generated output changed (see the notes).
+
 ## 2026.12.7 - 2026-12-26
 
 Utilities (AWS, Azure and Google Cloud SDKs, MinIO, MailKit, Mailpit, SSH.NET, JWT, Bouncy Castle, AngleSharp, PdfPig, Mapster, NSubstitute, FakeTimeProvider), hardware clients (Modbus, MQTT, OPC UA, SCPI, serial, SNMP), non-functional checks (axe-core for Playwright and Selenium, visual comparison, k6, ZAP, Toxiproxy, NuGet audit), analyzers, SonarQube, Renovate, Object Mother and Loadable Component, for every runner and both layouts (plan 10f). _(plan 10f)_
