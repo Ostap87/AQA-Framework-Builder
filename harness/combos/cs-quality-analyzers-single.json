@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.csqualityanalyzerssingle",
     "version": "0.1.0",
-    "description": "The web and API tests with every code-quality option (StyleCop, Roslynator, the .NET analyzers, Renovate, Sonar), NuGetAudit and the Object Mother",
+    "description": "The web and API tests with every code-quality option (StyleCop, Roslynator, the .NET analyzers, Renovate, Sonar), NuGetAudit and the Object Mother, over the data files, dependency injection, NLog, Shouldly, snapshots, ReportPortal and Qase of stage 10e",
     "environments": [
       "dev",
       "stage"
@@ -33,18 +33,30 @@
     ],
     "hardware": [],
     "assertions": [
-      "awesome-assertions"
+      "shouldly",
+      "snapshot"
     ],
-    "data": [],
+    "data": [
+      "autofixture",
+      "data-csv",
+      "data-yaml",
+      "data-excel"
+    ],
     "config": [
       "ms-configuration",
-      "dotnetenv"
+      "dotnetenv",
+      "ms-di"
     ],
     "logging": [
-      "serilog"
+      "nlog"
     ],
     "utilities": [],
-    "reports": [],
+    "reports": [
+      "reportportal"
+    ],
+    "tms": [
+      "qase"
+    ],
     "nonfunctional": [
       "nuget-audit"
     ],
@@ -71,10 +83,10 @@
     "learning": []
   },
   "expect": {
-    "smokeTestsMin": 4,
-    "smokeTestsMax": 4,
-    "fullTestsMin": 11,
-    "fullTestsMax": 11,
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 24,
+    "fullTestsMax": 24,
     "fullRunExceedsSmoke": true
   }
 }

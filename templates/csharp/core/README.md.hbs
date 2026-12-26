@@ -835,6 +835,7 @@ the build; `dotnet format` fixes most of them.
   the token in the `SONAR_TOKEN` environment variable rather than typed into the command (and so into the shell
   history); the scanner does not read the variable by itself{{#if has.githubActions}}. The sonar job of CI does it when the
   `SONAR_TOKEN` secret exists (`SONAR_HOST_URL` for a SonarQube Server, else SonarQube Cloud with `SONAR_ORGANIZATION`){{/if}}.
+  Give the address of a SonarQube Server as `https://`, so the token is not sent in clear text.
   The scanner is LGPL-3.0; the analyzers it downloads from the server come under the terms of that SonarQube Server or
   SonarQube Cloud. The dotnet-sonarscanner package also bundles Microsoft.CodeCoverage.IO under a proprietary Microsoft
   licence (Microsoft Software License Terms, Microsoft .NET Library); the tool only runs locally or in CI and is not
