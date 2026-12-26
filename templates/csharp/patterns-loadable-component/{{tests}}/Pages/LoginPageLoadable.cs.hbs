@@ -1,0 +1,28 @@
+{{#if project.includeExamples}}
+using OpenQA.Selenium;
+using OpenQA.Selenium.Support.UI;
+
+namespace {{cs.name}}.Pages;
+
+/// <summary>
+/// The login page as a Loadable Component of Selenium: Load() opens the page only when it is not open yet and fails with
+/// a LoadableComponentException when it does not open. It wraps <see cref="LoginPage"/>, which derives from BasePage.
+/// </summary>
+public sealed class LoginPageLoadable(IWebDriver driver) : LoadableComponent<LoginPageLoadable>
+{
+    private const string LoginPath = "/login.html";
+
+    /// <summary>The page object, for the actions once the page is loaded.</summary>
+    public LoginPage Page { get; } = new(driver);
+
+    /// <summary>The message of the exception when the page does not open.</summary>
+    public override string? UnableToLoadMessage { get; set; } = $"The login page ({LoginPath}) did not open.";
+
+    /// <summary>Opens the page; Load() calls it when the page is not loaded.</summary>
+    protected override void ExecuteLoad() => Page.Open();
+
+    /// <summary>The browser shows the page and its form (a missing form is a WebDriverException: not loaded).</summary>
+    protected override bool EvaluateLoadedStatus() =>
+        new Uri(driver.Url).AbsolutePath == LoginPath && driver.FindElement(By.Id("login-form")).Displayed;
+}
+{{/if}}

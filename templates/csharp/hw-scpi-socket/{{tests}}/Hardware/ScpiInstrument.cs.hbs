@@ -1,0 +1,86 @@
+using System.Globalization;
+using System.Net.Sockets;
+using System.Text;
+
+namespace {{cs.name}}.Hardware;
+
+/// <summary>
+/// An SCPI instrument on a raw TCP port (5025 is the usual one): commands and answers are lines ending with a newline.
+/// Dispose it to close the connection; put the host and the port of a real instrument in the settings.
+/// </summary>
+public sealed class ScpiInstrument : IDisposable
+{
+    private readonly TcpClient connection;
+    private readonly StreamReader reader;
+    private readonly StreamWriter writer;
+    private readonly TimeSpan timeout;
+
+    private ScpiInstrument(TcpClient connection, TimeSpan timeout)
+    {
+        this.connection = connection;
+        this.timeout = timeout;
+        var stream = connection.GetStream();
+        reader = new StreamReader(stream, Encoding.ASCII);
+        writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\n", AutoFlush = true };
+    }
+
+    /// <summary>Connects to the instrument; the timeout applies to every answer.</summary>
+    public static async Task<ScpiInstrument> ConnectAsync(string host, int port, TimeSpan timeout)
+    {
+        var connection = new TcpClient();
+        try
+        {
+            await connection.ConnectAsync(host, port).WaitAsync(timeout);
+            return new ScpiInstrument(connection, timeout);
+        }
+        catch
+        {
+            connection.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Sends a command that has no answer, for example <c>SOUR:VOLT 5</c>.</summary>
+    public Task WriteAsync(string command) => writer.WriteLineAsync(command);
+
+    /// <summary>
+    /// Sends a query, for example <c>*IDN?</c>, and returns its answer line. After a <see cref="TimeoutException"/> open a
+    /// new connection: a late answer would be read as the answer of the next query.
+    /// </summary>
+    public async Task<string> QueryAsync(string query)
+    {
+        // TcpClient.ReceiveTimeout does not apply to asynchronous reads.
+        using var expiry = new CancellationTokenSource(timeout);
+        try
+        {
+            await writer.WriteLineAsync(query.AsMemory(), expiry.Token);
+            return (await reader.ReadLineAsync(expiry.Token))?.Trim()
+                ?? throw new IOException($"The instrument closed the connection after {query}.");
+        }
+        catch (OperationCanceledException) when (expiry.IsCancellationRequested)
+        {
+            throw new TimeoutException($"The instrument did not answer {query} within {timeout}.");
+        }
+    }
+
+    /// <summary>The number a query answers, for example <c>MEAS:VOLT:DC?</c>.</summary>
+    public async Task<double> QueryNumberAsync(string query) =>
+        double.Parse(await QueryAsync(query), NumberStyles.Float, CultureInfo.InvariantCulture);
+
+    /// <summary>Throws when the error queue of the instrument (SYST:ERR?) is not empty.</summary>
+    public async Task CheckErrorsAsync()
+    {
+        var error = await QueryAsync("SYST:ERR?");
+        if (!error.StartsWith('0') && !error.StartsWith("+0", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"The instrument reports the error {error}.");
+        }
+    }
+
+    public void Dispose()
+    {
+        reader.Dispose();
+        writer.Dispose();
+        connection.Dispose();
+    }
+}

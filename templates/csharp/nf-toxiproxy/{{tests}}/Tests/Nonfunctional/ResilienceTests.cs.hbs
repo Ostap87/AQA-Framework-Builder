@@ -1,0 +1,162 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
+using {{cs.name}}.Infra;
+using {{cs.name}}.Nonfunctional;
+
+namespace {{cs.name}}.Tests.Nonfunctional;
+
+/// <summary>
+/// Resilience with Toxiproxy: every test starts the pinned Toxiproxy image with Testcontainers. The proxy "service"
+/// listens on port 8666 of the container and forwards to the Toxiproxy API itself (port 8474), which plays the service
+/// under test: point the upstream at your own service to test how its client copes with latency and outages. Docker
+/// category: dotnet test skips it, dotnet test --filter {{cs.attrs.category}}=Docker runs it.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+{{{cs.attrs.docker}}}
+public sealed class ResilienceTests
+{
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    private const string Image = "ghcr.io/shopify/toxiproxy:{{#each options}}{{#if (eq id "toxiproxy")}}{{version}}{{/if}}{{/each}}";
+    private const int ApiPort = 8474;
+    private const int ProxyPort = 8666;
+    private const string Proxy = "service";
+    private static readonly TimeSpan ShortTimeout = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan LongTimeout = TimeSpan.FromSeconds(5);
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task CallThroughTheProxyReachesTheService()
+    {
+        using var deadline = DockerRuntime.Deadline({{{cs.testToken}}});
+        await using var container = Container();
+        await container.StartAsync(deadline.Token);
+        using var api = Api(container);
+        await ProxyOfAsync(api, deadline.Token);
+
+        var version = await CallAsync(container, LongTimeout, deadline.Token);
+
+{{#if has.awesomeAssertions}}
+        version.Should().Contain("{{#each options}}{{#if (eq id "toxiproxy")}}{{version}}{{/if}}{{/each}}");
+{{else if cs.xunit}}
+        Assert.Contains("{{#each options}}{{#if (eq id "toxiproxy")}}{{version}}{{/if}}{{/each}}", version, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.Contains("{{#each options}}{{#if (eq id "toxiproxy")}}{{version}}{{/if}}{{/each}}", version);
+{{else}}
+        Assert.That(version, Does.Contain("{{#each options}}{{#if (eq id "toxiproxy")}}{{version}}{{/if}}{{/each}}"));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task AddedLatencyTurnsACallIntoATimeout()
+    {
+        using var deadline = DockerRuntime.Deadline({{{cs.testToken}}});
+        await using var container = Container();
+        await container.StartAsync(deadline.Token);
+        using var api = Api(container);
+        var toxiproxy = await ProxyOfAsync(api, deadline.Token);
+
+        await toxiproxy.AddLatencyAsync(Proxy, "slow-service", latencyMs: 1500, deadline.Token);
+        Task SlowCall() => CallAsync(container, ShortTimeout, deadline.Token);
+
+{{#if has.awesomeAssertions}}
+        await FluentActions.Awaiting(SlowCall).Should().ThrowAsync<TaskCanceledException>();
+{{else if cs.xunit}}
+        await Assert.ThrowsAsync<TaskCanceledException>(SlowCall);
+{{else if cs.mstest}}
+        await Assert.ThrowsExactlyAsync<TaskCanceledException>(SlowCall);
+{{else}}
+        Assert.ThrowsAsync<TaskCanceledException>(SlowCall);
+{{/if}}
+        await toxiproxy.RemoveToxicAsync(Proxy, "slow-service", deadline.Token);
+        var version = await CallAsync(container, LongTimeout, deadline.Token);
+{{#if has.awesomeAssertions}}
+        version.Should().NotBeEmpty();
+{{else if cs.xunit}}
+        Assert.NotEmpty(version);
+{{else if cs.mstest}}
+        Assert.IsNotEmpty(version);
+{{else}}
+        Assert.That(version, Is.Not.Empty);
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task DisabledProxyRefusesTheConnection()
+    {
+        using var deadline = DockerRuntime.Deadline({{{cs.testToken}}});
+        await using var container = Container();
+        await container.StartAsync(deadline.Token);
+        using var api = Api(container);
+        var toxiproxy = await ProxyOfAsync(api, deadline.Token);
+
+        await toxiproxy.SetEnabledAsync(Proxy, enabled: false, deadline.Token);
+        // The port mapping of Docker accepts the connection and the disabled proxy closes it: HttpRequestException.
+        Task RefusedCall() => CallAsync(container, LongTimeout, deadline.Token);
+
+{{#if has.awesomeAssertions}}
+        await FluentActions.Awaiting(RefusedCall).Should().ThrowAsync<HttpRequestException>();
+{{else if cs.xunit}}
+        await Assert.ThrowsAnyAsync<HttpRequestException>(RefusedCall);
+{{else if cs.mstest}}
+        await Assert.ThrowsAsync<HttpRequestException>(RefusedCall);
+{{else}}
+        Assert.CatchAsync<HttpRequestException>(RefusedCall);
+{{/if}}
+    }
+
+    /// <summary>A Toxiproxy server of the test, its ports on 127.0.0.1 with a local engine; without an engine the test is skipped.</summary>
+    private static IContainer Container() => DockerRuntime.Build(
+        () => new ContainerBuilder(Image)
+            .WithPortBinding(ApiPort, assignRandomHostPort: true)
+            .WithPortBinding(ProxyPort, assignRandomHostPort: true)
+            .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(ApiPort).ForPath("/version")))
+            .Build(),
+        reason => {{cs.attrs.skip}}(reason));
+
+    private static HttpClient Api(IContainer container) =>
+        new() { BaseAddress = new Uri($"http://{container.Hostname}:{container.GetMappedPublicPort(ApiPort)}/") };
+
+    /// <summary>
+    /// The client of the server with the proxy "service": inside the container it listens on every interface and forwards
+    /// to the API of the same container.
+    /// </summary>
+    private static async Task<ToxiproxyClient> ProxyOfAsync(HttpClient api, CancellationToken cancellationToken)
+    {
+        var toxiproxy = new ToxiproxyClient(api);
+        await toxiproxy.CreateProxyAsync(Proxy, $"0.0.0.0:{ProxyPort}", $"localhost:{ApiPort}", cancellationToken);
+        return toxiproxy;
+    }
+
+    /// <summary>The body of GET /version through the proxy: the client whose resilience the tests check.</summary>
+    private static async Task<string> CallAsync(IContainer container, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        using var client = new HttpClient { Timeout = timeout };
+        return await client.GetStringAsync(new Uri($"http://{container.Hostname}:{container.GetMappedPublicPort(ProxyPort)}/version"), cancellationToken);
+    }
+}
+{{/if}}

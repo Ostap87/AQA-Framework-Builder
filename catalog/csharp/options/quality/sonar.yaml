@@ -1,0 +1,76 @@
+id: sonar
+step: quality
+group: platforms
+name: SonarQube (Cloud or Server)
+summary:
+  en: >-
+    The SonarScanner for .NET (dotnet-sonarscanner 12.2.0) sends the code to SonarQube Cloud or a SonarQube Server for
+    bugs, code smells, duplication and security hotspots: a .NET tool manifest and a CI job that runs when the
+    SONAR_TOKEN secret exists.
+  uk: >-
+    SonarScanner для .NET (dotnet-sonarscanner 12.2.0) надсилає код до SonarQube Cloud або SonarQube Server на пошук
+    помилок, проблем коду, дублювання й місць ризику безпеки: маніфест інструментів .NET і завдання CI, що
+    запускається, коли існує секрет SONAR_TOKEN.
+details:
+  en: >-
+    Why chosen: SonarQube is the code quality platform most companies already run, with a quality gate on pull
+    requests and a history of the issues; it is the Sonar option of the other catalogs. What is generated:
+    .config/dotnet-tools.json with dotnet-sonarscanner (dotnet tool restore), SonarQubeTestProject false in
+    Directory.Build.props (the test project is analysed as the code of the repository, with all the rules) and, with
+    GitHub Actions, a sonar job on pull requests and manual runs that wraps a build (dotnet sonarscanner begin, dotnet
+    build, dotnet sonarscanner end) and skips with a notice while SONAR_TOKEN is not set. SONAR_HOST_URL selects a
+    SonarQube Server (none: SonarQube Cloud, which also needs SONAR_ORGANIZATION); SONAR_PROJECT_KEY overrides the
+    project name as the key. The scanner downloads its Java runtime and the C# analyzer from the server, so no
+    analyzer package is added. Licence: LGPL-3.0 (the scanner, a dev tool only; the analyzers from the server come
+    under the terms of that server or of SonarQube Cloud). When not: the team has no Sonar instance and no wish for a
+    hosted service; the analyzers of this step cover the checks locally.
+  uk: >-
+    Чому обирають: SonarQube — платформа якості коду, яку вже використовує більшість компаній, з бар'єром якості на
+    pull request та історією проблем; це опція Sonar з інших каталогів. Що генерується: .config/dotnet-tools.json з
+    dotnet-sonarscanner (dotnet tool restore), SonarQubeTestProject false у Directory.Build.props (тестовий проєкт
+    аналізується як код репозиторію, з усіма правилами) і, з GitHub Actions, завдання sonar на pull request і ручних
+    запусках, що обгортає збірку (dotnet sonarscanner begin, dotnet build, dotnet sonarscanner end) і з повідомленням
+    пропускається, поки не задано SONAR_TOKEN. SONAR_HOST_URL обирає SonarQube Server (без нього — SonarQube Cloud,
+    якому потрібен ще й SONAR_ORGANIZATION); SONAR_PROJECT_KEY замінює назву проєкту як ключ. Сканер завантажує
+    середовище Java й аналізатор C# із сервера, тож пакет аналізатора не додається. Ліцензія: LGPL-3.0 (сканер, лише
+    інструмент розробки; на аналізатори із сервера поширюються умови цього сервера чи SonarQube Cloud). Коли не
+    підходить: команда не має екземпляра Sonar і не хоче хмарного сервісу; аналізатори цього кроку покривають
+    перевірки локально.
+status: active
+pricing:
+  model: freemium
+  note:
+    en: SonarQube Cloud is free up to 50,000 lines of private code (Team from $34 a month); the Community Build server is free.
+    uk: SonarQube Cloud безкоштовний до 50 000 рядків приватного коду (Team від $34 на місяць); сервер Community Build безкоштовний.
+license:
+  spdx: LGPL-3.0-only
+  note:
+    en: >-
+      The SonarScanner for .NET is LGPL-3.0 and runs only as a dev tool. The C# analyzer and the scanner engine it
+      downloads from the server are not LGPL: they come under the terms of the server, the Sonar Source-Available
+      License of a SonarQube Server (Community Build included) or the terms of service of SonarQube Cloud, a hosted
+      service. The dotnet-sonarscanner package bundles Microsoft.CodeCoverage.IO, which reads coverage files, under
+      a proprietary Microsoft licence (Microsoft Software License Terms, Microsoft .NET Library), next to MIT and BSD
+      libraries; the tool only runs locally or in CI and is not distributed with the code.
+    uk: >-
+      SonarScanner для .NET — LGPL-3.0 і працює лише як інструмент розробки. Аналізатор C# і рушій сканера, які він
+      завантажує із сервера, не під LGPL: на них поширюються умови сервера — Sonar Source-Available License для
+      SonarQube Server (зокрема Community Build) або умови обслуговування SonarQube Cloud, хмарного сервісу. Пакет
+      dotnet-sonarscanner містить Microsoft.CodeCoverage.IO, що читає файли покриття, під пропрієтарною ліцензією
+      Microsoft (Microsoft Software License Terms, Microsoft .NET Library), поряд з бібліотеками під MIT і BSD;
+      інструмент лише запускається локально або в CI і не поширюється разом з кодом.
+default: false
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 12.2.0
+    artifacts: []
+templates: [quality-sonar]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/dotnet-sonarscanner/12.2.0
+  - https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/sonarscanner-for-dotnet
+  - https://docs.sonarsource.com/sonarqube-cloud/advanced-setup/ci-based-analysis/sonarscanner-for-dotnet
+docsUrl: https://docs.sonarsource.com/sonarqube-server/analyzing-source-code/scanners/sonarscanner-for-dotnet
+githubRepo: SonarSource/sonar-scanner-msbuild

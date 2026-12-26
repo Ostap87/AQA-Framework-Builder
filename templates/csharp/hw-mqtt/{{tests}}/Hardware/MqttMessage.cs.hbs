@@ -1,0 +1,4 @@
+namespace {{cs.name}}.Hardware;
+
+/// <summary>A message an MQTT device received: its topic and its text.</summary>
+public sealed record MqttMessage(string Topic, string Payload);

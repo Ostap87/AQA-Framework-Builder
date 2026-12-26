@@ -1,0 +1,84 @@
+{{#if project.includeExamples}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Nonfunctional;
+using {{cs.name}}.Support;
+
+namespace {{cs.name}}.Tests.Nonfunctional;
+
+/// <summary>Accessibility checks of the demo pages with axe-core (reports in nonfunctional-reports/a11y).</summary>
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class AccessibilityTests : BaseTest
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    {{{cs.attrs.smoke}}}
+    public {{#if has.axeSelenium}}void{{else}}async Task{{/if}} LoginPageHasNoBlockingViolation()
+    {
+{{#if has.axeSelenium}}
+        Driver.Navigate().GoToUrl($"{TestRun.BaseUrl}/login.html");
+
+        var violations = AccessibilityChecker.Scan(Driver, "login-blocking");
+{{else}}
+        await Page.GotoAsync("/login.html");
+
+        var violations = await AccessibilityChecker.ScanAsync(Page, "login-blocking");
+{{/if}}
+
+        var blocking = violations.Where(v => AccessibilityChecker.Blocking.Contains(v.Impact)).ToList();
+{{#if has.awesomeAssertions}}
+        blocking.Should().BeEmpty(AccessibilityChecker.Describe(blocking));
+{{else if cs.xunit}}
+        Assert.True(blocking.Count == 0, AccessibilityChecker.Describe(blocking));
+{{else if cs.mstest}}
+        Assert.IsEmpty(blocking, AccessibilityChecker.Describe(blocking));
+{{else}}
+        Assert.That(blocking, Is.Empty, AccessibilityChecker.Describe(blocking));
+{{/if}}
+    }
+
+{{#if cs.attrs.theory}}
+    {{{cs.attrs.theory}}}
+{{/if}}
+{{#if cs.xunit}}
+    [InlineData("/", "home")]
+    [InlineData("/login.html", "login")]
+{{else if cs.mstest}}
+    [DataRow("/", "home")]
+    [DataRow("/login.html", "login")]
+{{else}}
+    [TestCase("/", "home")]
+    [TestCase("/login.html", "login")]
+{{/if}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public {{#if has.axeSelenium}}void{{else}}async Task{{/if}} DemoPageHasNoViolation(string path, string name)
+    {
+{{#if has.axeSelenium}}
+        Driver.Navigate().GoToUrl($"{TestRun.BaseUrl}{path}");
+
+        var violations = AccessibilityChecker.Scan(Driver, name);
+{{else}}
+        await Page.GotoAsync(path);
+
+        var violations = await AccessibilityChecker.ScanAsync(Page, name);
+{{/if}}
+
+{{#if has.awesomeAssertions}}
+        violations.Should().BeEmpty(AccessibilityChecker.Describe(violations));
+{{else if cs.xunit}}
+        Assert.True(violations.Count == 0, AccessibilityChecker.Describe(violations));
+{{else if cs.mstest}}
+        Assert.IsEmpty(violations, AccessibilityChecker.Describe(violations));
+{{else}}
+        Assert.That(violations, Is.Empty, AccessibilityChecker.Describe(violations));
+{{/if}}
+    }
+}
+{{/if}}

@@ -36,7 +36,7 @@ import { csLayoutOf, csRouteOf, csTestProjects } from './layout.ts';
 import type { CsLayout, CsProject } from './layout.ts';
 import { runnerAttrsOf } from './runner-attrs.ts';
 import type { CsRunnerAttrs } from './runner-attrs.ts';
-import { csCiOf } from './ci.ts';
+import { CS_REPORTS_FOLDER, csCiOf } from './ci.ts';
 import type { CsCi } from './ci.ts';
 import { reportToolsOf } from '../shared/report-tools.ts';
 import type { ReportTools } from '../shared/report-tools.ts';
@@ -210,6 +210,8 @@ export interface CsFacts extends CsLayout {
    * catalog) and those that need a cloud account (category `Cloud`, the `cloud` tagged run).
    */
   dockerTests: boolean;
+  /** An option adds the folder Infra/ (environment variables, Docker, servers) to the framework. */
+  infra: boolean;
   cloudTests: boolean;
   /**
    * The test case filter of `Directory.Build.props` that leaves those categories out of a `dotnet test` without
@@ -454,8 +456,10 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
       selenium,
       dotnetFormat: has['dotnet-format'] === true,
       allure: has['allure'] === true,
+      nonfunctionalReports: resolved.options.some(({ option }) => (option.templates ?? []).includes(CS_REPORTS_FOLDER)),
     }),
     dockerTests: tags.has('docker'),
+    infra: resolved.options.some(({ option }) => (option.templates ?? []).includes('infra-base')),
     cloudTests: tags.has('cloud'),
     gatedFilter: gated.map((c) => `${attrs.category}!=${c}`).join('&'),
     remotePlaywright: has['playwright'] === true && (has['playwright-server'] === true || cloudBrowsers),

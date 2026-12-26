@@ -1,0 +1,7 @@
+namespace {{cs.name}}.Nonfunctional;
+
+/// <summary>
+/// The result of a baseline scan: the exit code of zap-baseline.py (0 the scan ran, 1 a rule of a rules file is FAIL,
+/// 3 the scan itself failed), its output and the alerts of its JSON report.
+/// </summary>
+public sealed record ZapScan(long ExitCode, string Output, bool ReportWritten, IReadOnlyList<ZapAlert> Alerts);

@@ -1,0 +1,52 @@
+id: serial
+step: hardware
+group: instruments
+name: System.IO.Ports
+summary:
+  en: >-
+    System.IO.Ports opens serial ports (RS-232, USB serial adapters, firmware consoles) on Windows, Linux and macOS; a
+    generated in-memory simulator answers the commands, so the example tests run without a device.
+  uk: >-
+    System.IO.Ports відкриває послідовні порти (RS-232, USB-адаптери, консолі прошивок) у Windows, Linux і macOS;
+    згенерований симулятор у пам'яті відповідає на команди, тож тести-приклади працюють без пристрою.
+details:
+  en: >-
+    Why chosen: System.IO.Ports is the serial port package of .NET itself (MIT), the one every .NET device library
+    builds on; it is the serial option of the other catalogs. What is generated: Hardware/SerialDevice.cs (open a port
+    by name and baud rate or take any stream, one command line and one answer line, numeric answers, a timeout),
+    Hardware/SerialSimulator.cs (a stream in memory whose other end answers every command line with your firmware
+    function and lists the commands it received) and, with the examples, a test that queries a firmware console with
+    limits. MIT. When not: the device is reached over the network (use SCPI or Modbus TCP) or through a vendor driver.
+  uk: >-
+    Чому обирають: System.IO.Ports — пакет послідовних портів самого .NET (MIT), на якому будуються всі бібліотеки
+    пристроїв для .NET; це опція послідовного порту з інших каталогів. Що генерується: Hardware/SerialDevice.cs
+    (відкриття порту за назвою й швидкістю або будь-який потік, один рядок команди й один рядок відповіді, числові
+    відповіді, тайм-аут), Hardware/SerialSimulator.cs (потік у пам'яті, інший кінець якого відповідає на кожен рядок
+    команди вашою функцією прошивки й веде перелік отриманих команд) і, з прикладами, тест, що опитує консоль прошивки з
+    межами. MIT. Коли не підходить: пристрій доступний через мережу (використайте SCPI чи Modbus TCP) або через драйвер
+    виробника.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: System.IO.Ports is MIT (the .NET runtime).
+    uk: System.IO.Ports — MIT (середовище виконання .NET).
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 11.0.1
+    artifacts: []
+    nuget:
+      - id: System.IO.Ports
+        version: 11.0.1
+templates: [hw-serial]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/System.IO.Ports/11.0.1
+  - https://learn.microsoft.com/dotnet/api/system.io.ports.serialport
+docsUrl: https://learn.microsoft.com/dotnet/api/system.io.ports.serialport
+githubRepo: dotnet/runtime

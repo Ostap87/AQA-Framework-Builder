@@ -1,0 +1,22 @@
+using AngleSharp.Dom;
+using AngleSharp.Html.Parser;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// Reads HTML with AngleSharp the way a browser parses it (HTML5), without starting a browser: an e-mail body, a page
+/// fetched over HTTP or a report. Query the document with the CSS selectors of the page and dispose it after use.
+/// </summary>
+public static class HtmlDocuments
+{
+    /// <summary>Parses an HTML text into a document (a new parser each time, so tests may parse in parallel).</summary>
+    public static IDocument Parse(string html) => new HtmlParser().ParseDocument(html);
+
+    /// <summary>The trimmed text of the first element the CSS selector matches, or null when none matches.</summary>
+    public static string? TextOf(IDocument document, string selector) =>
+        document.QuerySelector(selector)?.TextContent.Trim();
+
+    /// <summary>The href values of the links of the document, in document order.</summary>
+    public static IReadOnlyList<string> Links(IDocument document) =>
+        [.. document.QuerySelectorAll("a[href]").Select(link => link.GetAttribute("href") ?? "")];
+}

@@ -1,0 +1,7 @@
+namespace {{cs.name}}.Nonfunctional;
+
+/// <summary>
+/// The result of a visual comparison: the share of different pixels (1 for another size), the file of the actual
+/// screenshot (or of the recorded baseline) and the difference image.
+/// </summary>
+public sealed record VisualCheck(VisualOutcome Outcome, double DifferentPixels, string? ActualPath, string? DiffPath);

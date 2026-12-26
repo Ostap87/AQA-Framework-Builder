@@ -1,0 +1,68 @@
+id: azure-sdk
+step: utilities
+group: cloud
+name: Azure SDK for .NET (Blob Storage)
+summary:
+  en: >-
+    The Azure SDK reads and writes the blobs of Azure Storage containers, with Microsoft Entra ID sign-in through
+    Azure.Identity, so a test can put its data in place or check a file the application stored.
+  uk: >-
+    Azure SDK читає й записує blob-об'єкти контейнерів Azure Storage із входом через Microsoft Entra ID (Azure.Identity),
+    тож тест може підготувати свої дані або перевірити файл, який зберіг застосунок.
+details:
+  en: >-
+    Why chosen: the official Azure Storage client (Azure.Storage.Blobs) with DefaultAzureCredential, under MIT; it is
+    the Azure SDK of the Java catalog. What is generated: Utilities/BlobStorage.cs (a client signed in with
+    DefaultAzureCredential or from a connection string, the text of a blob and a read-only SAS URL) and, with the
+    examples, a test of a SAS URL (offline) and a test in the Docker category: Testcontainers starts Azurite, the
+    storage emulator of Microsoft, and the test writes and reads a blob. dotnet test skips the Docker tests; dotnet test
+    --filter Category=Docker (MSTest: TestCategory=Docker) runs them. No key is in the code.
+    System.Security.Cryptography.ProtectedData 11.0.1 is referenced directly: the token cache of Azure.Identity asks for
+    4.5.0 or later, whose package has only a licence URL. MIT. When not: the application under test does not use Azure
+    Storage. The SDK is free; Azure Storage is a paid service.
+  uk: >-
+    Чому обирають: офіційний клієнт Azure Storage (Azure.Storage.Blobs) з DefaultAzureCredential під MIT; це аналог
+    Azure SDK з каталогу Java. Що генерується: Utilities/BlobStorage.cs (клієнт із входом через DefaultAzureCredential
+    або з рядка підключення, текст blob-об'єкта і URL SAS лише для читання) і, з прикладами, тест URL SAS (без мережі) і
+    тест категорії Docker: Testcontainers запускає Azurite, емулятор сховища від Microsoft, і тест записує й читає
+    blob-об'єкт. dotnet test пропускає Docker-тести; dotnet test --filter Category=Docker (для MSTest —
+    TestCategory=Docker) їх запускає. У коді немає ключів. System.Security.Cryptography.ProtectedData 11.0.1 підключено
+    напряму: кеш токенів Azure.Identity просить 4.5.0 або новішу, пакет якої має лише URL ліцензії. MIT. Коли не
+    підходить: застосунок, що тестується, не використовує Azure Storage. SDK безкоштовний; Azure Storage — платний
+    сервіс.
+status: active
+pricing:
+  model: free
+  note:
+    en: The SDK is free; Azure Storage is a paid Azure service. The example tests use Azurite, the free emulator, in Docker.
+    uk: SDK безкоштовний; Azure Storage — платний сервіс Azure. Приклади тестів використовують безкоштовний емулятор Azurite у Docker.
+license:
+  spdx: MIT
+  note:
+    en: Azure.Storage.Blobs, Azure.Identity and Testcontainers.Azurite are MIT; Azurite runs as a Docker image (MIT).
+    uk: Azure.Storage.Blobs, Azure.Identity і Testcontainers.Azurite — MIT; Azurite працює як Docker-образ (MIT).
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 12.30.2
+    artifacts: []
+    taggedRuns: [docker]
+    nuget:
+      - id: Azure.Storage.Blobs
+        version: 12.30.2
+      - id: Azure.Identity
+        version: 1.21.0
+      - id: System.Security.Cryptography.ProtectedData
+        version: 11.0.1
+      - id: Testcontainers.Azurite
+        version: 4.17.0
+templates: [infra-base, infra-docker-tests, util-azure-sdk]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Azure.Storage.Blobs/12.30.2
+  - https://www.nuget.org/packages/Azure.Identity/1.21.0
+  - https://learn.microsoft.com/en-us/azure/storage/common/storage-use-azurite
+docsUrl: https://learn.microsoft.com/en-us/azure/storage/blobs/storage-quickstart-blobs-dotnet
+githubRepo: Azure/azure-sdk-for-net

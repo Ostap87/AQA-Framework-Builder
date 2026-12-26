@@ -1,0 +1,53 @@
+id: modbus
+step: hardware
+group: protocols
+name: NModbus
+summary:
+  en: >-
+    NModbus reads and writes the registers of Modbus TCP devices (PLCs, drives, meters); a generated simulator answers
+    on a local port, so the example tests run without a device.
+  uk: >-
+    NModbus читає й записує регістри пристроїв Modbus TCP (ПЛК, приводи, лічильники); згенерований симулятор відповідає
+    на локальному порту, тож тести-приклади працюють без пристрою.
+details:
+  en: >-
+    Why chosen: Modbus is still the most common register protocol of industrial and embedded devices, and NModbus is the
+    maintained Modbus library of .NET with a master and a slave for simulators (MIT); it is the Modbus option of the
+    other catalogs. What is generated: Hardware/ModbusDevice.cs (connect over TCP, read and write holding registers,
+    unit id and timeout), Hardware/ModbusSimulator.cs (an NModbus slave with a register image on 127.0.0.1 and a free
+    port) and, with the examples, a test that reads and writes the registers of the simulator with limits. MIT. When
+    not: Modbus RTU over RS-485 (NModbus supports it through a serial port, but there is no generated code for it here)
+    or a device that speaks only a vendor protocol.
+  uk: >-
+    Чому обирають: Modbus досі найпоширеніший регістровий протокол промислових і вбудованих пристроїв, а NModbus —
+    підтримувана бібліотека Modbus для .NET з master і slave для симуляторів (MIT); це опція Modbus з інших каталогів.
+    Що генерується: Hardware/ModbusDevice.cs (з'єднання через TCP, читання й запис holding-регістрів, ідентифікатор
+    пристрою й тайм-аут), Hardware/ModbusSimulator.cs (slave NModbus з образом регістрів на 127.0.0.1 і вільному порту)
+    і, з прикладами, тест, що читає й записує регістри симулятора з межами. MIT. Коли не підходить: Modbus RTU через
+    RS-485 (NModbus підтримує його через послідовний порт, але згенерованого коду для нього тут немає) або пристрій, що
+    говорить лише протоколом виробника.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: NModbus is MIT.
+    uk: NModbus — MIT.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 3.0.83
+    artifacts: []
+    nuget:
+      - id: NModbus
+        version: 3.0.83
+templates: [hw-modbus]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/NModbus/3.0.83
+  - https://github.com/NModbus/NModbus
+docsUrl: https://github.com/NModbus/NModbus
+githubRepo: NModbus/NModbus

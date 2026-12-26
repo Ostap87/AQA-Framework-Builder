@@ -1,0 +1,53 @@
+id: snmp
+step: hardware
+group: protocols
+name: "#SNMP (SharpSnmpLib)"
+summary:
+  en: >-
+    #SNMP (Lextm.SharpSnmpLib) reads the state of networked power, cooling and network equipment over SNMP v1, v2c and
+    v3; a generated agent on a local UDP port answers the reads, so the example tests run without a device.
+  uk: >-
+    #SNMP (Lextm.SharpSnmpLib) читає стан мережевого обладнання живлення, охолодження й мережі через SNMP v1, v2c і v3;
+    згенерований агент на локальному UDP-порту відповідає на запити, тож тести-приклади працюють без пристрою.
+details:
+  en: >-
+    Why chosen: SNMP is how networked power, cooling and network equipment reports its state, and #SNMP is the
+    maintained SNMP stack of .NET with v1, v2c and v3 and the message classes an agent needs (MIT); it is the SNMP
+    option of the other catalogs. What is generated: Hardware/SnmpDevice.cs (v2c get and numeric reads by OID, an error
+    of the agent as an exception), Hardware/SnmpSimulator.cs (an agent on 127.0.0.1 and a free UDP port with sysDescr,
+    sysName and the values the test puts) and, with the examples, a test that reads the health of a UPS with limits.
+    MIT. When not: the device needs SNMP v3 with authentication and privacy (#SNMP supports it; replace the community
+    with a user and its keys from the secrets) or reports through traps only.
+  uk: >-
+    Чому обирають: SNMP — спосіб, яким мережеве обладнання живлення, охолодження й мережі повідомляє свій стан, а #SNMP
+    — підтримуваний стек SNMP для .NET з v1, v2c і v3 та класами повідомлень, потрібними агенту (MIT); це опція SNMP з
+    інших каталогів. Що генерується: Hardware/SnmpDevice.cs (get у v2c і числові значення за OID, помилка агента як
+    виняток), Hardware/SnmpSimulator.cs (агент на 127.0.0.1 і вільному UDP-порту із sysDescr, sysName і значеннями, які
+    задає тест) і, з прикладами, тест, що читає стан ДБЖ з межами. MIT. Коли не підходить: пристрою потрібен SNMP v3 з
+    автентифікацією й шифруванням (#SNMP це підтримує; замініть community користувачем і його ключами із секретів) або
+    він повідомляє лише через traps.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+  note:
+    en: Lextm.SharpSnmpLib is MIT.
+    uk: Lextm.SharpSnmpLib — MIT.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 12.5.11
+    artifacts: []
+    nuget:
+      - id: Lextm.SharpSnmpLib
+        version: 12.5.11
+templates: [hw-snmp]
+verifiedAt: "2026-12-25"
+sourceUrls:
+  - https://www.nuget.org/packages/Lextm.SharpSnmpLib/12.5.11
+  - https://github.com/lextudio/sharpsnmplib
+docsUrl: https://docs.lextudio.com/sharpsnmplib/
+githubRepo: lextudio/sharpsnmplib

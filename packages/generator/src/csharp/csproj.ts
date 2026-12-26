@@ -8,7 +8,7 @@
  *   and, with AwesomeAssertions or Shouldly, `AwesomeAssertions` / `Shouldly`; `RunSettingsFilePath` points `dotnet test` and the IDEs to
  *   `.runsettings` next to the project file; xUnit v3 test projects are executables (`OutputType` Exe).
  * - `multi`: the framework library gets the packages of the framework code, every test project the packages of the
- *   tests ({@link isTestPackage}) and a reference to the framework library.
+ *   tests ({@link isTestPackage}) and a reference to the framework library; the analyzers go to every project.
  * - Every produced file of a project that is not C# (the settings, test data, demo pages) is copied to the build
  *   output, where the code reads it; a referencing test project copies the framework's files to its output too. The
  *   `.proto` files are compiled instead (Grpc.Tools `<Protobuf>` items, with the client and server stubs when gRPC is
@@ -106,11 +106,14 @@ const RUNNER_USINGS: Record<string, string> = {
   mstest: 'Microsoft.VisualStudio.TestTools.UnitTesting',
 };
 
-/** The packages only the tests use (the runners, their Playwright adapters, the reporters, assertions); `multi` splits on it. */
+/** The packages only the tests use (the runners, their Playwright adapters, the reporters, assertions, test doubles); `multi` splits on it. */
 const TEST_PACKAGES =
-  /^(nunit|nunit3testadapter|nunit\.analyzers|microsoft\.net\.test\.sdk|junitxml\.testlogger|xunit\..+|xretry\..+|mstest\..+|microsoft\.playwright\.(nunit|xunit\.v3|mstest\.v4)|allure\.nunit|awesomeassertions|shouldly|snapshooter\..+|reportportal\..+|qase\..+)$/i;
+  /^(nunit|nunit3testadapter|nunit\.analyzers|microsoft\.net\.test\.sdk|junitxml\.testlogger|xunit\..+|xretry\..+|mstest\..+|microsoft\.playwright\.(nunit|xunit\.v3|mstest\.v4)|allure\.nunit|awesomeassertions|shouldly|snapshooter\..+|reportportal\..+|qase\..+|nsubstitute(\..+)?|microsoft\.extensions\.timeprovider\.testing)$/i;
 
 export const isTestPackage = (id: string): boolean => TEST_PACKAGES.test(id);
+
+/** Roslyn analyzers check the code of the project that references them, so every project of `multi` references them. */
+const ANALYZER_PACKAGES = /^(stylecop\.analyzers|roslynator\..+|microsoft\.codeanalysis\.netanalyzers)$/i;
 
 const PLAYWRIGHT_ADAPTER = /^microsoft\.playwright\./i;
 
@@ -157,7 +160,7 @@ export function csProjectPackages(
   if (project.role === 'framework') return packages.filter((p) => !isTestPackage(p.id) && hosted(p));
   // The Playwright adapter only where a base test derives from it: browser tests, Playwright API tests.
   const playwright = (project.role === 'web' && has['playwright'] === true) || (project.role === 'api' && has['playwright-api'] === true);
-  return packages.filter((p) => isTestPackage(p.id) && (playwright || !PLAYWRIGHT_ADAPTER.test(p.id)));
+  return packages.filter((p) => ANALYZER_PACKAGES.test(p.id) || (isTestPackage(p.id) && (playwright || !PLAYWRIGHT_ADAPTER.test(p.id))));
 }
 
 /** `GrpcServices` of a `.proto` file: messages only, the client stub, or the client and the server base classes. */

@@ -1,0 +1,66 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// The HTTP API of Mailpit, an SMTP server for tests that keeps every message it receives: the messages of a search,
+/// waiting for a message the application sends, its text, and sending a message through Mailpit itself. The HttpClient
+/// has the address of Mailpit as its base address (http://localhost:8025/ for a local Mailpit).
+/// </summary>
+public sealed class MailpitClient(HttpClient http)
+{
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>The messages a Mailpit search finds (for example <c>to:ada@example.com subject:"Your code"</c>), newest first.</summary>
+    public async Task<IReadOnlyList<MailpitMessage>> SearchAsync(string query, CancellationToken cancellationToken = default)
+    {
+        var json = await http.GetStringAsync(new Uri($"api/v1/search?query={Uri.EscapeDataString(query)}", UriKind.Relative), cancellationToken);
+        using var document = JsonDocument.Parse(json);
+        var messages = document.RootElement.GetProperty("messages").EnumerateArray().Select(message => new MailpitMessage(
+            message.GetProperty("ID").GetString() ?? "",
+            message.GetProperty("Subject").GetString() ?? ""));
+        return [.. messages];
+    }
+
+    /// <summary>The first message the search finds within the timeout: mail arrives a moment after it is sent.</summary>
+    public async Task<MailpitMessage> WaitForAsync(string query, TimeSpan timeout, CancellationToken cancellationToken = default)
+    {
+        var deadline = DateTime.UtcNow + timeout;
+        while (true)
+        {
+            var found = await SearchAsync(query, cancellationToken);
+            if (found.Count > 0)
+            {
+                return found[0];
+            }
+            if (DateTime.UtcNow >= deadline)
+            {
+                throw new TimeoutException($"Mailpit has no message for the search {query} after {timeout}.");
+            }
+            await Task.Delay(PollInterval, cancellationToken);
+        }
+    }
+
+    /// <summary>The plain text of a message.</summary>
+    public async Task<string> TextOfAsync(string id, CancellationToken cancellationToken = default)
+    {
+        var json = await http.GetStringAsync(new Uri($"api/v1/message/{Uri.EscapeDataString(id)}", UriKind.Relative), cancellationToken);
+        using var document = JsonDocument.Parse(json);
+        return document.RootElement.GetProperty("Text").GetString() ?? "";
+    }
+
+    /// <summary>Sends a plain text message through the send API of Mailpit, as an application would send it.</summary>
+    public async Task SendAsync(string from, string to, string subject, string text, CancellationToken cancellationToken = default)
+    {
+        var message = new
+        {
+            From = new { Email = from },
+            To = new[] { new { Email = to } },
+            Subject = subject,
+            Text = text,
+        };
+        using var response = await http.PostAsJsonAsync(new Uri("api/v1/send", UriKind.Relative), message, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+}

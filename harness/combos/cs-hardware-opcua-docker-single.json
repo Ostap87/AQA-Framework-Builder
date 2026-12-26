@@ -1,0 +1,72 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Hardware Opcua Docker Single",
+    "artifactId": "cs-hardware-opcua-docker-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.cshardwareopcuadockersingle",
+    "version": "0.1.0",
+    "description": "OPC UA against the OPC PLC simulator in Docker and Modbus TCP against its simulator, with AwesomeAssertions",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "hardware": [
+      "modbus",
+      "opcua"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
+    "data": [],
+    "config": [
+      "ms-configuration",
+      "dotnetenv"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "utilities": [],
+    "reports": [],
+    "nonfunctional": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "stylecop",
+      "roslynator",
+      "net-analyzers"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 1,
+    "smokeTestsMax": 1,
+    "fullTestsMin": 9,
+    "fullTestsMax": 9,
+    "fullRunExceedsSmoke": true,
+    "docker": true
+  }
+}

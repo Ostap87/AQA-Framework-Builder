@@ -1,0 +1,110 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+
+namespace {{cs.name}}.Hardware;
+
+/// <summary>
+/// A programmable power supply simulated on 127.0.0.1 and a free TCP port: it answers *IDN?, *RST, SOUR:VOLT,
+/// SOUR:VOLT?, OUTP ON|OFF, MEAS:VOLT:DC? and SYST:ERR? like an SCPI instrument, and queues an error for an unknown
+/// command. Dispose it to stop it.
+/// </summary>
+public sealed class ScpiSimulator : IDisposable
+{
+    /// <summary>The identification the simulator answers to *IDN?.</summary>
+    public const string Identification = "Example,PSU-1,SIM0001,1.0";
+
+    private const string NoError = "0,\"No error\"";
+    private const string UndefinedHeader = "-113,\"Undefined header\"";
+
+    private readonly TcpListener listener = new(IPAddress.Loopback, 0);
+    private readonly Lock state = new();
+    private readonly Queue<string> errors = new();
+    private double voltage;
+    private bool output;
+
+    public ScpiSimulator()
+    {
+        listener.Start();
+        _ = Task.Run(ServeAsync);
+    }
+
+    /// <summary>The host of the simulator.</summary>
+    public static string Host => "127.0.0.1";
+
+    /// <summary>The port of the simulator.</summary>
+    public int Port => ((IPEndPoint)listener.LocalEndpoint).Port;
+
+    public void Dispose() => listener.Dispose();
+
+    private async Task ServeAsync()
+    {
+        while (true)
+        {
+            TcpClient client;
+            try
+            {
+                client = await listener.AcceptTcpClientAsync();
+            }
+            catch (Exception error) when (error is SocketException or ObjectDisposedException)
+            {
+                return;
+            }
+            _ = Task.Run(() => HandleAsync(client));
+        }
+    }
+
+    private async Task HandleAsync(TcpClient client)
+    {
+        using var connection = client;
+        using var reader = new StreamReader(connection.GetStream(), Encoding.ASCII);
+        using var writer = new StreamWriter(connection.GetStream(), Encoding.ASCII) { NewLine = "\n", AutoFlush = true };
+        try
+        {
+            while (await reader.ReadLineAsync() is { } line)
+            {
+                if (Answer(line.Trim()) is { } answer)
+                {
+                    await writer.WriteLineAsync(answer);
+                }
+            }
+        }
+        catch (IOException)
+        {
+            // The client closed the connection.
+        }
+    }
+
+    private string? Answer(string command)
+    {
+        var parts = command.Split(' ', 2, StringSplitOptions.TrimEntries);
+        lock (state)
+        {
+            switch (parts[0].ToUpperInvariant())
+            {
+                case "*IDN?":
+                    return Identification;
+                case "*RST":
+                    voltage = 0;
+                    output = false;
+                    return null;
+                case "SOUR:VOLT" when parts.Length == 2 && double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var value):
+                    voltage = value;
+                    return null;
+                case "SOUR:VOLT?":
+                    return voltage.ToString("E6", CultureInfo.InvariantCulture);
+                case "OUTP" when parts.Length == 2:
+                    output = parts[1].Equals("ON", StringComparison.OrdinalIgnoreCase) || parts[1] == "1";
+                    return null;
+                case "MEAS:VOLT:DC?":
+                    return (output ? voltage * 0.999 : 0).ToString("E6", CultureInfo.InvariantCulture);
+                case "SYST:ERR?":
+                    return errors.TryDequeue(out var error) ? error : NoError;
+                default:
+                    errors.Enqueue(UndefinedHeader);
+                    return command.EndsWith('?') ? "" : null;
+            }
+        }
+    }
+}

@@ -1,0 +1,64 @@
+id: aws-sdk
+step: utilities
+group: cloud
+name: AWS SDK for .NET (S3)
+summary:
+  en: >-
+    The AWS SDK for .NET reads and writes the objects of Amazon S3 buckets and of S3-compatible storage, so a test can
+    put its data in place or check a file the application stored.
+  uk: >-
+    AWS SDK for .NET читає й записує об'єкти бакетів Amazon S3 і S3-сумісних сховищ, тож тест може підготувати свої
+    дані або перевірити файл, який зберіг застосунок.
+details:
+  en: >-
+    Why chosen: the official S3 client (AWSSDK.S3, version 4 of the SDK), under Apache-2.0; it is the AWS SDK of the
+    Java catalog. What is generated: Utilities/S3Storage.cs (a client for AWS or for an S3-compatible endpoint, the text
+    of an object and a pre-signed download URL) and, with the examples, a test of a pre-signed URL (offline) and a test
+    in the Docker category: Testcontainers starts RustFS, an S3-compatible server, and the test writes and reads an
+    object. dotnet test skips the Docker tests; dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs
+    them. The credentials come from the AWS credential chain (environment, profile, role); none is in the code.
+    Apache-2.0. When not: the application under test does not use S3. The SDK is free; Amazon S3 is a paid service.
+  uk: >-
+    Чому обирають: офіційний клієнт S3 (AWSSDK.S3, версія 4 SDK) під Apache-2.0; це аналог AWS SDK з каталогу Java. Що
+    генерується: Utilities/S3Storage.cs (клієнт для AWS або S3-сумісної адреси, текст об'єкта і попередньо підписаний
+    URL завантаження) і, з прикладами, тест підписаного URL (без мережі) і тест категорії Docker: Testcontainers
+    запускає RustFS, S3-сумісний сервер, і тест записує й читає об'єкт. dotnet test пропускає Docker-тести; dotnet test
+    --filter Category=Docker (для MSTest — TestCategory=Docker) їх запускає. Облікові дані беруться з ланцюжка AWS
+    (змінні середовища, профіль, роль); у коді їх немає. Apache-2.0. Коли не підходить: застосунок, що тестується, не
+    використовує S3. SDK безкоштовний; Amazon S3 — платний сервіс.
+status: active
+pricing:
+  model: free
+  note:
+    en: The SDK is free; Amazon S3 is a paid AWS service. The example tests use a local S3-compatible server in Docker.
+    uk: SDK безкоштовний; Amazon S3 — платний сервіс AWS. Приклади тестів використовують локальний S3-сумісний сервер у Docker.
+license:
+  spdx: Apache-2.0
+  note:
+    en: >-
+      AWSSDK.S3 is Apache-2.0 and Testcontainers is MIT; the example test runs the S3-compatible server RustFS as a
+      Docker image (Apache-2.0), pulled at run time and not shipped with the code.
+    uk: >-
+      AWSSDK.S3 — Apache-2.0, Testcontainers — MIT; приклад тесту запускає S3-сумісний сервер RustFS як Docker-образ
+      (Apache-2.0), який завантажується під час прогону й не поширюється разом із кодом.
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 4.1.100.2
+    artifacts: []
+    taggedRuns: [docker]
+    nuget:
+      - id: AWSSDK.S3
+        version: 4.1.100.2
+      - id: Testcontainers
+        version: 4.17.0
+templates: [infra-base, infra-docker-tests, util-aws-sdk]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/AWSSDK.S3/4.1.100.2
+  - https://docs.aws.amazon.com/sdk-for-net/v4/developer-guide/welcome.html
+  - https://hub.docker.com/r/rustfs/rustfs/tags
+docsUrl: https://docs.aws.amazon.com/sdk-for-net/v4/developer-guide/welcome.html
+githubRepo: aws/aws-sdk-net

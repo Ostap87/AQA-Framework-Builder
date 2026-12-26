@@ -1,0 +1,92 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Quality Analyzers Single",
+    "artifactId": "cs-quality-analyzers-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csqualityanalyzerssingle",
+    "version": "0.1.0",
+    "description": "The web and API tests with every code-quality option (StyleCop, Roslynator, the .NET analyzers, Renovate, Sonar), NuGetAudit and the Object Mother, over the data files, dependency injection, NLog, Shouldly, snapshots, ReportPortal and Qase of stage 10e",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [
+      "playwright"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "hardware": [],
+    "assertions": [
+      "shouldly",
+      "snapshot"
+    ],
+    "data": [
+      "autofixture",
+      "data-csv",
+      "data-yaml",
+      "data-excel"
+    ],
+    "config": [
+      "ms-configuration",
+      "dotnetenv",
+      "ms-di"
+    ],
+    "logging": [
+      "nlog"
+    ],
+    "utilities": [],
+    "reports": [
+      "reportportal"
+    ],
+    "tms": [
+      "qase"
+    ],
+    "nonfunctional": [
+      "nuget-audit"
+    ],
+    "patterns": [
+      "adr",
+      "agents-md",
+      "object-mother"
+    ],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [
+      "dotnet-format",
+      "stylecop",
+      "roslynator",
+      "net-analyzers",
+      "renovate",
+      "sonar"
+    ],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 24,
+    "fullTestsMax": 24,
+    "fullRunExceedsSmoke": true
+  }
+}

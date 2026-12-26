@@ -25,5 +25,11 @@
 {{#if has.gitleaks}}
 # /.gitleaks.toml            @your-workspace/qa-leads
 {{/if}}
+{{#if has.sonar}}
+# /.config/dotnet-tools.json @your-workspace/qa-leads
+{{/if}}
+{{#if has.renovate}}
+# /renovate.json             @your-workspace/qa-leads
+{{/if}}
 # Directory.Packages.props   @your-workspace/qa-leads
 # global.json                @your-workspace/qa-leads

@@ -1,0 +1,53 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using Amazon.Runtime;
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>Signs a download URL offline; the Docker tests of S3 are in <see cref="S3StorageDockerTests"/>.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class S3StorageTests
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void SignsADownloadUrlWithoutANetworkCall()
+    {
+        var credentials = new BasicAWSCredentials(Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"));
+        using var s3 = S3Storage.ForEndpoint(new Uri("http://127.0.0.1:9000"), credentials);
+
+        var url = S3Storage.PresignedDownloadUrl(s3, "reports", "daily/summary.txt", TimeSpan.FromMinutes(5));
+
+{{#if has.awesomeAssertions}}
+        url.AbsolutePath.Should().Be("/reports/daily/summary.txt");
+        url.Query.Should().Contain("X-Amz-Signature=").And.Contain("X-Amz-Expires=300");
+{{else if cs.xunit}}
+        Assert.Equal("/reports/daily/summary.txt", url.AbsolutePath);
+        Assert.Contains("X-Amz-Signature=", url.Query, StringComparison.Ordinal);
+        Assert.Contains("X-Amz-Expires=300", url.Query, StringComparison.Ordinal);
+{{else if cs.mstest}}
+        Assert.AreEqual("/reports/daily/summary.txt", url.AbsolutePath);
+        Assert.Contains("X-Amz-Signature=", url.Query);
+        Assert.Contains("X-Amz-Expires=300", url.Query);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(url.AbsolutePath, Is.EqualTo("/reports/daily/summary.txt"));
+            Assert.That(url.Query, Does.Contain("X-Amz-Signature=").And.Contain("X-Amz-Expires=300"));
+        }
+{{/if}}
+    }
+}
+{{/if}}

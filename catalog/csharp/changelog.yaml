@@ -4,6 +4,236 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.7
+    date: 2026-12-26
+    source: plan 10f
+    summary:
+      en: Utilities (AWS, Azure and Google Cloud SDKs, MinIO, MailKit, Mailpit, SSH.NET, JWT, Bouncy Castle, AngleSharp, PdfPig, Mapster, NSubstitute, FakeTimeProvider), hardware clients (Modbus, MQTT, OPC UA, SCPI, serial, SNMP), non-functional checks (axe-core for Playwright and Selenium, visual comparison, k6, ZAP, Toxiproxy, NuGet audit), analyzers, SonarQube, Renovate, Object Mother and Loadable Component, for every runner and both layouts (plan 10f).
+      uk: Утиліти (SDK AWS, Azure і Google Cloud, MinIO, MailKit, Mailpit, SSH.NET, JWT, Bouncy Castle, AngleSharp, PdfPig, Mapster, NSubstitute, FakeTimeProvider), клієнти обладнання (Modbus, MQTT, OPC UA, SCPI, послідовний порт, SNMP), нефункціональні перевірки (axe-core для Playwright і Selenium, візуальне порівняння, k6, ZAP, Toxiproxy, аудит NuGet), аналізатори, SonarQube, Renovate, Object Mother і Loadable Component — для кожного раннера й обох розкладок (план 10f).
+    notes:
+      - en: "The tests that need a server or a tool start it in Docker and carry the Docker category: dotnet test skips them, dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them, and in GitHub Actions the docker job does with the variable RUN_DOCKER_TESTS."
+        uk: "Тести, яким потрібен сервер чи інструмент, запускають його в Docker і мають категорію Docker: dotnet test їх пропускає, dotnet test --filter Category=Docker (для MSTest — TestCategory=Docker) їх запускає, а в GitHub Actions — задача docker зі змінною RUN_DOCKER_TESTS."
+      - en: "The type names of the new options are reserved: a project whose artifact id equals one of them, such as users, messenger or load-tests, now gets the suffix Framework in its namespace, solution and folders (UsersFramework). Projects you already generated do not change; choose another id to avoid the suffix in a new one."
+        uk: "Імена типів нових опцій зарезервовано: проєкт, artifact id якого збігається з одним із них, наприклад users, messenger чи load-tests, тепер отримує суфікс Framework у просторі імен, рішенні й теках (UsersFramework). Уже згенеровані проєкти не змінюються; щоб у новому не було суфікса, оберіть інший id."
+      - en: With StyleCop and Roslynator, .editorconfig switches off the rules that disagree with the code style of the generated project; the reasons stand next to them. Renovate cannot be chosen together with Dependabot, which is on by default.
+        uk: Зі StyleCop і Roslynator .editorconfig вимикає правила, які суперечать стилю коду згенерованого проєкту; причини записано поруч. Renovate не можна обрати разом із Dependabot, який увімкнено типово.
+      - en: "README of projects with infrastructure options: the project structure lists the folder Infra/, and the Docker section names the registries of the images that do not come from Docker Hub."
+        uk: "README проєктів з опціями інфраструктури: структура проєкту показує теку Infra/, а розділ про Docker називає реєстри образів, які беруться не з Docker Hub."
+    changes:
+      steps:
+        added: [ hardware, nonfunctional ]
+      options:
+        added:
+          - id: anglesharp
+            name: AngleSharp
+            step: utilities
+            status: active
+            versions: [ 1.11.4 ]
+          - id: aws-sdk
+            name: AWS SDK for .NET (S3)
+            step: utilities
+            status: active
+            versions: [ 4.1.100.2 ]
+          - id: axe-playwright
+            name: axe-core for Playwright
+            step: nonfunctional
+            status: active
+            versions: [ 4.14.0 ]
+          - id: axe-selenium
+            name: axe-core for Selenium
+            step: nonfunctional
+            status: active
+            versions: [ 4.14.0 ]
+          - id: azure-sdk
+            name: Azure SDK for .NET (Blob Storage)
+            step: utilities
+            status: active
+            versions: [ 12.30.2 ]
+          - id: bouncy-castle
+            name: Bouncy Castle
+            step: utilities
+            status: active
+            versions: [ 2.7.0 ]
+          - id: google-cloud
+            name: Google Cloud Storage
+            step: utilities
+            status: active
+            versions: [ 5.1.0 ]
+          - id: jwt
+            name: JSON Web Tokens
+            step: utilities
+            status: active
+            versions: [ 8.26.0 ]
+          - id: k6
+            name: Grafana k6
+            step: nonfunctional
+            status: active
+            versions: [ 2.4.0 ]
+          - id: loadable-component
+            name: Loadable Component
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: mailkit
+            name: MailKit
+            step: utilities
+            status: active
+            versions: [ 5.2.0 ]
+          - id: mailpit
+            name: Mailpit
+            step: utilities
+            status: active
+            versions: [ 1.35.1 ]
+          - id: mapster
+            name: Mapster
+            step: utilities
+            status: active
+            versions: [ 10.0.16 ]
+          - id: minio
+            name: MinIO client
+            step: utilities
+            status: active
+            versions: [ 7.0.0 ]
+          - id: modbus
+            name: NModbus
+            step: hardware
+            status: active
+            versions: [ 3.0.83 ]
+          - id: mqtt
+            name: MQTTnet
+            step: hardware
+            status: active
+            versions: [ 5.2.0.1603 ]
+          - id: net-analyzers
+            name: .NET analyzers (NuGet)
+            step: quality
+            status: active
+            versions: [ 11.0.101 ]
+          - id: nsubstitute
+            name: NSubstitute
+            step: utilities
+            status: active
+            versions: [ 6.2.0 ]
+          - id: nuget-audit
+            name: NuGetAudit
+            step: nonfunctional
+            status: active
+            versions: [ n/a ]
+          - id: object-mother
+            name: Object Mother
+            step: patterns
+            status: active
+            versions: [ n/a ]
+          - id: opcua
+            name: OPC UA .NET Standard
+            step: hardware
+            status: active
+            versions: [ 2.0.4 ]
+          - id: pdfpig
+            name: PdfPig
+            step: utilities
+            status: active
+            versions: [ 0.1.16 ]
+          - id: renovate
+            name: Renovate
+            step: quality
+            status: active
+            versions: [ n/a ]
+          - id: roslynator
+            name: Roslynator
+            step: quality
+            status: active
+            versions: [ 5.1.0 ]
+          - id: scpi-socket
+            name: SCPI over TCP (generated)
+            step: hardware
+            status: active
+            versions: [ n/a ]
+          - id: serial
+            name: System.IO.Ports
+            step: hardware
+            status: active
+            versions: [ 11.0.1 ]
+          - id: snmp
+            name: "#SNMP (SharpSnmpLib)"
+            step: hardware
+            status: active
+            versions: [ 12.5.11 ]
+          - id: sonar
+            name: SonarQube (Cloud or Server)
+            step: quality
+            status: active
+            versions: [ 12.2.0 ]
+          - id: ssh-net
+            name: SSH.NET
+            step: utilities
+            status: active
+            versions: [ 2026.0.1 ]
+          - id: stylecop
+            name: StyleCop.Analyzers
+            step: quality
+            status: active
+            versions: [ 1.3.180 ]
+          - id: time-provider-testing
+            name: FakeTimeProvider
+            step: utilities
+            status: active
+            versions: [ 11.1.0 ]
+          - id: toxiproxy
+            name: Toxiproxy
+            step: nonfunctional
+            status: active
+            versions: [ 2.13.0 ]
+          - id: visual-comparator
+            name: Visual comparison (Magick.NET)
+            step: nonfunctional
+            status: active
+            versions: [ 15.1.2 ]
+          - id: zap
+            name: ZAP baseline scan
+            step: nonfunctional
+            status: active
+            versions: [ 2.17.1 ]
+        changed:
+          - id: auth0
+            name: Auth0
+            output: true
+          - id: aws-secrets-manager
+            name: AWS Secrets Manager
+            output: true
+          - id: azure-key-vault
+            name: Azure Key Vault
+            output: true
+          - id: browserstack-web
+            name: BrowserStack Automate
+            output: true
+          - id: entra-id
+            name: Microsoft Entra ID
+            output: true
+          - id: generic-oidc
+            name: Generic OIDC provider
+            output: true
+          - id: hashicorp-vault
+            name: HashiCorp Vault
+            output: true
+          - id: keycloak
+            name: Keycloak
+            output: true
+          - id: okta
+            name: Okta
+            output: true
+          - id: playwright-server
+            name: Playwright server (Docker)
+            output: true
+          - id: sauce-labs-web
+            name: Sauce Labs
+            output: true
+          - id: selenium-grid
+            name: Selenium Grid 4
+            output: true
+          - id: testmu-ai-web
+            name: TestMu AI (formerly LambdaTest)
+            output: true
   - catalogVersion: 2026.12.6
     date: 2026-12-25
     source: plan 10e

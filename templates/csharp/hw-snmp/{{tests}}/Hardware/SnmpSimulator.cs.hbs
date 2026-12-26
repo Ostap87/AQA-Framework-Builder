@@ -1,0 +1,72 @@
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
+using Lextm.SharpSnmpLib;
+using Lextm.SharpSnmpLib.Messaging;
+using Lextm.SharpSnmpLib.Security;
+
+namespace {{cs.name}}.Hardware;
+
+/// <summary>
+/// An SNMP v2c agent simulated on 127.0.0.1 and a free UDP port: it answers get requests with sysDescr, sysName and the
+/// values the test puts, and noSuchObject for any other OID. Dispose it to stop it.
+/// </summary>
+public sealed class SnmpSimulator : IDisposable
+{
+    /// <summary>The OID of sysDescr.</summary>
+    public const string SysDescr = "1.3.6.1.2.1.1.1.0";
+
+    /// <summary>The OID of sysName.</summary>
+    public const string SysName = "1.3.6.1.2.1.1.5.0";
+
+    private readonly UdpClient socket = new(new IPEndPoint(IPAddress.Loopback, 0));
+    private readonly ConcurrentDictionary<string, ISnmpData> objects = new();
+    private readonly OctetString community;
+    private readonly UserRegistry users = new();
+
+    public SnmpSimulator(string community, string description, string name)
+    {
+        this.community = new OctetString(community);
+        objects[SysDescr] = new OctetString(description);
+        objects[SysName] = new OctetString(name);
+        _ = Task.Run(ServeAsync);
+    }
+
+    /// <summary>The UDP endpoint of the agent.</summary>
+    public IPEndPoint Endpoint => (IPEndPoint)socket.Client.LocalEndPoint!;
+
+    /// <summary>Puts a numeric object, as the device would report it.</summary>
+    public void Put(string oid, int value) => objects[oid] = new Integer32(value);
+
+    /// <summary>Puts a text object, as the device would report it.</summary>
+    public void Put(string oid, string value) => objects[oid] = new OctetString(value);
+
+    public void Dispose() => socket.Dispose();
+
+    private async Task ServeAsync()
+    {
+        while (true)
+        {
+            UdpReceiveResult request;
+            try
+            {
+                request = await socket.ReceiveAsync();
+            }
+            catch (Exception error) when (error is SocketException or ObjectDisposedException)
+            {
+                return;
+            }
+            foreach (var message in MessageFactory.ParseMessages(request.Buffer, 0, request.Buffer.Length, users))
+            {
+                if (message is GetRequestMessage get && get.Community() == community)
+                {
+                    var variables = get.Pdu().Variables
+                        .Select(variable => new Variable(variable.Id, objects.TryGetValue(variable.Id.ToString(), out var data) ? data : new NoSuchObject()))
+                        .ToList();
+                    var response = new ResponseMessage(get.RequestId(), get.Version, community, ErrorCode.NoError, 0, variables);
+                    await socket.SendAsync(response.ToBytes(), request.RemoteEndPoint);
+                }
+            }
+        }
+    }
+}
