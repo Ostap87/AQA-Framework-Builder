@@ -417,6 +417,23 @@ after another.
 xUnit runs the test classes in parallel (each class is a test collection of its own), the tests of one class one after
 another.
 {{/if}}
+{{#if domain}}
+
+## Domain notes: {{domain.title}}
+
+{{domain.summary}} The project was configured with this domain preset of AQA Framework Builder; the preset only
+pre-selected options, so everything below is advice, not generated code.
+
+{{#each domain.notes}}
+- {{this}}
+{{/each}}
+
+Recommended for this domain:
+
+{{#each domain.recommendations}}
+- {{name}}{{#unless selected}} (not selected){{/unless}}: {{reason}}
+{{/each}}
+{{/if}}
 {{#if cs.reqnroll}}
 
 ## Scenarios (Reqnroll)

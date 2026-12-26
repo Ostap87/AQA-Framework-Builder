@@ -1026,7 +1026,9 @@ dependency install of every passed `py-*` combo with the package manager `HARNES
 plus the median difference to uv (whole seconds) and pip as uv times the median ratio to uv, both over the combos
 measured with uv and with them; the `estimates` block records each model and the wizard labels these times "Estimated
 from uv measurements." It fails unless Poetry and pip each have such a pair (`--allow-unpaired` writes the file anyway;
-the wizard then shows the uv time for them). Run every (combo, package manager) once as a warm-up before the measured
+the wizard then shows the uv time for them). For C# (plan 10i) the harness records the restore, the build and the
+first smoke run of every passed `cs-*` combo, and `node harness/build-times.mjs --language csharp --timings <file>` writes
+`catalog/csharp/build-time.json`: their sum per level. Run every (combo, package manager) once as a warm-up before the measured
 run.
 
 ### Publishing to GitHub Pages

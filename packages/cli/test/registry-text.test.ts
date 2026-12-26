@@ -8,6 +8,7 @@ describe('registry texts in the reports (plan 10i)', () => {
   it('stay one harmless line: no HTML comment, heading, code span or mention', () => {
     expect(registryText('Legacy; old\r\n\n# Heading @someone <!-- hidden `x`')).toBe("Legacy; old # Heading @\u200bsomeone &lt;!-- hidden 'x'");
     expect(registryText('Use A & B')).toBe('Use A &amp; B');
+    expect(registryText('[update](https://a.example) ![x](https://a.example/x.png)')).toBe('&#91;update](https://a.example) !&#91;x](https://a.example/x.png)');
     expect(registryText(undefined)).toBe('');
     expect(registryText('a'.repeat(2000))).toHaveLength(500);
   });

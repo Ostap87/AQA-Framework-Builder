@@ -188,6 +188,41 @@ describe('the upgrade merge of NuGet package lines', () => {
     }
   });
 
+  it('is a conflict when you have the new package only under a condition, and your line stays', () => {
+    const plain = (line: (id: string) => string, ...ids: string[]) => ['<Project>', '  <ItemGroup>', ...ids.map(line), '  </ItemGroup>', '</Project>', ''].join('\n');
+    const one = (id: string) => version(id, '1.0.0');
+    const wraps: [string, string, (id: string) => string, string, string][] = [
+      ['a condition', CSPROJ, reference, `  <ItemGroup Condition="'$(CI)' == 'true'">`, '  </ItemGroup>'],
+      ['a target', CSPROJ, reference, '  <Target Name="T">\n  <ItemGroup>', '  </ItemGroup>\n  </Target>'],
+      ['a .NET version', PROPS, one, `  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">`, '  </ItemGroup>'],
+    ];
+    for (const [name, path, line, open, close] of wraps) {
+      const own = `${open}\n${line('Dapper')}\n${close}\n</Project>`;
+      const ours = plain(line, 'Bogus', 'NUnit').replace('</Project>', own);
+      const { entry, text } = merge(path, plain(line, 'Bogus', 'NUnit'), ours, plain(line, 'Bogus', 'Dapper', 'NUnit'));
+      expect(entry, name).toEqual({ path, status: 'conflict', conflicts: 1 });
+      expect(text, name).toBe(ours.replace(line('Bogus'), `${line('Bogus')}\n<<<<<<< yours\n=======\n${line('Dapper')}\n>>>>>>> generated`));
+    }
+  });
+
+  it('is a conflict when you gave the group a condition and added the package there', () => {
+    const plain = (...ids: string[]) => csproj([], ...ids.map(reference));
+    const ours = plain('Bogus', 'Dapper', 'NUnit').replace('  <ItemGroup>', `  <ItemGroup Condition="'$(CI)' == 'true'">`);
+    const { entry, text } = merge(CSPROJ, plain('Bogus', 'NUnit'), ours, plain('Bogus', 'Dapper', 'NUnit'));
+    expect(entry).toEqual({ path: CSPROJ, status: 'conflict', conflicts: 1 });
+    expect(text).toBe(ours.replace(reference('Dapper'), `${reference('Dapper')}\n<<<<<<< yours\n=======\n${reference('Dapper')}\n>>>>>>> generated`));
+  });
+
+  it('marks the generated line, not yours, when you have the package per .NET version', () => {
+    const line = version('Humanizer', '3.0.1');
+    const group = (tfm: string) => `  <ItemGroup Condition="'$(TargetFramework)' == '${tfm}'">\n${line}\n  </ItemGroup>`;
+    const ours = base.replace('</Project>', `${group('net10.0')}\n${group('net11.0')}\n</Project>`);
+    const theirs = props(version('Bogus', '35.0.0'), line, version('NUnit', '4.6.0'), version('RestSharp', '113.0.0'));
+    const { entry, text } = merge(PROPS, base, ours, theirs);
+    expect(entry).toEqual({ path: PROPS, status: 'conflict', conflicts: 1 });
+    expect(text).toBe(ours.replace(version('Bogus', '35.0.0'), `${version('Bogus', '35.0.0')}\n<<<<<<< yours\n=======\n${line}\n>>>>>>> generated`));
+  });
+
   it('leaves versions of yours per .NET version alone', () => {
     const group = (tfm: string, v: string) => `  <ItemGroup Condition="'$(TargetFramework)' == '${tfm}'">\n${version('Humanizer', v)}\n  </ItemGroup>`;
     const ours = base.replace('</Project>', `${group('net10.0', '2.14.1')}\n${group('net11.0', '3.0.1')}\n</Project>`);

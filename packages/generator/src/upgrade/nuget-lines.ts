@@ -190,6 +190,8 @@ function withPackagesOf(base: Parsed, target: Parsed, theirs: Parsed): MergeResu
       if (!insert(node)) return null;
       continue;
     }
+    // You have the new package only under a condition: that is not the package the generation adds.
+    if (b === undefined && t !== undefined && o.context !== t.context) return null;
     if (t === undefined) {
       const untouched = element(o.line) === element(b!.line);
       const line = choose([o.line], [], false, untouched);
@@ -266,8 +268,8 @@ export function mergePackageLines(base: readonly string[], ours: readonly string
 }
 
 /**
- * The merge with a conflict around every package that is new in `theirs` and that the merge put under other conditions than
- * the generation, or listed next to yours. The elements are compared in every form (several lines, `a;b`, a trailing
+ * The merge with a conflict for every package that is new in `theirs` and that the merge has only under other conditions than
+ * the generation (its own line, or one you had there), or that it lists next to yours. The elements are compared in every form (several lines, `a;b`, a trailing
  * comment, GlobalPackageReference), which the merge by package does not read.
  */
 function checked(base: readonly string[], ours: readonly string[], theirs: readonly string[], merged: MergeResult): MergeResult {
@@ -284,32 +286,44 @@ function checked(base: readonly string[], ours: readonly string[], theirs: reado
   /** Pairs that apply together: under the same conditions, or one of them always. */
   const doubled = (elements: PackageElement[]): number =>
     elements.flatMap((x, i) => elements.slice(i + 1).filter((y) => x.context === y.context || x.context === '' || y.context === '')).length;
+  /** The first line to mark as generated and its last one; the lines to add after a line. */
   const wrong = new Map<number, number>();
+  const missing = new Map<number, string[]>();
   for (const kind of ['version', 'reference'] as const) {
     for (const id of new Set(generated.filter((e) => e.kinds.includes(kind)).flatMap((e) => e.ids))) {
       const result = of(after, id, kind);
       if (result.some((e) => inConflict.has(e.from))) continue;
       const wanted = of(generated, id, kind);
-      const isNew = of(before, id, kind).length === 0 && of(yours, id, kind).length === 0;
-      const misplaced = isNew && !result.some((e) => wanted.some((g) => g.context === e.context));
+      const isNew = of(before, id, kind).length === 0;
+      const own = of(yours, id, kind).length > 0;
+      // New in the generation, not in yours and not in the result: nothing the merge could have put anywhere.
+      const misplaced = isNew && result.length > 0 && !result.some((e) => wanted.some((g) => g.context === e.context));
       if (!misplaced && doubled(result) <= doubled(of(yours, id, kind))) continue;
+      if (misplaced && own) {
+        // Only your conditional line is there: it stays, and the generated one is offered where its conditions hold.
+        const place = after.findLast((e) => e.context === wanted[0]!.context && !inConflict.has(e.from)) ?? result[result.length - 1]!;
+        missing.set(place.to, [...(missing.get(place.to) ?? []), theirs[wanted[0]!.from]!]);
+        continue;
+      }
       const text = new Set(wanted.map((g) => theirs[g.from]!.trim()));
-      const line = result.findLast((e) => text.has(merged.lines[e.from]!.trim())) ?? result[result.length - 1];
+      const generatedLines = result.filter((e) => text.has(merged.lines[e.from]!.trim()));
+      const line = generatedLines.find((e) => wanted.some((g) => g.context === e.context)) ?? generatedLines[generatedLines.length - 1] ?? result[result.length - 1];
       if (line !== undefined) wrong.set(line.from, line.to);
     }
   }
-  if (wrong.size === 0) return merged;
+  if (wrong.size + missing.size === 0) return merged;
   const lines: string[] = [];
   for (let i = 0; i < merged.lines.length; i++) {
     const to = wrong.get(i);
-    if (to === undefined) {
-      lines.push(merged.lines[i]!);
-      continue;
+    if (to === undefined) lines.push(merged.lines[i]!);
+    else {
+      lines.push(markers.open, markers.separator, ...merged.lines.slice(i, to + 1), markers.close);
+      i = to;
     }
-    lines.push(markers.open, markers.separator, ...merged.lines.slice(i, to + 1), markers.close);
-    i = to;
+    const added = missing.get(i);
+    if (added !== undefined) lines.push(markers.open, markers.separator, ...added, markers.close);
   }
-  return { lines, conflicts: merged.conflicts + wrong.size };
+  return { lines, conflicts: merged.conflicts + wrong.size + missing.size };
 }
 
 /** The merge by package, or null when the files are not laid out as the generator writes them. */

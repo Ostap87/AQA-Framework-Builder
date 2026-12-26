@@ -58,7 +58,7 @@ dotnet test
 
 With MSTest the filter is `TestCategory=Smoke`. A green run ends with `Passed!` and the counts. Web and API tests open a
 small demo application the run starts by itself, so nothing depends on the internet or on your product yet. The Minimal starter
-has no such application: its tests check the configuration only.
+has no such application: its tests check only the configuration and the test data.
 
 ## 3. Where to look first
 
@@ -72,7 +72,7 @@ has no such application: its tests check the configuration only.
 | Scenarios and their steps (BDD with Reqnroll) | `Features/`, `StepDefinitions/`, `Hooks/` |
 | Reports of the last run | `TestResults/` |
 
-With the multi-project structure the shared code is in `src/<Name>.Framework` and the tests are in `tests/<Name>.*.Tests`.
+With the multi-project structure the shared code is in `src/<Name>.Framework` and the tests are in one or more projects under `tests/`.
 
 ## 4. Your first test
 
@@ -121,7 +121,7 @@ The trace shows every step of a failed browser test. It is in `playwright-traces
 pwsh tests/MyProject.Tests/bin/Debug/net10.0/playwright.ps1 show-trace <path of the .zip>
 ```
 
-With the multi-project structure the folder is `tests/MyProject.Web.Tests`.
+With the "Web UI + API" starter the folder is `tests/MyProject.Web.Tests`.
 
 ## 7. Later
 

@@ -714,6 +714,9 @@ jobs:
               n=$(jq -r '.actionable' "$REPORT/$f.json")
               if ! [[ "$n" =~ ^[0-9]{1,6}$ ]]; then echo "::error::$f.json has no count of findings to review"; exit 1; fi
               actionable=$((actionable + n))
+              n=$(jq -r '[.. | objects | select(.kind? == "error")] | length' "$REPORT/$f.json")
+              if ! [[ "$n" =~ ^[0-9]{1,6}$ ]]; then echo "::error::$f.json has no count of errors"; exit 1; fi
+              if [ "$n" -gt 0 ]; then status_line="$status_line ($f: $n not checked)"; fi
             else
               status_line="$status_line ($f not checked)"
             fi

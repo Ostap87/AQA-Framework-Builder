@@ -394,7 +394,7 @@ test('C# (plan 10i): a domain preset pre-selects its options, the README gets Do
   await openApp(page);
   await switchTo(page, 'C#');
   await page.getByRole('combobox', { name: 'Domain of the system under test' }).selectOption({ label: 'Medical / Healthcare' });
-  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: FHIR');
+  await expect(page.getByRole('status').first()).toContainText('Domain set: Medical / Healthcare. Pre-selected: HL7 FHIR (Firely .NET SDK), axe-core for Playwright, ZAP baseline scan, NuGetAudit.');
   await expect(languageButton(page, 'C#')).toHaveAttribute('aria-pressed', 'true');
   await navButton(page, 'Project').click();
   const uiBytes = await downloadBytes(await download(page, buildButton(page)));

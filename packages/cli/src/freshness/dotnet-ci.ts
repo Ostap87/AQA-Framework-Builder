@@ -5,6 +5,7 @@
  * of the Microsoft container registry; and the .NET versions of the catalog against endoflife.date. Nothing is applied.
  * Images of other registries and images whose tag follows a catalog package are not checked here.
  */
+import { registryText } from '../registry-text.ts';
 import { staleness } from '@fb/engine';
 import { fetchWithTimeout, REQUEST_TIMEOUT_MS } from '../http-timeout.ts';
 import type { GithubClient } from '../metrics/github.ts';
@@ -229,8 +230,8 @@ export function renderDotnetCi(report: DotnetCiReport): string[] {
         `\`${a.action}\``,
         a.tag === undefined ? a.ref : `${a.ref} (${a.tag})`,
         files(a.files),
-        a.latestTag === undefined ? '' : `${a.latestTag}${a.latestSha === undefined ? '' : ` (${a.latestSha})`}${a.latestPublishedAt === undefined ? '' : `, ${a.latestPublishedAt}`}`,
-        a.error === undefined ? ACTION_STATUS[a.status] : `${ACTION_STATUS[a.status]}: ${a.error}`,
+        a.latestTag === undefined ? '' : `${registryText(a.latestTag)}${a.latestSha === undefined ? '' : ` (${a.latestSha})`}${a.latestPublishedAt === undefined ? '' : `, ${a.latestPublishedAt}`}`,
+        a.error === undefined ? ACTION_STATUS[a.status] : `${ACTION_STATUS[a.status]}: ${registryText(a.error)}`,
       ]),
     ),
     '## Microsoft container images of the generated projects (report-only)',
@@ -239,7 +240,7 @@ export function renderDotnetCi(report: DotnetCiReport): string[] {
     '',
     ...table(
       ['Image', 'Tag', 'Files', 'Newest tag', 'Status'],
-      report.images.map((i) => [`\`${i.repository}\``, i.tag, files(i.files), i.latest ?? '', i.error === undefined ? IMAGE_STATUS[i.status] : `${IMAGE_STATUS[i.status]}: ${i.error}`]),
+      report.images.map((i) => [`\`${i.repository}\``, i.tag, files(i.files), registryText(i.latest), i.error === undefined ? IMAGE_STATUS[i.status] : `${IMAGE_STATUS[i.status]}: ${registryText(i.error)}`]),
     ),
     '## .NET versions of the catalog (endoflife.date, report-only)',
     '',
@@ -247,6 +248,6 @@ export function renderDotnetCi(report: DotnetCiReport): string[] {
       ['.NET', 'In the catalog', 'Released', 'End of life', 'Latest patch', 'Status'],
       report.dotnetVersions.map((v) => [String(v.major), v.inCatalog ? 'yes' : 'no', v.releaseDate ?? '', v.eolFrom ?? '', v.latest ?? '', VERSION_STATUS[v.status]]),
     ),
-    ...(report.errors.length === 0 ? [] : ['Not checked this run:', '', ...report.errors.map((e) => `- ${e}`), '']),
+    ...(report.errors.length === 0 ? [] : ['Not checked this run:', '', ...report.errors.map((e) => `- ${registryText(e)}`), '']),
   ];
 }

@@ -166,7 +166,7 @@ export function renderMarkdown(report: FullReport): string {
       ...table(
         [label, 'Catalog', 'Skipped release', 'Target frameworks', 'Drops', 'Options'],
         report.groups.flatMap((g) =>
-          (g.targetFrameworks ?? []).map((e) => [coordinates(g), g.version, e.version, e.frameworks.join(', '), e.drops.join(', '), options(g)]),
+          (g.targetFrameworks ?? []).map((e) => [coordinates(g), g.version, e.version, registryText(e.frameworks.join(', ')), e.drops.join(', '), options(g)]),
         ),
       ),
     );
