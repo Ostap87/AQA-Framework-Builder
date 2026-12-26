@@ -19,7 +19,7 @@ namespace {{cs.name}}.Support;
 /// The base class of browser tests: Playwright gives each test its own browser context and page (PageTest); this class
 /// sets the context from the settings and records a trace. On a failure it keeps a screenshot and the trace
 /// (playwright-traces/*.zip, open with "pwsh bin/Debug/{{cs.tfm}}/playwright.ps1 show-trace &lt;file&gt;") and
-/// attaches both to the test result{{#if has.allure}} and the Allure report{{/if}}. A failed screenshot (a closed or crashed
+/// attaches {{#if (or has.reportportal has.qase)}}the screenshot (the trace: see PlaywrightTraces){{else}}both{{/if}} to the test result{{#if has.allure}} and the Allure report{{/if}}. A failed screenshot (a closed or crashed
 /// page) never costs the trace.
 /// </summary>
 {{#if has.allure}}

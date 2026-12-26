@@ -62,7 +62,8 @@
     "tms": [],
     "nonfunctional": [],
     "patterns": [
-      "adr"
+      "adr",
+      "agents-md"
     ],
     "vcs": [
       "github"

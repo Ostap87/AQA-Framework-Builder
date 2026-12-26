@@ -442,17 +442,19 @@ export function validateCatalog(catalog: Catalog, schemas: CatalogSchemas): Cata
   }
   for (const [key, list] of requests) {
     for (const [i, other] of list.entries()) {
-      const first = list.slice(0, i).find((earlier) => meet(earlier, other));
+      // Two requests of the same option are only compared when both are pins (the pin of every variant must agree). The
+      // first earlier request that differs is reported: with `unlessSelected` two earlier ones need not agree.
+      const comparable = list.slice(0, i).filter((earlier) => meet(earlier, other) && (other.optionId !== earlier.optionId || (earlier.pin && other.pin)));
+      const differs = (r: Request): boolean => r.version !== undefined && other.version !== undefined && r.version !== other.version;
+      const first = comparable.find(differs) ?? comparable.find((r) => r.scope !== other.scope);
       if (first === undefined) continue;
-      // Two requests of the same option are only compared when both are pins (the pin of every variant must agree).
-      if (other.optionId === first.optionId && !(first.pin && other.pin)) continue;
-      if (first.version !== undefined && other.version !== undefined && first.version !== other.version) {
+      if (differs(first)) {
         issues.push({
           optionId: other.optionId,
           message: `${key} is requested in version ${first.version} by '${first.optionId}' and ${other.version} by '${other.optionId}'; every option must use one version`,
           ...at('option', other.optionId, `${other.pointer}/version`),
         });
-      } else if (first.scope !== other.scope) {
+      } else {
         issues.push({
           optionId: other.optionId,
           message: `${key} is requested with scope ${first.scope} by '${first.optionId}' and ${other.scope} by '${other.optionId}'; every option must use one scope`,

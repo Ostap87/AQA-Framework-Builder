@@ -97,6 +97,13 @@ versions:
         version: 3.16.1
         applyTo: tests
     artifacts:
+      # Gatling needs Netty 4.2; Pact and ChainTest bring 4.1, and one line must win in Maven and Gradle alike (R-J670).
+      - groupId: io.netty
+        artifactId: netty-bom
+        version: 4.2.19.Final
+        scope: import
+        type: pom
+        ifSelected: [pact, chaintest]
       - groupId: io.gatling.highcharts
         artifactId: gatling-charts-highcharts
         scope: test

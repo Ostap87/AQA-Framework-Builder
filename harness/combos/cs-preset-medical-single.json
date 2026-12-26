@@ -62,7 +62,8 @@
       "nuget-audit"
     ],
     "patterns": [
-      "adr"
+      "adr",
+      "agents-md"
     ],
     "vcs": [
       "github"

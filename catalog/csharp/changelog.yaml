@@ -15,11 +15,19 @@ entries:
         uk: "Наявні проєкти: перенесіть Support/PlaywrightTraces.cs разом із Support/BaseTest.cs (Reqnroll: Hooks/BrowserHooks.cs). Трасування завжди лишається в playwright-traces/."
       - en: BaseTest keeps the trace when the screenshot of a hanging page times out, and ModbusSimulator can be disposed more than once.
         uk: BaseTest зберігає трасування, коли знімок сторінки, що зависла, завершується тайм-аутом, а ModbusSimulator можна звільняти повторно.
+      - en: "Complexity in the wizard: AGENTS.md adds one point to the defaults and the presets, so Moderate ends at 47 instead of 46."
+        uk: "Складність у майстрі: AGENTS.md додає один бал типовому вибору й пресетам, тож «Помірний» тепер до 47 балів замість 46."
     changes:
       options:
         changed:
+          - id: allure-reqnroll
+            name: Allure Report (Allure.Reqnroll)
+            output: true
           - id: allure-testops
             name: Allure TestOps
+            output: true
+          - id: azure-test-plans
+            name: Azure Test Plans
             output: true
           - id: modbus
             name: NModbus

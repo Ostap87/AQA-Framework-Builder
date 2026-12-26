@@ -18,10 +18,13 @@ C#: a Playwright trace, which holds tokens and typed passwords, no longer reache
 
 - Existing projects: take over Support/PlaywrightTraces.cs together with Support/BaseTest.cs (Reqnroll: Hooks/BrowserHooks.cs). The trace always stays in playwright-traces/.
 - BaseTest keeps the trace when the screenshot of a hanging page times out, and ModbusSimulator can be disposed more than once.
+- Complexity in the wizard: AGENTS.md adds one point to the defaults and the presets, so Moderate ends at 47 instead of 46.
 
 ### Changed
 
+- **Allure Report (Allure.Reqnroll)** (`allure-reqnroll`): generated output changed (see the notes).
 - **Allure TestOps** (`allure-testops`): generated output changed (see the notes).
+- **Azure Test Plans** (`azure-test-plans`): generated output changed (see the notes).
 - **NModbus** (`modbus`): generated output changed (see the notes).
 - **Playwright for .NET** (`playwright`): generated output changed (see the notes).
 - **Qase (Qase.NUnit.Reporter)** (`qase`): generated output changed (see the notes).

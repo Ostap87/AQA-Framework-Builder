@@ -86,7 +86,7 @@ public sealed partial class AllureResults
     {
         ArgumentNullException.ThrowIfNull(variable);
         return string.IsNullOrEmpty(variable("ALLURE_TOKEN"))
-            || string.Equals(variable("SEND_PLAYWRIGHT_TRACES"), "true", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(variable("SEND_PLAYWRIGHT_TRACES")?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
     }
 {{/if}}
 {{/if}}

@@ -8,7 +8,7 @@ namespace {{cs.name}}.Hooks;
 
 /// <summary>
 /// Starts the browser of every scenario tagged @Web (BrowserSession) and ends it after the scenario, whatever its
-/// outcome. After a failure it attaches the evidence BrowserSession keeps ({{#if cs.playwrightWeb}}a screenshot and the Playwright trace{{else}}a screenshot and the page source{{/if}}) to the
+/// outcome. After a failure it attaches the evidence BrowserSession keeps ({{#if cs.playwrightWeb}}a screenshot and the Playwright trace{{#if (or has.reportportal has.qase)}}, see PlaywrightTraces{{/if}}{{else}}a screenshot and the page source{{/if}}) to the
 /// test result{{#if cs.xunit}} (the files themselves, through xUnit's TestContext: Reqnroll's xUnit output only names them){{/if}}. Attaching is
 /// best effort: it never hides the scenario's own error.
 /// </summary>

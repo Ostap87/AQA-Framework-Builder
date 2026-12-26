@@ -87,7 +87,7 @@ versions:
         versionLine: "4.1"
         scope: import
         type: pom
-        unlessSelected: [azure-sdk, mqtt-hivemq, opcua-milo]
+        unlessSelected: [azure-sdk, mqtt-hivemq, opcua-milo, lettuce, gatling]
       # ChainTest brings FreeMarker with CVE-2026-84939 (critical); 2.3.35 closes it (R-J670).
       - groupId: org.freemarker
         artifactId: freemarker
@@ -115,7 +115,7 @@ versions:
         versionLine: "4.1"
         scope: import
         type: pom
-        unlessSelected: [azure-sdk, mqtt-hivemq, opcua-milo]
+        unlessSelected: [azure-sdk, mqtt-hivemq, opcua-milo, lettuce, gatling]
       # ChainTest brings FreeMarker with CVE-2026-84939 (critical); 2.3.35 closes it (R-J670).
       - groupId: org.freemarker
         artifactId: freemarker

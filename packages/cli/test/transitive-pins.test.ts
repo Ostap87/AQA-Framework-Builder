@@ -50,7 +50,7 @@ describe('pins of vulnerable transitive libraries, Java', () => {
     ['ChainTest, TestNG', { runner: ['testng'], reports: ['chaintest'] }, [FREEMARKER, NETTY, 'net.minidev:json-smart:2.6.1']],
     ['ExtentReports', { runner: ['junit5'], reports: ['extentreports'] }, [FREEMARKER]],
     ['Selenium-Jupiter', { runner: ['junit6'], web: ['selenium', 'selenium-jupiter'] }, [FREEMARKER]],
-    ['Pact', { runner: ['junit5'], api: ['pact'] }, [...BOUNCY_CASTLE, NETTY]],
+    ['Pact', { runner: ['junit5'], api: ['pact'] }, [...BOUNCY_CASTLE, NETTY, 'com.google.guava:guava:33.8.0-jre']],
     ['Serenity BDD', { runner: ['junit6'], approach: ['serenity'], web: ['selenium'] }, [JSOUP]],
     ['Kafka', { runner: ['junit6'], protocols: ['kafka-clients'] }, ['org.xerial.snappy:snappy-java:1.1.10.13', 'at.yawk.lz4:lz4-java:1.11.4']],
   ];
@@ -87,9 +87,15 @@ describe('pins of vulnerable transitive libraries, Java', () => {
     ['utilities', 'azure-sdk'],
     ['hardware', 'mqtt-hivemq'],
     ['hardware', 'opcua-milo'],
+    ['db', 'lettuce'],
+    ['nonfunctional', 'gatling'],
   ])('a project on the Netty 4.2 line (%s: %s) keeps that one BOM next to Pact and ChainTest', (step, id) => {
     const netty = maven({ runner: ['junit5'], api: ['pact'], reports: ['chaintest'], [step]: [id] }).filter((m) => m.startsWith('io.netty:'));
     expect(netty).toEqual(['io.netty:netty-bom:4.2.19.Final']);
+  });
+
+  it('Lettuce and Gatling import no Netty BOM on their own', () => {
+    expect(maven({ runner: ['junit5'], db: ['lettuce'], nonfunctional: ['gatling'] }).filter((m) => m.startsWith('io.netty:'))).toEqual([]);
   });
 });
 

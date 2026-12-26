@@ -63,7 +63,8 @@
       "k6"
     ],
     "patterns": [
-      "adr"
+      "adr",
+      "agents-md"
     ],
     "vcs": [
       "github"

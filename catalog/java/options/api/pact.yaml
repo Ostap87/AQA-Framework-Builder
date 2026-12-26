@@ -57,7 +57,13 @@ versions:
         versionLine: "4.1"
         scope: import
         type: pom
-        unlessSelected: [azure-sdk, mqtt-hivemq, opcua-milo]
+        unlessSelected: [azure-sdk, mqtt-hivemq, opcua-milo, lettuce, gatling]
+      # Pact brings Guava 33.4.8 with a high vulnerability; the version of the other options closes it (R-J670).
+      - groupId: com.google.guava
+        artifactId: guava
+        version: 33.8.0-jre
+        scope: compile
+        managedOnly: true
       # Pact brings Bouncy Castle 1.81.1 with a critical and three high vulnerabilities; the three modules move together
       # to the version of the bouncy-castle option (R-J670).
       - groupId: org.bouncycastle

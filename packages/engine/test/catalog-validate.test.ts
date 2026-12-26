@@ -1146,6 +1146,12 @@ describe('validateCatalog', () => {
       expect(text).toBe("org.example:line-bom:pom is requested in version 2.0.0 by 'lib-b' and 3.0.0 by 'lib-c'; every option must use one version");
     });
 
+    it('compares a request with every earlier one it can meet, not only with the first', () => {
+      const a = lib('lib-a', '1.0.0', { unlessSelected: ['lib-b'] });
+      const text = messages(catalog({ options: [option(), a, lib('lib-b', '2.0.0'), lib('lib-c', '1.0.0')] }));
+      expect(text).toBe("org.example:line-bom:pom is requested in version 2.0.0 by 'lib-b' and 1.0.0 by 'lib-c'; every option must use one version");
+    });
+
     it.each(['ifSelected', 'unlessSelected'])('reports an unknown option in %s, and the field on a real dependency', (field) => {
       expect(messages(catalog({ options: [option(), lib('lib-a', '1.0.0', { [field]: ['nope'] })] }))).toContain('nope');
       const direct = lib('lib-a', '1.0.0', { [field]: ['java-21'], scope: 'test', type: 'jar' });

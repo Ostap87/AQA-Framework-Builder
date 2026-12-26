@@ -14,16 +14,18 @@ edit this file by hand.
 
 ## 2026.12.42 - 2026-12-26
 
-Java: libraries with a known critical or high vulnerability that arrive through another library are pinned to the fixed release: FreeMarker 2.3.35, Bouncy Castle 1.87, Netty 4.1.142.Final, json-smart 2.6.1, jsoup 1.24.1, snappy-java 1.1.10.13 and lz4-java 1.11.4. _(plan v5: vulnerable transitive libraries)_
+Java: libraries with a known critical or high vulnerability that arrive through another library are pinned to the fixed release: FreeMarker 2.3.35, Bouncy Castle 1.87, Netty 4.1.142.Final, json-smart 2.6.1, jsoup 1.24.1, snappy-java 1.1.10.13, lz4-java 1.11.4, and Guava 33.8.0 with Pact. _(plan v5: vulnerable transitive libraries)_
 
-- Existing projects: take over the new entries of dependencyManagement (Maven) or of the constraints and gradle/libs.versions.toml (Gradle). Only projects with Pact, ChainTest, Extent Reports, Selenium-Jupiter, Serenity, Kafka, or Allure 2 together with REST Assured change.
+- Existing projects: take over the new entries of dependencyManagement (Maven) or of the constraints and gradle/libs.versions.toml (Gradle). Only projects with Pact, ChainTest, Extent Reports, Selenium-Jupiter, Serenity, Kafka, or Allure 2 together with REST Assured change. Lettuce or Gatling next to Pact or ChainTest get netty-bom 4.2.19.Final, the line they need.
 
 ### Changed
 
 - **Allure Report 2** (`allure`): generated output changed (see the notes).
 - **ChainTest** (`chaintest`): generated output changed (see the notes).
 - **ExtentReports** (`extentreports`): generated output changed (see the notes).
+- **Gatling** (`gatling`): generated output changed (see the notes).
 - **Apache Kafka (kafka-clients)** (`kafka-clients`): generated output changed (see the notes).
+- **Lettuce** (`lettuce`): generated output changed (see the notes).
 - **Pact JVM** (`pact`): generated output changed (see the notes).
 - **Selenium-Jupiter** (`selenium-jupiter`): generated output changed (see the notes).
 - **Serenity BDD** (`serenity`): generated output changed (see the notes).

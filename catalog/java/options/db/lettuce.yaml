@@ -52,6 +52,13 @@ versions:
   - label: current
     version: 7.9.0.RELEASE
     artifacts:
+      # Lettuce 7 needs Netty 4.2; Pact and ChainTest bring 4.1, and one line must win in Maven and Gradle alike (R-J670).
+      - groupId: io.netty
+        artifactId: netty-bom
+        version: 4.2.19.Final
+        scope: import
+        type: pom
+        ifSelected: [pact, chaintest]
       - groupId: io.lettuce
         artifactId: lettuce-core
         scope: compile
