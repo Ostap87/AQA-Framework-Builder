@@ -24,7 +24,7 @@ const STACK_LEAD_MS = 20_000;
 
 const MASK = '***';
 const SECRET_PART =
-  /password|passwd|passphrase|pwd|secret|token|credential|authorization|cookie|signature|(?:api|access|account|private|signing|encryption)[-_.]?key|connection[-_.]?string/i;
+  /password|passwd|passphrase|pwd|secret|token|credential|authorization|cookie|signature|jsessionid|phpsessid|(?:api|access|account|private|signing|encryption|ssh|master|shared)[-_.]?key|connection[-_.]?string/i;
 const SECRET_WORDS = new Set(['pass', 'auth', 'sig', 'pat', 'otp']);
 
 /** Whether a parameter, variable or header of this name usually holds a secret. */
@@ -34,24 +34,36 @@ function isSecretName(name) {
   return name.split(/[-_.]|(?<=[a-z])(?=[A-Z])/).some((word) => SECRET_WORDS.has(word.toLowerCase()));
 }
 
+/** Whether `value` (the start of it) under a secret name is a plain setting: auth: true, max_tokens=512, pass: 12. */
+function isPlainValue(name, value) {
+  if (/^(?:true|false|null|none|undefined)(?![\w-])/i.test(value)) return true;
+  const number = /^\d+(?![^\s,;)}\]])/.exec(value)?.[0];
+  if (number === undefined) return false;
+  return /length|count|size|limit|max|min|tokens$/i.test(name) || (number.length <= 3 && !SECRET_PART.test(name));
+}
+
 /** Rules for shapes that need no parameter name. All of them are bounded, so a long text costs linear time. */
 const SHAPES = [
   [/-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\s\S]{0,10000}?(?:-----END [A-Z ]{0,30}PRIVATE KEY-----|$)/g, MASK],
   // The whole rest of a header: "Authorization: token x", "Cookie: a=x; b=y".
   [/(\b(?:proxy-)?(?:authorization|(?:set-)?cookie)\\?["']?\s{0,3}[:=]\s{0,3}\\?["']?)[^"'\r\n]+/gi, `$1${MASK}`],
   [/\bbearer\s{1,3}[\w.~+/=-]{6,}/gi, `Bearer ${MASK}`],
+  // Base64, not a word: "Basic Authentication".
+  [/\b([Bb]asic|BASIC)\s{1,3}(?=[A-Za-z+/]{0,200}(?:[\d=]|[a-z][A-Z]))[A-Za-z\d+/]{8,}={0,2}/g, `$1 ${MASK}`],
   // https://token@host, https://user:password@host, also with / or @ in the password; not http://localhost:8080/@vite.
   [/(\w:\/\/)(?:[^\s/:@"'<>]{0,200}:(?!\d{1,5}\/)[^\s"'<>]{0,300}@|[^\s/@"'<>]{1,300}@)/g, `$1${MASK}@`],
   [/\b(jdbc:oracle:\w{1,10}:[^\s/"'@]{1,100}\/)[^\s"']{1,200}@/g, `$1${MASK}@`],
   [/(hooks\.slack\.com\/services\/)[^\s"']+/g, `$1${MASK}`],
-  // curl -u user:password; docker run -u 1000:1000 holds none.
-  [/((?:^|\s)(?:-[uU]\s{0,3}|--(?:proxy-)?user[=\s]\s{0,3})"[^:"\r\n]{0,100}:)[^"\r\n]+/g, `$1${MASK}`],
-  [/((?:^|\s)["']?(?:-[uU]\s{0,3}|--(?:proxy-)?user[=\s]\s{0,3})(?!\s)["']?(?!\d+:\d+(?:\s|$))[^:"'\\/\r\n-]{0,100}:)[^"'\r\n\s]+/g, `$1${MASK}`],
+  // curl -u user:password; docker run -u 1000:1000 and python -u C:/x.py hold none.
+  [/((?:^|\s)(?:-[uU]\s{0,3}|--(?:proxy-)?user[=\s]\s{0,3})"(?![A-Za-z]:[\\/])[^:"\r\n]{0,100}:)[^"\r\n]+/g, `$1${MASK}`],
+  [/((?:^|\s)["']?(?:-[uU]\s{0,3}|--(?:proxy-)?user[=\s]\s{0,3})(?!\s)["']?(?!\d+:\d+(?:\s|$)|[A-Za-z]:[\\/])[^:"'\\/\r\n-]{0,100}:)[^"'\r\n\s]+/g, `$1${MASK}`],
   // Short options that mean a password or a key only for these programs.
-  [/(\bdocker(?:\.exe)?["']?\s{1,3}login\b[^\r\n]{0,300}?\s-p\s{0,3})["']?[^\s"']+/g, `$1${MASK}`],
-  [/(\b(?:mysql|mysqldump|mysqladmin|mariadb)(?:\.exe)?["']?\s(?:[^\r\n]{0,300}?\s)?-p)[^\s"']+/g, `$1${MASK}`],
+  [/(\b(?:docker|podman|nerdctl|helm|oras|az)\b[^\r\n]{0,100}?\slogin\b[^\r\n]{0,300}?\s-p\s{0,3})["']?[^\s"']+/g, `$1${MASK}`],
+  [/(\b(?:mysql|mysqldump|mysqladmin|mariadb)(?:\.exe)?["']?\s(?:[^\r\n]{0,300}?\s)?-p(?!ort\b))[^\s"']+/g, `$1${MASK}`],
   [/(\b(?:sqlcmd|bcp)(?:\.exe)?["']?\s(?:[^\r\n]{0,300}?\s)?-P\s{0,3})["']?[^\s"']+/g, `$1${MASK}`],
   [/(\bredis-cli(?:\.exe)?["']?\s(?:[^\r\n]{0,300}?\s)?-a\s{0,3})["']?[^\s"']+/g, `$1${MASK}`],
+  [/(\bcurl(?:\.exe)?["']?\s(?:[^\r\n]{0,300}?\s)?-b\s{0,3})(?:"[^"\r\n]+|'[^'\r\n]+|[^\s"']+)/g, `$1${MASK}`],
+  [/((?:\bsetx\s{1,3}|SetEnvironmentVariable\()["']?[\w.-]{0,60}(?:pass|pwd|secret|token|key|credential)[\w.-]{0,60}["']?[\s,]{1,4})["']?[^\s"',)]+/gi, `$1${MASK}`],
   [/(\bsshpass["']?\s{1,3}-p\s{0,3})["']?[^\s"']+/g, `$1${MASK}`],
   [/(\bnuget["']?\s[^\r\n]{0,300}?\s-[kp]\s{1,3})["']?[^\s"']+/g, `$1${MASK}`],
   [/(\buser-secrets["']?\s{1,3}set\s{1,3}["']?[^\s"']{1,200}["']?\s{1,3}["']?)[^"'\r\n]+/g, `$1${MASK}`],
@@ -80,6 +92,9 @@ function quotedEnd(text, from, quote) {
  */
 function valueEnd(text, from, outer) {
   if (/^\\["']/.test(text.slice(from, from + 2))) return quotedEnd(text, from, text.slice(from, from + 2));
+  // A list: every item of it.
+  const list = /^\[[^\]\r\n]{0,2000}\]/.exec(text.slice(from, from + 2002))?.[0];
+  if (list) return from + list.length;
   let at = from;
   while (at < text.length && !/[\r\n]/.test(text[at])) {
     const char = text[at];
@@ -110,7 +125,7 @@ function quoteAround(text, at) {
 /** Masks the value after every name that means a secret: name=value, name: value, "name":"value", --name value, /name:value. */
 function maskNamedValues(text) {
   // Starts only at the beginning of a word, so a long word is read once.
-  const names = /(?<![\w.-])(--?|)([\w.-]{1,200})(\\?["']?\s{0,3}(?:=>|[=:])\s{0,3}|["']?[ \t]{1,3}(?!--))/g;
+  const names = /(?<![\w.-])(--?|)([\w.-]{1,200})(\\?["']?\]?\s{0,20}(?:=>|[=:])\s{0,20}|["'],\s{0,3}(?=["'])|["']?[ \t]{1,3}(?!--))/g;
   let result = '';
   let done = 0;
   for (let match = names.exec(text); match; match = names.exec(text)) {
@@ -124,6 +139,7 @@ function maskNamedValues(text) {
     }
     // A position in a source file (Token.java:33, token.ts:12:5) or a scope (Token::get) is no value.
     if (/:$/.test(separator) && (text[next] === ':' || /^\d+(?!\w)/.test(text.slice(next, next + 8)) && /\.\w{1,5}$/.test(name))) continue;
+    if (!option && isPlainValue(name, text.slice(next, next + 40))) continue;
     const before = text[match.index - 1];
     let end;
     // Password=a b;Encrypt=true
@@ -132,6 +148,8 @@ function maskNamedValues(text) {
       // In {"name":"value"} the quote before the name ends right after it.
       const quotedName = (before === '"' || before === "'") && separator.startsWith(before);
       end = valueEnd(text, next, option ? undefined : quoteAround(text, match.index - (quotedName ? 1 : 0)));
+      // The end of a path ("C:\dir\") is no escaped quote, so the quote is the one of the value.
+      if (end === next) end = valueEnd(text, next);
     }
     if (end === next) continue;
     result += text.slice(done, next) + MASK;

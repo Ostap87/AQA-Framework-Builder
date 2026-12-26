@@ -790,7 +790,8 @@ stacks come from two small hooks (`harness/hang-hooks/`), loaded through `PYTHON
 once, up to 20 s before the limit, and change nothing in the generated project. Python shows every thread, also one that
 waits for a lock, a socket or a process, but nothing while a native call holds the interpreter lock. Node.js shows its
 active handles, but nothing while a synchronous call blocks it or one of its workers. The hooks add a `sitecustomize`
-module, which hides another one of that name, and a `--require`, which `node --permission` rejects.
+module, which hides another one of that name, and a `--require`, which `node --permission` rejects, and on
+Linux Python 3.12 and newer warn about `os.fork()`, because the hook is a second thread.
 With both time limits off no hook is loaded. No memory is dumped, and passwords, tokens and keys in command lines and stacks
 are masked.
 

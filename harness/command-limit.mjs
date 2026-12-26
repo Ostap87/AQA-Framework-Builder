@@ -64,6 +64,8 @@ export function listProcesses(platform = process.platform) {
     const result = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
       encoding: 'utf8', timeout: LIST_TIMEOUT_MS, windowsHide: true, maxBuffer: 64 * 1024 * 1024,
     });
+    // A list that was cut off may lack any process.
+    if (result.error) return [];
     return (result.stdout ?? '').split(/\r?\n/).flatMap((line) => {
       const match = /^(\d+)\|(\d+)\|(\d+)\|([^|]*)\|([^|]*)\|(.*)$/.exec(line);
       if (!match) return [];
@@ -73,6 +75,7 @@ export function listProcesses(platform = process.platform) {
   }
   const now = Date.now();
   const result = spawnSync('ps', ['-A', '-ww', '-o', 'pid=,ppid=,etime=,args='], { encoding: 'utf8', timeout: LIST_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024 });
+  if (result.error) return [];
   return (result.stdout ?? '').split('\n').flatMap((line) => {
     const match = /^\s*(\d+)\s+(\d+)\s+(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)\s+(.*)$/.exec(line);
     if (!match) return [];
@@ -99,13 +102,15 @@ export function processTree(roots, processes) {
 
 /**
  * The processes that `known` ones, killed meanwhile, started after they were listed, with their descendants. They still
- * name the dead parent. A process that now has the id of a known one but started later is a stranger, and so are its children.
+ * name the dead parent. A process that now has the id of a known one but started later is a stranger, and so are its children,
+ * also when it has ended itself: nothing that started after `killed` (ms, when the known one was dead) is a child of it.
  */
 export function startedSince(known, processes) {
   const byPid = new Map(processes.map((p) => [p.pid, p]));
   const roots = processes.filter((p) =>
     known.some((parent) => {
       if (p.ppid !== parent.pid || p.pid === parent.pid || p.created < parent.created - CLOCK_TOLERANCE_MS) return false;
+      if (p.created > (parent.killed ?? Infinity) + CLOCK_TOLERANCE_MS) return false;
       const holder = byPid.get(parent.pid);
       return holder === undefined || holder.created <= parent.created + CLOCK_TOLERANCE_MS;
     }),
@@ -217,15 +222,16 @@ export function stopCommand(pid, { reason, dumpPath, registry, mark = RUN_MARK, 
   if (jvms.length > MAX_DUMPS) write(`\n${jvms.length - MAX_DUMPS} more JVMs not dumped\n`);
   write(collectStacks(stacks, tree, env));
   killAll(tree);
-  // Without a process list the tree is unknown here; `killTree` lets the system find it.
-  if (all.length === 0) killTree(pid);
-  const known = [...tree];
+  // A list without the command itself does not show its tree; `killTree` lets the system find it.
+  if (!tree.some((p) => p.pid === pid)) killTree(pid);
+  const dead = (processes) => processes.map((p) => ({ ...p, killed: Date.now() }));
+  const known = dead(tree);
   for (let round = 0; round < MAX_KILL_ROUNDS; round += 1) {
     const processes = list();
     const left = [...new Map([...find(processes), ...startedSince(known, processes)].map((p) => [p.pid, p])).values()];
     if (left.length === 0) break;
     killAll(left);
-    known.push(...left);
+    known.push(...dead(left));
   }
   return tree;
 }

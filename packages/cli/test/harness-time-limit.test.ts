@@ -40,6 +40,11 @@ describe('harness time limit per combo (plan 9i, R-P642)', () => {
     expect(killed).toEqual([]);
   });
 
+  it('does not end at once when the limit is longer than a timer can be (W5)', async () => {
+    const slow = () => new Promise((resolve) => setTimeout(() => resolve('PASS'), 100));
+    expect(await withTimeLimit(slow, { ms: 2 ** 32, guard: createComboGuard(), kill: () => {} })).toEqual({ timedOut: false, outcome: 'PASS' });
+  });
+
   it('on time-out kills the running commands, refuses new ones and waits for the combo to unwind', async () => {
     const guard = createComboGuard();
     const running = fakeChild(4242);

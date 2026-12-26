@@ -62,6 +62,15 @@ describe('the time limit per harness command (W5)', () => {
     expect(stopped).toEqual([]);
   });
 
+  it('does not stop a command at once when the limit is longer than a timer can be', async () => {
+    const child = new EventEmitter();
+    const stopped: string[] = [];
+    const outcome = waitForCommand(child, { ms: 2 ** 32, label: 'mvnw', stop: (reason) => stopped.push(reason) });
+    setTimeout(() => child.emit('close', 0), 100);
+    expect(await outcome).toEqual({ code: 0 });
+    expect(stopped).toEqual([]);
+  });
+
   it('stops a command that runs too long, and does not wait for ever when it survives', async () => {
     for (const survives of [false, true]) {
       const child = new EventEmitter();
@@ -139,6 +148,8 @@ describe('the processes of a harness command (W5)', () => {
       info(11, 1, 105_000), info(30, 11, 106_000),
     ];
     expect(startedSince(known, processes).map((p) => p.pid)).toEqual([20, 21]);
+    // A dead process starts nothing: another one had its id meanwhile, and has ended too.
+    expect(startedSince([{ ...known[0]!, killed: 104_000 }], [info(20, 10, 103_000), info(40, 10, 160_000)]).map((p) => p.pid)).toEqual([20]);
   });
 
   it('are killed too when they start during the stop', async () => {
@@ -153,6 +164,23 @@ describe('the processes of a harness command (W5)', () => {
     // On Linux an orphan loses the id of its parent; there the mark finds it (the next test).
     if (process.platform === 'win32') expect(left).toEqual([]);
   }, 90_000);
+
+  it('are killed when each list shows only the next one, and when the list lacks the command itself', async () => {
+    const idle = [1, 2, 3].map(() => spawn(process.execPath, ['-e', IDLE], { stdio: 'ignore' }));
+    started.push(...idle);
+    const [root, child, grandchild] = idle.map((p) => p.pid!) as [number, number, number];
+    // The parents are made up; all three processes belong to this test.
+    const now = Date.now();
+    const lists = [[], [info(child, root, now)], [info(grandchild, child, now)]];
+    lists[0] = [info(root, 1, now)];
+    stopCommand(root, { reason: 'test', mark: 'no-such-mark', list: () => lists.shift() ?? [] });
+    await until(() => idle.every((p) => !alive(p.pid!)));
+
+    const parent = spawn(process.execPath, ['-e', IDLE], { stdio: 'ignore' });
+    started.push(parent);
+    stopCommand(parent.pid!, { reason: 'test', mark: 'no-such-mark', list: () => [info(process.pid, 1, 0)] });
+    await until(() => !alive(parent.pid!));
+  }, 60_000);
 
   it('are killed as a tree by the system when the process list is not available', async () => {
     const tree = `const c=require('node:child_process').spawn(process.execPath,['-e','${IDLE}'],{stdio:'ignore'});console.log(c.pid);${IDLE}`;

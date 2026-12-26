@@ -16,7 +16,7 @@ export function markedEnvironment(env?: Env, mark?: string): Env;
 export function gradleEnvironment(env: Env, registry: string): Env;
 export function listProcesses(platform?: NodeJS.Platform): ProcessInfo[];
 export function processTree(roots: readonly number[], processes: readonly ProcessInfo[]): ProcessInfo[];
-export function startedSince(known: readonly ProcessInfo[], processes: readonly ProcessInfo[]): ProcessInfo[];
+export function startedSince(known: readonly (ProcessInfo & { killed?: number })[], processes: readonly ProcessInfo[]): ProcessInfo[];
 export function gradleDaemons(registry: string | undefined, processes: readonly ProcessInfo[]): number[];
 export function markedProcesses(processes: readonly ProcessInfo[], mark?: string, platform?: NodeJS.Platform): number[];
 export function threadDump(jvm: ProcessInfo, timeoutMs?: number): string;

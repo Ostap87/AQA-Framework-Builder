@@ -7,8 +7,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 // W5: the real run-harness.mjs with a stub generator, whose projects have a stub Maven Wrapper: the retry, the time limit
 // per command, the evidence and results.json work together, not only each on its own.
+const SECRET = ['s3cr', 'et-Value9'].join('');
 const REPO = join(import.meta.dirname, '..', '..', '..');
-const java = spawnSync('java', ['-version'], { encoding: 'utf8' });
+// The JDK the harness takes: the one of JAVA_HOME, else the one on PATH.
+const home = process.env['JAVA_HOME'];
+const java = spawnSync(home ? join(home, 'bin', 'java') : 'java', ['-version'], { encoding: 'utf8' });
 const major = /version "(\d+)/.exec(`${java.stderr ?? ''}`)?.[1];
 
 // What the wrapper of each combo does; `n` counts its calls over all attempts.
@@ -68,11 +71,11 @@ describe.skipIf(major === undefined && !process.env['CI'])('a run of the harness
     }
     // Fails before it writes a log.
     writeFileSync(
-      join(root, 'harness', 'combos', 'misnamed.json'),
-      JSON.stringify({ project: { name: 'x', artifactId: 'x' }, structure: 'single', choices: { build: [`java-${major}`] } }),
+      join(root, 'harness', 'combos', 'invalid.json'),
+      JSON.stringify({ project: { name: 'invalid', artifactId: 'invalid' }, structure: 'single', choices: { build: [`token=${SECRET}`] } }),
     );
     mkdirSync(out);
-    for (const name of ['misnamed', 'works']) writeFileSync(join(out, `${name}.log`), 'a log of an earlier run\n');
+    for (const name of ['invalid', 'works']) writeFileSync(join(out, `${name}.log`), 'a log of an earlier run\n');
     result = spawnSync(process.execPath, [join(root, 'harness', 'run-harness.mjs')], {
       encoding: 'utf8',
       env: {
@@ -91,7 +94,7 @@ describe.skipIf(major === undefined && !process.env['CI'])('a run of the harness
       ['broken', 'FAIL', ['FAIL', 'FAIL']],
       ['flaky', 'FLAKY', ['FAIL', 'PASS']],
       ['hangs', 'FAIL', ['FAIL hung']],
-      ['misnamed', 'FAIL', ['FAIL', 'FAIL']],
+      ['invalid', 'FAIL', ['FAIL', 'FAIL']],
       ['works', 'PASS', ['PASS']],
     ]);
     expect(result.status).toBe(1);
@@ -101,8 +104,13 @@ describe.skipIf(major === undefined && !process.env['CI'])('a run of the harness
     expect(read('flaky.attempt-1.log')).toContain('call 1 of flaky');
     expect(read('flaky.log')).toContain('call 2 of flaky');
     expect(read('works.log')).not.toContain('earlier run');
-    expect(existsSync(join(out, 'misnamed.attempt-1.log'))).toBe(false);
+    expect(existsSync(join(out, 'invalid.attempt-1.log'))).toBe(false);
     expect(existsSync(join(out, 'works.attempt-1.log'))).toBe(false);
+  });
+
+  it('masks secrets in the notes', () => {
+    expect(read('results.json')).toContain('token=***');
+    expect(read('results.json') + String(result.stdout)).not.toContain(SECRET);
   });
 
   it('writes the start and the end of every command', () => {

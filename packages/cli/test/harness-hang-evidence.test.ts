@@ -64,6 +64,20 @@ describe('secrets in what the harness writes about processes (W5)', () => {
     `git clone https://user:a/${SECRET}@example.test/r.git`,
     `docker login -u me -p ${SECRET} registry`,
     `mysql -uroot -p${SECRET} db`,
+    `msbuild "C:\\my dir\\" --password="${SECRET}"`,
+    `msbuild -p:Dir="C:\\my dir\\" -p:Password="${SECRET}"`,
+    `request failed: Basic ${Buffer.from(`user:${SECRET}`).toString('base64')} ${SECRET}`.replace(` ${SECRET}`, ''),
+    `spawn ['tool', '--password', '${SECRET}']`,
+    `passwords=["a", "${SECRET}"]`,
+    `setx API_KEY ${SECRET}`,
+    `os.environ['TOKEN']='${SECRET}'`,
+    `[Environment]::SetEnvironmentVariable('TOKEN','${SECRET}')`,
+    `podman login -u me -p ${SECRET} registry`,
+    `docker -H x login -u me -p ${SECRET}`,
+    `curl -b "sid=${SECRET}" https://x.test`,
+    `JSESSIONID=${SECRET}`,
+    `SSH_KEY=${SECRET}`,
+    `password      =      ${SECRET}`,
     `sqlcmd -S db -U sa -P ${SECRET}`,
     `dotnet nuget push x.nupkg -k ${SECRET}`,
     `-----BEGIN PRIVATE KEY-----\n${SECRET}\n-----END PRIVATE KEY-----`,
@@ -75,6 +89,7 @@ describe('secrets in what the harness writes about processes (W5)', () => {
     expect(shown).not.toContain('with spaces');
     expect(shown).not.toContain(GITHUB_TOKEN);
     expect(shown).not.toMatch(/QWERTYUI|a1b2a1b2/);
+    expect(shown).not.toContain(Buffer.from(`user:${SECRET}`).toString('base64'));
     expect(shown).toContain('***');
   });
 
@@ -104,6 +119,13 @@ describe('secrets in what the harness writes about processes (W5)', () => {
       'at getToken (file:///C:/x/node_modules/@playwright/test/lib/token.js:12:5)',
       'at org.x.TokenTest.login(TokenTest.java:33)',
       'basic authentication failed',
+      'Basic Authentication is required',
+      'python -u C:/a/b.py',
+      'mysqladmin ping -h x -port 3',
+      'auth: 3 tests',
+      'auth: true',
+      'max_tokens=512',
+      'PASSWORD_MIN_LENGTH=8',
     ]) expect(redact(text, {})).toBe(text);
   });
 });
@@ -180,8 +202,8 @@ describe('the stacks of hung Python and Node.js processes (W5)', () => {
     expect(text).not.toContain('must-not-appear');
   }, 30_000);
 
-  it('Node.js: only the main thread writes, also when a worker is there', async () => {
-    const { dir, env } = armed('node-worker', 1_500);
+  it('Node.js: one report with the stacks of the workers', async () => {
+    const { dir, env } = armed('node-worker', 5_000);
     const code = 'new (require("node:worker_threads").Worker)("setInterval(()=>{},1000)",{eval:true})';
     const child = spawn(process.execPath, ['-e', code], { env, stdio: 'ignore' });
     started.push(child);
@@ -213,6 +235,21 @@ describe('the stacks of hung Python and Node.js processes (W5)', () => {
     expect(text).toContain('wait_in_teardown');
     expect(child.exitCode).toBeNull();
   }, 30_000);
+
+  it.skipIf(python === undefined && !process.env['CI'])('Python: a hook that cannot work changes nothing', () => {
+    const { dir, env } = armed('python-broken', 60_000);
+    for (const broken of [{ HARNESS_STACKS_AT: 'soon' }, { HARNESS_STACKS_DIR: join(dir, 'missing') }]) {
+      const result = spawnSync(python!, ['-c', 'print(42)'], { env: { ...env, ...broken }, encoding: 'utf8' });
+      expect([result.status, result.stdout.trim(), result.stderr]).toEqual([0, '42', '']);
+    }
+  }, 30_000);
+
+  it('are cut when they are huge', () => {
+    const dir = join(tmp, 'huge');
+    mkdirSync(dir);
+    writeFileSync(join(dir, 'python-7.txt'), 'File "x.py", line 1\n'.repeat(100_000));
+    expect(collectStacks(dir, [], {}).length).toBeLessThan(300_000);
+  });
 
   // The timer of faulthandler crashed more than half of the busy Python 3.12 and 3.13 processes on Windows.
   it.skipIf(python === undefined && !process.env['CI'])('Python: a busy program survives the dump', async () => {
