@@ -20,16 +20,17 @@ const ROOT = join(import.meta.dirname, '..', '..', '..');
 const TEMPLATES = fsTemplateSource(join(ROOT, 'templates', 'csharp'));
 const META = { generatorVersion: '0.1.0' };
 const COMBOS = join(ROOT, 'harness', 'combos');
+const COMBO_NAMES = readdirSync(COMBOS).filter((n) => n.startsWith('cs-') && n.endsWith('.json')).map((n) => n.replace(/\.json$/, '')).sort();
 
 let catalog: Catalog;
 const combos = new Map<string, Selection>();
 
 beforeAll(async () => {
   catalog = await loadCatalogFromDir(join(ROOT, 'catalog', 'csharp'));
-  for (const name of readdirSync(COMBOS).filter((n) => n.startsWith('cs-') && n.endsWith('.json')).sort()) {
-    const parsed = parseSelectionDocument(readFileSync(join(COMBOS, name), 'utf8'));
+  for (const name of COMBO_NAMES) {
+    const parsed = parseSelectionDocument(readFileSync(join(COMBOS, `${name}.json`), 'utf8'));
     if (!parsed.ok) throw new Error(`${name}: ${parsed.error.en}`);
-    combos.set(name.replace(/\.json$/, ''), parsed.selection);
+    combos.set(name, parsed.selection);
   }
 });
 
@@ -38,8 +39,17 @@ const combo = (name: string): Selection => {
   if (selection === undefined) throw new Error(`no combo ${name}`);
   return selection;
 };
-const resolveCs = (selection: Selection): ResolvedProject => resolve(catalog, selection);
-const gen = (selection: Selection): FileTree => generate(resolveCs(selection), TEMPLATES, META);
+/** One result per selection object: many tests walk over every combo, and no test changes a selection or a tree. */
+const once = <T>(make: (selection: Selection) => T): ((selection: Selection) => T) => {
+  const made = new WeakMap<Selection, { value: T }>();
+  return (selection) => {
+    const known = made.get(selection) ?? { value: make(selection) };
+    made.set(selection, known);
+    return known.value;
+  };
+};
+const resolveCs = once((selection): ResolvedProject => resolve(catalog, selection));
+const gen = once((selection): FileTree => generate(resolveCs(selection), TEMPLATES, META));
 const text = (tree: FileTree, path: string): string => {
   const file = tree.get(path);
   if (file === undefined) throw new Error(`missing ${path}`);
@@ -84,13 +94,15 @@ const SIMPLE_NAME_USES: RegExp[] = [
 const CASTS = /\(\(([A-Z]\w*)\)(?=[A-Za-z(])/g;
 
 describe('generateCsharp (plan 10a)', () => {
-  it('writes every text file of every C# combo as UTF-8 without a BOM and with LF line ends only', () => {
-    expect(combos.size).toBeGreaterThanOrEqual(11);
-    for (const [name, selection] of combos) {
-      for (const [path, content] of textFiles(gen(selection))) {
-        expect(content.startsWith('\uFEFF'), `${name}: ${path} starts with a BOM`).toBe(false);
-        expect(content.includes('\r'), `${name}: ${path} has a CR`).toBe(false);
-      }
+  it('reads every C# combo', () => {
+    expect(COMBO_NAMES.length).toBeGreaterThanOrEqual(11);
+    expect([...combos.keys()]).toEqual(COMBO_NAMES);
+  });
+
+  it.each(COMBO_NAMES)('writes every text file of %s as UTF-8 without a BOM and with LF line ends only', (name) => {
+    for (const [path, content] of textFiles(gen(combo(name)))) {
+      expect(content.startsWith('\uFEFF'), `${name}: ${path} starts with a BOM`).toBe(false);
+      expect(content.includes('\r'), `${name}: ${path} has a CR`).toBe(false);
     }
   });
 
@@ -505,21 +517,45 @@ describe('databases (plan 10d)', () => {
     }
   });
 
+  it('keeps the test program of every combo within the Windows path limit on the CI runner (R-C286)', () => {
+    // xUnit v3 starts <Name>.exe of the test project as a process of its own, which fails with Win32Exception (206) from
+    // 260 characters on. The harness writes the projects under this folder on the windows-latest runner.
+    const root = 'D:\\a\\AQA-Framework-Builder\\AQA-Framework-Builder\\harness\\.out\\';
+    const tooLong: string[] = [];
+    let programs = 0;
+    for (const [name, selection] of combos) {
+      const resolved = resolveCs(selection);
+      for (const { dir, name: program } of csTestProjects(csLayoutOf(resolved))) {
+        const path = `${root}${name}\\${dir.replaceAll('/', '\\')}\\bin\\Debug\\net${resolved.runtimeVersion}.0\\${program}.exe`;
+        programs++;
+        if (path.length > 255) tooLong.push(`${path.length} ${name}`);
+      }
+    }
+    expect(programs).toBeGreaterThanOrEqual(combos.size);
+    expect(tooLong).toEqual([]);
+  });
+
+  it('explains the Windows path limit in the README of xUnit v3 projects only (R-C286)', () => {
+    for (const [name, documented] of [['cs-db-xunit-no-examples-tc-multi', true], ['cs-db-sqlite-ado-single', false], ['cs-db-mstest-no-examples-tc-single', false]] as const) {
+      expect(text(gen(combo(name)), 'README.md').includes('`Win32Exception (206)`'), name).toBe(documented);
+    }
+  });
+
   it('puts the database code in the framework library and its tests in the API tests with multi (R-C251)', () => {
-    const files = gen(combo('cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi'));
+    const files = gen(combo('cs-db-mstest-three-dbs-dapper-dbup-tc-multi'));
     const paths = [...files.keys()];
-    const framework = 'src/CsDbMstestMysqlMariadbOracleDapperDbupTcMulti.Framework';
-    const api = 'tests/CsDbMstestMysqlMariadbOracleDapperDbupTcMulti.Api.Tests';
+    const framework = 'src/CsDbMstestThreeDbsDapperDbupTcMulti.Framework';
+    const api = 'tests/CsDbMstestThreeDbsDapperDbupTcMulti.Api.Tests';
     expect(paths).toEqual(expect.arrayContaining([
       `${framework}/Db/SqlDatabase.cs`, `${framework}/Db/DbContainers.cs`, `${framework}/Db/Migrations/0001_create_users.sql`,
       `${api}/Tests/Db/UserRepositoryTests.cs`, `${framework}/Infra/DockerRuntime.cs`,
     ]));
     expect(paths.filter((p) => p.includes('/Db/') && !p.startsWith(`${framework}/Db/`) && !p.startsWith(`${api}/Tests/Db/`))).toEqual([]);
-    const frameworkProject = text(files, `${framework}/CsDbMstestMysqlMariadbOracleDapperDbupTcMulti.Framework.csproj`);
+    const frameworkProject = text(files, `${framework}/CsDbMstestThreeDbsDapperDbupTcMulti.Framework.csproj`);
     expect(frameworkProject).toContain('Include="Testcontainers.Oracle"');
     expect(frameworkProject).toContain('Include="dbup-mysql"');
     expect(frameworkProject).not.toMatch(/Include="(MSTest|AwesomeAssertions|JunitXml)/);
-    const apiProject = text(files, `${api}/CsDbMstestMysqlMariadbOracleDapperDbupTcMulti.Api.Tests.csproj`);
+    const apiProject = text(files, `${api}/CsDbMstestThreeDbsDapperDbupTcMulti.Api.Tests.csproj`);
     expect(apiProject).not.toMatch(/Include="(Testcontainers|dbup|Dapper|MySqlConnector)/);
     // A db step alone still gets the API test project, for its database tests.
     const dbOnly = gen(combo('cs-db-xunit-no-examples-tc-multi'));
@@ -533,7 +569,7 @@ describe('databases (plan 10d)', () => {
     const tokens: Record<string, string> = {
       'cs-db-all-access-mongodb-redis-single': 'TestContext.CurrentContext.CancellationToken',
       'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single': 'TestContext.Current.CancellationToken',
-      'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': 'TestContext.CancellationToken',
+      'cs-db-mstest-three-dbs-ef-fluentmigrator-tc-single': 'TestContext.CancellationToken',
     };
     for (const [name, token] of Object.entries(tokens)) {
       for (const [path, content] of textFiles(gen(combo(name)))) {
@@ -560,12 +596,12 @@ describe('databases (plan 10d)', () => {
       'tests/CsDbXunitSqlitePostgresqlAllAccessDbupTcSingle.Tests/Tests/Db/DbTestRun.cs');
     expect(xunit).toContain('[assembly: AssemblyFixture(typeof(CsDbXunitSqlitePostgresqlAllAccessDbupTcSingle.Tests.Db.DbTestRun))]');
     expect(xunit).toContain('public ValueTask DisposeAsync() => new(DbContainers.DisposeAllAsync());');
-    const tcMulti = combo('cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi');
+    const tcMulti = combo('cs-db-mstest-three-dbs-dapper-dbup-tc-multi');
     const variants: Record<string, Selection> = {
-      'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': combo('cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single'),
-      'cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi': tcMulti,
+      'cs-db-mstest-three-dbs-ef-fluentmigrator-tc-single': combo('cs-db-mstest-three-dbs-ef-fluentmigrator-tc-single'),
+      'cs-db-mstest-three-dbs-dapper-dbup-tc-multi': tcMulti,
       // With web tests too: their project has run hooks of its own but starts no container.
-      'cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi + playwright': { ...tcMulti, choices: { ...tcMulti.choices, web: ['playwright'] } },
+      'cs-db-mstest-three-dbs-dapper-dbup-tc-multi + playwright': { ...tcMulti, choices: { ...tcMulti.choices, web: ['playwright'] } },
     };
     for (const [name, variant] of Object.entries(variants)) {
       const files = textFiles(gen(variant));
@@ -592,7 +628,7 @@ describe('databases (plan 10d)', () => {
     for (const [name, category] of [
       ['cs-db-postgresql-dapper-dbup-tc-single', 'Category'],
       ['cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single', 'Category'],
-      ['cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single', 'TestCategory'],
+      ['cs-db-mstest-three-dbs-ef-fluentmigrator-tc-single', 'TestCategory'],
     ] as const) {
       expect(readme(name), name).toContain(`\`dotnet test --filter ${category}=Docker\``);
       expect(readme(name), name).toContain('REQUIRE_DOCKER=1');
@@ -654,14 +690,14 @@ describe('databases (plan 10d)', () => {
     const full: Record<string, string> = {
       'cs-db-postgresql-dapper-dbup-tc-single': 'set -- --filter Category!=Docker;',
       'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single': 'set -- --filter Category!=Docker;',
-      'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': 'set -- --filter TestCategory!=Docker;',
+      'cs-db-mstest-three-dbs-ef-fluentmigrator-tc-single': 'set -- --filter TestCategory!=Docker;',
       'cs-db-postgresql-ado-configured-single': 'then set --; else',
     };
     // The suite descriptions name the filter of the full run (10d expert round 2, N-1).
     const described: Record<string, string> = {
       'cs-db-postgresql-dapper-dbup-tc-single': 'or full (dotnet test --filter Category!=Docker)',
       'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single': 'or full (dotnet test --filter Category!=Docker)',
-      'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single': 'or full (dotnet test --filter TestCategory!=Docker)',
+      'cs-db-mstest-three-dbs-ef-fluentmigrator-tc-single': 'or full (dotnet test --filter TestCategory!=Docker)',
       'cs-db-postgresql-ado-configured-single': 'or full (dotnet test)',
     };
     for (const [name, run] of Object.entries(full)) {
@@ -703,7 +739,7 @@ describe('databases (plan 10d)', () => {
   });
 
   it('marks the schema of a database ready only after its set-up succeeded, with a regression test (10d-int expert B-3)', () => {
-    for (const name of ['cs-db-sqlite-ado-single', 'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single', 'cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single']) {
+    for (const name of ['cs-db-sqlite-ado-single', 'cs-db-xunit-sqlite-postgresql-all-access-dbup-tc-single', 'cs-db-mstest-three-dbs-ef-fluentmigrator-tc-single']) {
       const files = [...textFiles(gen(combo(name)))];
       const source = (file: string): string => files.find(([path]) => path.endsWith(`/Tests/Db/${file}`))?.[1] ?? '';
       expect(source('UserRepositoryTests.cs'), name).toContain('await SchemaGate.RunOnceAsync(provider + "|" + connectionString, () =>');
