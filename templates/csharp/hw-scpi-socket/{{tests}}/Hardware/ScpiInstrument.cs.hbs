@@ -12,16 +12,15 @@ public sealed class ScpiInstrument : IDisposable
 {
     private readonly TcpClient connection;
     private readonly StreamReader reader;
-    private readonly StreamWriter writer;
+    private readonly Stream stream;
     private readonly TimeSpan timeout;
 
     private ScpiInstrument(TcpClient connection, TimeSpan timeout)
     {
         this.connection = connection;
         this.timeout = timeout;
-        var stream = connection.GetStream();
+        stream = connection.GetStream();
         reader = new StreamReader(stream, Encoding.ASCII);
-        writer = new StreamWriter(stream, Encoding.ASCII) { NewLine = "\n", AutoFlush = true };
     }
 
     /// <summary>Connects to the instrument; the timeout applies to every answer.</summary>
@@ -41,7 +40,7 @@ public sealed class ScpiInstrument : IDisposable
     }
 
     /// <summary>Sends a command that has no answer, for example <c>SOUR:VOLT 5</c>.</summary>
-    public Task WriteAsync(string command) => writer.WriteLineAsync(command);
+    public Task WriteAsync(string command) => SendAsync(command, CancellationToken.None);
 
     /// <summary>
     /// Sends a query, for example <c>*IDN?</c>, and returns its answer line. After a <see cref="TimeoutException"/> open a
@@ -53,7 +52,7 @@ public sealed class ScpiInstrument : IDisposable
         using var expiry = new CancellationTokenSource(timeout);
         try
         {
-            await writer.WriteLineAsync(query.AsMemory(), expiry.Token);
+            await SendAsync(query, expiry.Token);
             return (await reader.ReadLineAsync(expiry.Token))?.Trim()
                 ?? throw new IOException($"The instrument closed the connection after {query}.");
         }
@@ -77,10 +76,17 @@ public sealed class ScpiInstrument : IDisposable
         }
     }
 
+    /// <summary>
+    /// Closes the connection, also while a command is on its way or after a timeout; calling it again does nothing.
+    /// </summary>
     public void Dispose()
     {
         reader.Dispose();
-        writer.Dispose();
+        stream.Dispose();
         connection.Dispose();
     }
+
+    // Without a StreamWriter: it keeps what a timeout interrupted, and its Dispose would send that to the closed stream.
+    private Task SendAsync(string command, CancellationToken cancellationToken) =>
+        stream.WriteAsync(Encoding.ASCII.GetBytes(command + "\n"), cancellationToken).AsTask();
 }
