@@ -17,6 +17,7 @@ edit this file by hand.
 Python: the values of SECRET_VARIABLES (the secrets of the chosen options) are masked in everything the Qase and ReportPortal clients send, in the reasons of xfail and in collection errors; Qase no longer gets Playwright traces. _(plan v5: secrets in the reports)_
 
 - Existing projects: qase-pytest read the exception itself, not the masked pytest report, so a secret in the text of a failed test could reach Qase. Take over infra/redact.py, infra/client_redaction.py and the two lines of conftest.py (pytest_plugins, final_redaction). If earlier results in Qase or ReportPortal show a secret, delete them and replace the secret. A Playwright trace holds the request headers (tokens) and the typed passwords: take over the fixture _no_playwright_traces_in_qase of conftest.py and send_playwright_traces of config/env.py; SEND_PLAYWRIGHT_TRACES=true sends the traces as before.
+- MongoDB is now marked as an option with a restrictive licence: the driver is Apache-2.0, but the MongoDB server and the mongo:8.0 image are under SSPL-1.0, which is not OSI-approved. The generated code is the same. The documentation links of Authlib and axe-core for Playwright lead to pages that exist again.
 
 ### Changed
 
@@ -25,6 +26,7 @@ Python: the values of SECRET_VARIABLES (the secrets of the chosen options) are m
 - **Azure Playwright Workspaces** (`azure-playwright`): generated output changed (see the notes).
 - **BrowserStack Automate** (`browserstack-web`): generated output changed (see the notes).
 - **HashiCorp Vault** (`hashicorp-vault`): generated output changed (see the notes).
+- **MongoDB (PyMongo)** (`mongodb`): generated output changed (see the notes).
 - **Playwright server (Docker)** (`playwright-server`): generated output changed (see the notes).
 - **Qase** (`qase`): generated output changed (see the notes).
 - **ReportPortal** (`reportportal`): generated output changed (see the notes).

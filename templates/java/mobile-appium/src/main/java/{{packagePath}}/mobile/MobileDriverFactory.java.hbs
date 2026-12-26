@@ -29,7 +29,6 @@ public final class MobileDriverFactory {
         return create(MobileConfig.fromConfig());
     }
 
-    @SuppressWarnings("PMD.PreserveStackTrace") // on purpose, see refused()
     public static AppiumDriver create(MobileConfig config) {
         URL server = serverUrl(config);
         MutableCapabilities capabilities = MobileCapabilities.build(config);

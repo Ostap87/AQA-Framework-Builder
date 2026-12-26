@@ -1034,6 +1034,9 @@ that sets what the URL itself gives (`?password=?`, `?database=?`, the user, the
   (`client.get_default_database()` is the database of the URI); `to_document` and `from_document` map the tests' `id` to
   MongoDB's `_id` and back.{{#if project.includeExamples}} Example: `tests/db/test_mongodb.py`: the mapping in smoke{{#if has.testcontainers}}, and `mongo:8.0` in a container (a unique
   index, a find, a rejected duplicate) in the docker tests{{/if}}.{{/if}}
+  ⚠ The driver is Apache-2.0, but the MongoDB server (also the `mongo` image) is under the
+  Server Side Public License v1 (SSPL-1.0), which is not OSI-approved: read its terms
+  (https://www.mongodb.com/legal/licensing/server-side-public-license) before you run it beyond development and tests.
 {{/if}}
 {{#if has.redis}}
 - **Redis** (`src/{{py.package}}/db/key_value_store.py`): `open_redis(settings.redis_url)` returns a `KeyValueStore` with

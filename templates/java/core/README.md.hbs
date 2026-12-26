@@ -489,6 +489,8 @@ The example smoke tests (package `{{project.basePackage}}.tests.db`{{#if root.ch
 
 `{{project.basePackage}}.db.mongo.MongoClients` opens a `MongoClient` of the MongoDB sync driver from the configuration key `mongo.uri`, which can be overridden by the environment variable `MONGO_URI` (or `-Dmongo.uri=...`). The value is empty in every environment on purpose, because a connection string usually carries credentials: provide it as an environment variable (locally from a git-ignored `.env` based on `.env.example`; in CI from the secret store). The factory throws an `IllegalStateException` that names `MONGO_URI` while it is empty.
 
+⚠ The driver is Apache-2.0, but the MongoDB server (also the `mongo` image) is under the Server Side Public License v1 (SSPL-1.0), which is not OSI-approved: read its terms (https://www.mongodb.com/legal/licensing/server-side-public-license) before you run it beyond development and tests.
+
 ```java
 try (MongoClient client = MongoClients.fromConfig()) {
     MongoCollection<Document> users = client.getDatabase("app").getCollection("users");

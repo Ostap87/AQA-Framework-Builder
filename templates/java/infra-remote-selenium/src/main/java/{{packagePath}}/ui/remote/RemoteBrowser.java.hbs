@@ -96,7 +96,8 @@ public final class RemoteBrowser {
                 return CLOUD_HUB;
             }
 {{/if}}
-            throw new IllegalStateException("No remote browser is configured: set browser.remote.url (BROWSER_REMOTE_URL){{#if has.browserCloud}} or browser.cloud=" + CLOUD + "{{/if}}");
+            throw new IllegalStateException("No remote browser is configured: set browser.remote.url (BROWSER_REMOTE_URL)"{{#if has.browserCloud}}
+                    + " or browser.cloud=" + CLOUD{{/if}});
         }
 
         /** Adds the remote settings to the browser options{{#if has.browserCloud}} (the vendor block for the farm){{/if}} and returns them. */
@@ -134,7 +135,6 @@ public final class RemoteBrowser {
 {{/if}}
 
         /** Starts a {@link RemoteWebDriver} on the hub with {@code options} plus the remote settings. */
-        @SuppressWarnings("PMD.PreserveStackTrace") // on purpose, see refused()
         public WebDriver start(MutableCapabilities options) {
             URL hub = toUrl(hubUrl());
             MutableCapabilities sent = capabilities(options);

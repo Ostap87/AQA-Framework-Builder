@@ -13,6 +13,8 @@ entries:
     notes:
       - en: "Existing projects: qase-pytest read the exception itself, not the masked pytest report, so a secret in the text of a failed test could reach Qase. Take over infra/redact.py, infra/client_redaction.py and the two lines of conftest.py (pytest_plugins, final_redaction). If earlier results in Qase or ReportPortal show a secret, delete them and replace the secret. A Playwright trace holds the request headers (tokens) and the typed passwords: take over the fixture _no_playwright_traces_in_qase of conftest.py and send_playwright_traces of config/env.py; SEND_PLAYWRIGHT_TRACES=true sends the traces as before."
         uk: "Наявні проєкти: qase-pytest читав сам виняток, а не звіт pytest із прихованими значеннями, тож секрет із тексту невдалого тесту міг потрапити до Qase. Перенесіть infra/redact.py, infra/client_redaction.py і два рядки conftest.py (pytest_plugins, final_redaction). Якщо попередні результати в Qase або ReportPortal показують секрет, видаліть їх і замініть секрет. Трасування Playwright містить заголовки запитів (токени) і введені паролі: перенесіть фікстуру _no_playwright_traces_in_qase з conftest.py і send_playwright_traces з config/env.py; SEND_PLAYWRIGHT_TRACES=true надсилає трасування, як раніше."
+      - en: "MongoDB is now marked as an option with a restrictive licence: the driver is Apache-2.0, but the MongoDB server and the mongo:8.0 image are under SSPL-1.0, which is not OSI-approved. The generated code is the same. The documentation links of Authlib and axe-core for Playwright lead to pages that exist again."
+        uk: "MongoDB тепер позначено як опцію з ліцензією з обмеженнями: драйвер — Apache-2.0, але сервер MongoDB і образ mongo:8.0 — під SSPL-1.0, яку OSI не схвалила. Згенерований код не змінився. Посилання на документацію Authlib і axe-core для Playwright знову ведуть на наявні сторінки."
     changes:
       options:
         changed:
@@ -30,6 +32,9 @@ entries:
             output: true
           - id: hashicorp-vault
             name: HashiCorp Vault
+            output: true
+          - id: mongodb
+            name: MongoDB (PyMongo)
             output: true
           - id: playwright-server
             name: Playwright server (Docker)

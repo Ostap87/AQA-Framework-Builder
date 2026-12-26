@@ -944,6 +944,9 @@ only on the default branch, not on the branch of a pull request.{{/if}}{{/if}}
   driver; `toDocument` and `fromDocument` map the tests' `id` to MongoDB's `_id` and back.{{#if project.includeExamples}} Example:
   `{{pathOf "tests/db/mongodb.spec.ts"}}`: the mapping in smoke{{#if has.testcontainers}}, and `mongo:8.0` in a container (a unique index,
   a find, a rejected duplicate) in the `@docker` tests{{/if}}.{{/if}}
+  ⚠ The driver is Apache-2.0, but the MongoDB server (also the `mongo` image) is under the
+  Server Side Public License v1 (SSPL-1.0), which is not OSI-approved: read its terms
+  (https://www.mongodb.com/legal/licensing/server-side-public-license) before you run it beyond development and tests.
 {{/if}}
 {{#if (or has.ioredis has.nodeRedis)}}
 - **Redis** (`{{pathOf "src/db/keyValueStore.ts"}}`): a `KeyValueStore` with JSON values and an optional time to live
