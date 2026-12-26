@@ -1,7 +1,7 @@
 /** `expect` keys a C# combo may use. */
 export const CSHARP_EXPECT_KEYS: string[];
 /** Problems with the `expect` block of a C# combo; empty when it is absent or valid. */
-export function csharpExpectProblems(expect: unknown): string[];
+export function csharpExpectProblems(expect: unknown, choices?: Record<string, string[] | undefined>): string[];
 /** The dotnet SDK of the harness: HARNESS_DOTNET, else `dotnet` on PATH. */
 export function dotnetExecutable(env: Record<string, string | undefined>): string;
 /**
@@ -37,6 +37,17 @@ export function testProjectDirs(
   projectDir: string,
   list?: (dir: string) => { name: string; isDirectory(): boolean }[],
 ): string[];
+/** The `dotnet test --filter` of the full run: the Docker category left out with Testcontainers when only it is gated. */
+export function csharpFullFilter(choices: Record<string, string[]> | undefined, gated: string[]): string | undefined;
+/** Why the unfiltered run of a Testcontainers combo counted other than the full run. */
+export function csharpUnfilteredRunProblem(counts: { executed: number; full: number }): string | undefined;
+/** The `docker info` arguments that print the Docker daemon's clock. */
+export const DOCKER_SYSTEM_TIME_ARGS: string[];
+export const DOCKER_WAKE_ARGS: string[];
+/** Unix seconds of the `docker info` SystemTime text, or undefined when it is not one. */
+export function dockerSystemSeconds(text: string | undefined): number | undefined;
+/** The `docker events` arguments listing the Testcontainers containers created between `since` and `until` (daemon s). */
+export function testcontainersCreatedArgs(since: number, until: number): string[];
 /** The Playwright browsers (firefox, webkit) the combo's browsers step asks the harness to install and run. */
 export function csharpBrowserRuns(choices: Record<string, string[]> | undefined): string[];
 /** Whether the harness may download Playwright browsers (CI=true or HARNESS_PLAYWRIGHT_INSTALL=1). */

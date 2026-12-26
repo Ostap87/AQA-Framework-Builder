@@ -1,0 +1,58 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Mongodb Redis Tc Single",
+    "artifactId": "cs-db-mongodb-redis-tc-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbmongodbredistcsingle",
+    "version": "0.1.0",
+    "description": "MongoDB and Redis, tested in Testcontainers containers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "mongodb",
+      "redis",
+      "testcontainers"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 12,
+    "fullTestsMax": 12,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "dockerTests": 3
+  }
+}

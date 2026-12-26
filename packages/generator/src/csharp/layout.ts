@@ -7,13 +7,15 @@
  *
  * - `single`: one test project `tests/<Name>.Tests/` holds everything.
  * - `multi`: the framework code (settings, pages, steps, API clients, data, the demo application, logging) is the class
- *   library `src/<Name>.Framework/` (with the protocol clients and the `.proto` files of plan 10c); the tests are split
- *   into `tests/<Name>.Web.Tests/` (browser and end-to-end tests, with web tests) and `tests/<Name>.Api.Tests/` (API
- *   tests, with an API client, and the service-level protocol tests, with a protocol that is not a browser one), or one
- *   `tests/<Name>.Tests/` without either. Each test project references the framework. The templates still write every
- *   file under `{{tests}}`; {@link csRouteOf} moves it to its project.
+ *   library `src/<Name>.Framework/` (with the protocol clients and the `.proto` files of plan 10c and the database code
+ *   of plan 10d); the tests are split into `tests/<Name>.Web.Tests/` (browser and end-to-end tests, with web tests) and
+ *   `tests/<Name>.Api.Tests/` (API tests, with an API client, the service-level protocol tests, with a protocol that is
+ *   not a browser one, and the database tests, with a database: R-C251), or one `tests/<Name>.Tests/` without any of
+ *   them. Each test project references the framework. The templates still write every file under `{{tests}}`;
+ *   {@link csRouteOf} moves it to its project.
  */
 import type { ResolvedProject } from '@fb/engine';
+import { CS_DB_RESERVED_NAMES } from './db-names.ts';
 import { CS_RESERVED_NAMES_10F } from './reserved-names-10f.ts';
 
 /** A project of the solution: the framework library or a test project. */
@@ -161,9 +163,10 @@ export const CS_RESERVED_SUFFIX = 'Framework';
 /**
  * `cs-defaults-single` → `CsDefaultsSingle`; a part that starts with a digit keeps it (`web-2-api` → `Web2Api`); a name
  * in {@link CS_RESERVED_NAMES} gets the suffix `Framework` (`task` → `TaskFramework`, `test-context` →
- * `TestContextFramework`).
+ * `TestContextFramework`), and so does a name in `extraReserved` (the names of the chosen steps, as
+ * CS_DB_RESERVED_NAMES).
  */
-export function csNameOf(artifactId: string): string {
+export function csNameOf(artifactId: string, extraReserved: ReadonlySet<string> = new Set()): string {
   const name = artifactId
     .split(/[^A-Za-z0-9]+/)
     .filter((part) => part !== '')
@@ -171,7 +174,7 @@ export function csNameOf(artifactId: string): string {
     .join('');
   // A namespace cannot start with a digit; the artifact id pattern already forbids it, this keeps the helper total.
   const valid = /^[A-Za-z]/.test(name) ? name : `Project${name}`;
-  return CS_RESERVED_NAMES.has(valid) ? `${valid}${CS_RESERVED_SUFFIX}` : valid;
+  return CS_RESERVED_NAMES.has(valid) || extraReserved.has(valid) ? `${valid}${CS_RESERVED_SUFFIX}` : valid;
 }
 
 const project = (role: CsProject['role'], name: string, folder: 'src' | 'tests'): CsProject => ({
@@ -188,13 +191,15 @@ const serviceProtocolChosen = (resolved: ResolvedProject): boolean =>
   resolved.options.some(({ option }) => option.step === 'protocols' && option.module !== 'ui');
 
 export function csLayoutOf(resolved: ResolvedProject): CsLayout {
-  const name = csNameOf(resolved.project.artifactId);
+  const name = csNameOf(resolved.project.artifactId, stepChosen(resolved, 'db') ? CS_DB_RESERVED_NAMES : undefined);
   const multi = resolved.structure === 'multi';
   const projects: CsProject[] = [];
   if (multi) {
     projects.push(project('framework', `${name}.Framework`, 'src'));
     if (stepChosen(resolved, 'web')) projects.push(project('web', `${name}.Web.Tests`, 'tests'));
-    if (stepChosen(resolved, 'api') || serviceProtocolChosen(resolved)) projects.push(project('api', `${name}.Api.Tests`, 'tests'));
+    if (stepChosen(resolved, 'api') || serviceProtocolChosen(resolved) || stepChosen(resolved, 'db')) {
+      projects.push(project('api', `${name}.Api.Tests`, 'tests'));
+    }
   }
   if (projects.length <= 1) projects.push(project('tests', `${name}.Tests`, 'tests'));
   const main = projects.find((p) => p.role !== 'framework')!;
@@ -222,7 +227,7 @@ const PER_TEST_PROJECT = new Set(['.runsettings', 'allureConfig.json', 'ReportPo
 /**
  * The project folders a file of the test project templates (`rel`: its path under `{{tests}}`) goes to: always the test
  * project with `single`; with `multi` the web tests get the browser and end-to-end tests and their base test, the API
- * tests the API and protocol tests and the API base test, the main test project the other tests, every test project its own run
+ * tests the API, protocol and database tests and the API base test, the main test project the other tests, every test project its own run
  * settings and hooks, and the framework library everything else.
  */
 export function csRouteOf(layout: CsLayout, rel: string): string[] {
@@ -231,7 +236,7 @@ export function csRouteOf(layout: CsLayout, rel: string): string[] {
   const dirOf = (role: CsProject['role']): string => (tests.find((p) => p.role === role) ?? tests[0]!).dir;
   if (PER_TEST_PROJECT.has(rel)) return tests.map((p) => p.dir);
   if (/^Tests\/(Web|E2e)\//.test(rel) || rel === 'Support/BaseTest.cs' || rel === 'Support/ResultFiles.cs') return [dirOf('web')];
-  if (/^Tests\/(Api|Protocols)\//.test(rel) || rel === 'Support/ApiBaseTest.cs') return [dirOf('api')];
+  if (/^Tests\/(Api|Protocols|Db)\//.test(rel) || rel === 'Support/ApiBaseTest.cs') return [dirOf('api')];
   if (rel.startsWith('Tests/')) return [layout.testsDir];
   return [layout.frameworkDir];
 }

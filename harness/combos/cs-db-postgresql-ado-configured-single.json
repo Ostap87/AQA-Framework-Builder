@@ -1,0 +1,57 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Postgresql Ado Configured Single",
+    "artifactId": "cs-db-postgresql-ado-configured-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbpostgresqladoconfiguredsingle",
+    "version": "0.1.0",
+    "description": "ADO.NET on PostgreSQL without Testcontainers: the repository tests need a configured database",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "ado-net",
+      "postgresql"
+    ],
+    "config": [
+      "dotnetenv"
+    ],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 3,
+    "smokeTestsMax": 3,
+    "fullTestsMin": 7,
+    "fullTestsMax": 7,
+    "fullRunExceedsSmoke": true
+  }
+}

@@ -4,6 +4,211 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.8
+    date: 2026-12-26
+    source: plan 10d
+    summary:
+      en: "Databases: ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL, MySQL, MariaDB, SQL Server and Oracle, MongoDB, Redis (Valkey), migrations with DbUp or FluentMigrator, and throwaway servers with Testcontainers, for every runner and both layouts (plan 10d)."
+      uk: "Бази даних: ADO.NET, Dapper і Entity Framework Core на SQLite, PostgreSQL, MySQL, MariaDB, SQL Server і Oracle, MongoDB, Redis (Valkey), міграції з DbUp або FluentMigrator і тимчасові сервери в Testcontainers — для кожного раннера й обох розкладок (план 10d)."
+    notes:
+      - en: "The tests that start a database container carry the Docker category, like the other Docker tests: dotnet test skips them, dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. The containers publish their ports on 127.0.0.1; TESTCONTAINERS_BIND_ADDRESS changes the address."
+        uk: "Тести, що запускають контейнер бази даних, мають категорію Docker, як і решта Docker-тестів: dotnet test їх пропускає, dotnet test --filter Category=Docker (для MSTest — TestCategory=Docker) їх запускає. Контейнери відкривають порти на 127.0.0.1; адресу змінює TESTCONTAINERS_BIND_ADDRESS."
+      - en: "SQL Server, Oracle and the MongoDB server image come under vendor terms or licences that are not OSI-approved; the option texts name them. Entity Framework Core cannot be chosen with MySQL or MariaDB: no provider with an allowed licence supports EF Core 10 yet."
+        uk: "SQL Server, Oracle та образ сервера MongoDB мають умови виробника або ліцензії, не схвалені OSI; їх названо в текстах опцій. Entity Framework Core не можна обрати разом із MySQL чи MariaDB: провайдера з дозволеною ліцензією для EF Core 10 ще немає."
+      - en: "The type names of the database code are reserved only in a project with a database option: there an artifact id such as database or migration gets the suffix Framework."
+        uk: "Імена типів коду баз даних зарезервовано лише в проєкті з опцією бази даних: там artifact id на зразок database чи migration отримує суфікс Framework."
+      - en: "Existing selections: with Docker or cloud tests AGENTS.md and the tutorials now say that dotnet test leaves those categories out, and with a CI other than GitHub Actions the README says that no run of the pipeline includes the Docker tests and how to add one. The README of xUnit v3 projects explains the Windows limit of 260 characters for the path of the test program. Nothing else in the output of existing selections changes."
+        uk: "Наявні вибори: з Docker- або хмарними тестами AGENTS.md і навчальні посібники тепер вказують, що dotnet test не запускає ці категорії, а README з іншою CI, ніж GitHub Actions, — що жоден запуск конвеєра не містить Docker-тестів і як його додати. README проєктів з xUnit v3 пояснює обмеження Windows у 260 символів на шлях до тестової програми. Решта виводу наявних виборів не змінюється."
+    changes:
+      steps:
+        added: [ db ]
+      options:
+        added:
+          - id: ado-net
+            name: ADO.NET
+            step: db
+            status: active
+            versions: [ .NET ]
+          - id: dapper
+            name: Dapper
+            step: db
+            status: active
+            versions: [ 2.1.100 ]
+          - id: dbup
+            name: DbUp
+            step: db
+            status: active
+            versions: [ 6.1.1 ]
+          - id: dbup-mysql
+            name: DbUp MySQL and MariaDB support
+            step: db
+            status: hidden
+            versions: [ 6.1.0 ]
+          - id: dbup-oracle
+            name: DbUp Oracle Database support
+            step: db
+            status: hidden
+            versions: [ 6.2.0 ]
+          - id: dbup-postgresql
+            name: DbUp PostgreSQL support
+            step: db
+            status: hidden
+            versions: [ 7.0.1 ]
+          - id: dbup-sqlite
+            name: DbUp SQLite support
+            step: db
+            status: hidden
+            versions: [ 6.0.4 ]
+          - id: dbup-sqlserver
+            name: DbUp SQL Server support
+            step: db
+            status: hidden
+            versions: [ 7.2.0 ]
+          - id: ef-core
+            name: Entity Framework Core
+            step: db
+            status: active
+            versions: [ 10.0.16 ]
+          - id: ef-core-oracle
+            name: EF Core Oracle provider
+            step: db
+            status: hidden
+            versions: [ 10.23.26400 ]
+          - id: ef-core-postgresql
+            name: EF Core PostgreSQL provider (Npgsql)
+            step: db
+            status: hidden
+            versions: [ 10.0.4 ]
+          - id: ef-core-sqlite
+            name: EF Core SQLite provider
+            step: db
+            status: hidden
+            versions: [ 10.0.16 ]
+          - id: ef-core-sqlserver
+            name: EF Core SQL Server provider
+            step: db
+            status: hidden
+            versions: [ 10.0.16 ]
+          - id: fluentmigrator
+            name: FluentMigrator
+            step: db
+            status: active
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-mysql
+            name: FluentMigrator MySQL and MariaDB runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-oracle
+            name: FluentMigrator Oracle Database runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-postgresql
+            name: FluentMigrator PostgreSQL runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-sqlite
+            name: FluentMigrator SQLite runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: fluentmigrator-sqlserver
+            name: FluentMigrator SQL Server runner
+            step: db
+            status: hidden
+            versions: [ 8.0.1 ]
+          - id: mariadb
+            name: MariaDB (MySqlConnector)
+            step: db
+            status: active
+            versions: [ 3.0.0 ]
+          - id: mongodb
+            name: MongoDB (MongoDB.Driver)
+            step: db
+            status: active
+            versions: [ 3.14.2 ]
+          - id: mssql
+            name: SQL Server (Microsoft.Data.SqlClient)
+            step: db
+            status: active
+            versions: [ 8.0.0 ]
+          - id: mysql
+            name: MySQL (MySqlConnector)
+            step: db
+            status: active
+            versions: [ 3.0.0 ]
+          - id: oracle
+            name: Oracle Database (ODP.NET)
+            step: db
+            status: active
+            versions: [ 23.26.401 ]
+          - id: postgresql
+            name: PostgreSQL (Npgsql)
+            step: db
+            status: active
+            versions: [ 11.0.0 ]
+          - id: redis
+            name: Redis (StackExchange.Redis)
+            step: db
+            status: active
+            versions: [ 3.6.0 ]
+          - id: sqlite
+            name: SQLite (Microsoft.Data.Sqlite)
+            step: db
+            status: active
+            versions: [ 10.0.16 ]
+          - id: testcontainers
+            name: Testcontainers
+            step: db
+            status: active
+            versions: [ 4.17.0 ]
+          - id: testcontainers-mariadb
+            name: Testcontainers MariaDB module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-mongodb
+            name: Testcontainers MongoDB module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-mssql
+            name: Testcontainers SQL Server module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-mysql
+            name: Testcontainers MySQL module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-oracle
+            name: Testcontainers Oracle Database module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-postgresql
+            name: Testcontainers PostgreSQL module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+          - id: testcontainers-redis
+            name: Testcontainers Redis module
+            step: db
+            status: hidden
+            versions: [ 4.17.0 ]
+        changed:
+          - id: agents-md
+            name: AGENTS.md (instructions for AI coding agents)
+            output: true
+          - id: tutorial-en
+            name: Tutorial in English
+            output: true
+          - id: tutorial-uk
+            name: Tutorial in Ukrainian
+            output: true
   - catalogVersion: 2026.12.7
     date: 2026-12-26
     source: plan 10f

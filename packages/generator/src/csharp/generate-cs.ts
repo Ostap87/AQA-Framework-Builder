@@ -140,6 +140,184 @@ export function csBrowsersOf(resolved: ResolvedProject): CsBrowsers {
   };
 }
 
+/** A SQL driver of the db step (plan 10d) as the database code, the tests and the README name it. */
+export interface CsSqlDriver {
+  /** The option id, also the provider name of the settings and the tests (`postgresql`). */
+  id: string;
+  title: string;
+  /** A database server (every driver but SQLite): tested in a container or against a configured database. */
+  server: boolean;
+}
+
+/**
+ * The Docker image of a Testcontainers module (R-C262, R-C263): its tag, the digest of the tag that pins it (an image
+ * index, or the manifest of a single-architecture image such as SQL Server, which is linux/amd64 only; from
+ * `docker buildx imagetools inspect <tag>`), and the licence of the database server inside, which the README lists.
+ */
+export interface CsDbImage {
+  /** The provider name (`postgresql`, `mongodb`, `redis`). */
+  id: string;
+  title: string;
+  tag: string;
+  digest: string;
+  /** `tag@digest`, what `Db/DbContainers.cs` pulls. */
+  ref: string;
+  license: string;
+  /** The server's licence is not OSI-approved (SQL Server, Oracle Database Free, MongoDB). */
+  nonOsi: boolean;
+}
+
+const DB_IMAGES: Omit<CsDbImage, 'ref'>[] = [
+  {
+    id: 'postgresql',
+    title: 'PostgreSQL',
+    tag: 'postgres:17-alpine',
+    digest: 'sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325',
+    license: 'PostgreSQL License',
+    nonOsi: false,
+  },
+  {
+    id: 'mysql',
+    title: 'MySQL',
+    tag: 'mysql:8.4',
+    digest: 'sha256:40cbe63f35f4ebcf8261d4bf3eceabce8a7d0043fef38b36315206a0c91a60ea',
+    license: 'GPL-2.0 (MySQL Community Server)',
+    nonOsi: false,
+  },
+  {
+    id: 'mariadb',
+    title: 'MariaDB',
+    tag: 'mariadb:11.4',
+    digest: 'sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0',
+    license: 'GPL-2.0',
+    nonOsi: false,
+  },
+  {
+    id: 'mssql',
+    title: 'SQL Server',
+    tag: 'mcr.microsoft.com/mssql/server:2022-latest',
+    digest: 'sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff',
+    license: 'SQL Server Developer Edition license terms (development and tests only)',
+    nonOsi: true,
+  },
+  {
+    id: 'oracle',
+    title: 'Oracle Database Free',
+    tag: 'gvenzl/oracle-free:23-slim-faststart',
+    digest: 'sha256:cebd977833411a42170777d8e9ccf616a028a2bb137ae96498354ab6c7510268',
+    license: 'Oracle Free Use Terms and Conditions',
+    nonOsi: true,
+  },
+  {
+    id: 'mongodb',
+    title: 'MongoDB',
+    tag: 'mongo:8.0',
+    digest: 'sha256:409c6c0c62512e19f2b24460e17d5114ed147d555ef4b782d72c902cb816c81c',
+    license: 'Server Side Public License v1 (SSPL-1.0)',
+    nonOsi: true,
+  },
+  {
+    id: 'redis',
+    title: 'Valkey (Redis-compatible)',
+    tag: 'valkey/valkey:8-alpine',
+    digest: 'sha256:082126f460d612af52b7266ca1b20e870a2f03487c680fabd1d6c053f6d2d6b1',
+    license: 'BSD-3-Clause',
+    nonOsi: false,
+  },
+];
+
+/** The databases of a project (plan 10d). */
+export interface CsDb {
+  /** At least one SQL driver is chosen. */
+  sql: boolean;
+  /** The chosen SQL drivers, servers first in the order of the catalog, SQLite last. */
+  drivers: CsSqlDriver[];
+  servers: CsSqlDriver[];
+  /** The default of the DbProvider setting: the first chosen server, else sqlite (empty without SQL). */
+  defaultProvider: string;
+  /** The chosen data access libraries (`ado-net`, `dapper`, `ef-core`), in this order. */
+  access: string[];
+  /** README phrases, joined with ", " and "and": the provider names (`postgresql`), the access library and server
+   * names, and the big images (Oracle Database, SQL Server). */
+  providerList: string;
+  accessTitle: string;
+  serverTitle: string;
+  bigImageTitle: string;
+  /** The images of the Testcontainers runs (servers first, then MongoDB and Redis), whether or not Testcontainers is chosen. */
+  images: CsDbImage[];
+  /** `Db/DbContainers.cs`: the pinned reference (`tag@digest`) of each image by provider name. */
+  imageRef: Record<string, string>;
+  /** The README marks these images: their server is not under an OSI-approved licence. */
+  nonOsiImages: CsDbImage[];
+  /**
+   * The `dotnet test --filter` of the full run of the generated CI with Testcontainers (R-C265, R-C277): the Docker
+   * category left out by name (`TestCategory!=Docker` with MSTest), the same as `gatedFilter`. Empty without
+   * Testcontainers, and with Cloud tests too: a filter of the command line replaces the one of Directory.Build.props,
+   * which leaves both categories out.
+   */
+  fullFilter: string;
+  /**
+   * The run hooks file (`Support/TestRunHooks.cs`) of the test project with the database tests: with MSTest only that
+   * project's [AssemblyCleanup] removes the containers (R-C267).
+   */
+  hooksFile: string;
+  /** `Db/DbContainers.cs` of the project: the docker job of the CI reads the images to pull from it. */
+  containersFile: string;
+  /**
+   * The command of the Docker run (R-C100, R-C274): the tests of the category `Docker`, which Directory.Build.props
+   * leaves out of a run without a filter.
+   */
+  dockerRun: string;
+}
+
+const SQL_DRIVERS: CsSqlDriver[] = [
+  { id: 'postgresql', title: 'PostgreSQL', server: true },
+  { id: 'mysql', title: 'MySQL', server: true },
+  { id: 'mariadb', title: 'MariaDB', server: true },
+  { id: 'mssql', title: 'SQL Server', server: true },
+  { id: 'oracle', title: 'Oracle Database', server: true },
+  { id: 'sqlite', title: 'SQLite', server: false },
+];
+const DB_ACCESS = ['ado-net', 'dapper', 'ef-core'];
+const DB_ACCESS_TITLES: Record<string, string> = {
+  'ado-net': 'ADO.NET',
+  dapper: 'Dapper',
+  'ef-core': 'Entity Framework Core',
+};
+
+/** The database step brings Docker tests (`taggedRuns: [docker]` of the catalog): the containers of Testcontainers. */
+const hasDbDockerTests = (resolved: ResolvedProject): boolean =>
+  resolved.options.some(({ option, variant }) => option.step === 'db' && variant.taggedRuns?.includes('docker') === true);
+
+export function csDbOf(resolved: ResolvedProject, attrs: CsRunnerAttrs, apiTestsDir: string, codeDir: string, gated: readonly string[]): CsDb {
+  const chosen = new Set(resolved.options.filter(({ option }) => option.step === 'db').map(({ option }) => option.id));
+  const drivers = SQL_DRIVERS.filter((d) => chosen.has(d.id));
+  const servers = drivers.filter((d) => d.server);
+  const access = DB_ACCESS.filter((id) => chosen.has(id));
+  const pinned: CsDbImage[] = DB_IMAGES.filter((image) => chosen.has(image.id)).map((image) => ({
+    ...image,
+    ref: `${image.tag}@${image.digest}`,
+  }));
+  return {
+    sql: drivers.length > 0,
+    drivers,
+    servers,
+    defaultProvider: (servers[0] ?? drivers[0])?.id ?? '',
+    access,
+    providerList: joinTitles(drivers.map((d) => `\`${d.id}\``)),
+    accessTitle: joinTitles(access.map((id) => DB_ACCESS_TITLES[id] ?? id)),
+    serverTitle: joinTitles(servers.map((d) => d.title)),
+    bigImageTitle: joinTitles(servers.filter((d) => d.id === 'oracle' || d.id === 'mssql').map((d) => d.title)),
+    images: pinned,
+    imageRef: Object.fromEntries(pinned.map((image) => [image.id, image.ref])),
+    nonOsiImages: pinned.filter((image) => image.nonOsi),
+    fullFilter: hasDbDockerTests(resolved) && gated.length === 1 ? `${attrs.category}!=${gated[0]}` : '',
+    containersFile: `${codeDir}/Db/DbContainers.cs`,
+    hooksFile: `${apiTestsDir}/Support/TestRunHooks.cs`,
+    dockerRun: `dotnet test --filter ${attrs.category}=Docker`,
+  };
+}
+
 const RUNNER_TITLES: Record<string, string> = { nunit: 'NUnit', 'xunit-v3': 'xUnit v3', mstest: 'MSTest' };
 
 /** The C# facts of a project (`CsTemplateContext.cs`). */
@@ -203,13 +381,18 @@ export interface CsFacts extends CsLayout {
   playwrightWeb: boolean;
   /** The built-in patterns of the project (the `defaults` of the patterns step whose files it has; plan 10a, 3.18). */
   patterns: CsPattern[];
+  /** The databases of the db step (plan 10d). */
+  db: CsDb;
   /** The commands of the CI templates other than GitHub Actions. */
   ci: CsCi;
   /**
    * Plan 10h (R-C100): the example tests that start containers (category `Docker`, the `docker` tagged run of the
-   * catalog) and those that need a cloud account (category `Cloud`, the `cloud` tagged run).
+   * catalog), or the containers of the db step for tests of your own, and those that need a cloud account (category
+   * `Cloud`, the `cloud` tagged run).
    */
   dockerTests: boolean;
+  /** Docker tests of the other steps (`DockerRuntime.TimeLimit`), next to or without those of the db step. */
+  otherDockerTests: boolean;
   /** An option adds the folder Infra/ (environment variables, Docker, servers) to the framework. */
   infra: boolean;
   cloudTests: boolean;
@@ -413,9 +596,13 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
   const browsers = csBrowsersOf(resolved);
   const attrs = runnerAttrsOf(resolved.runner, retries, flaky);
   const tags = new Set(examples ? taggedRunsOf(resolved) : []);
-  const gated = [tags.has('docker') ? 'Docker' : '', tags.has('cloud') ? 'Cloud' : ''].filter((c) => c !== '');
+  // With Testcontainers the category is gated without examples too: the project has the containers for its own tests.
+  const dockerTests = tags.has('docker') || hasDbDockerTests(resolved);
+  const gated = [dockerTests ? 'Docker' : '', tags.has('cloud') ? 'Cloud' : ''].filter((c) => c !== '');
   const clouds = Object.entries(CS_CLOUD_BROWSERS).filter(([id]) => has[id] === true).map(([, cloud]) => cloud);
   const cloudBrowsers = clouds.length > 0;
+  const apiTestsDir = (layout.projects.find((p) => p.role === 'api') ?? { dir: layout.testsDir }).dir;
+  const db = csDbOf(resolved, attrs, apiTestsDir, layout.frameworkDir, gated);
   return {
     ...layout,
     tfm: `net${resolved.runtimeVersion}.0`,
@@ -435,7 +622,7 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     nunitSingle: resolved.runner === 'nunit' && !layout.multi,
     selenium,
     testProjects: layout.projects.filter((p) => p.role !== 'framework').map(({ role, name, dir }) => ({ role, name, dir })),
-    apiTestsDir: (layout.projects.find((p) => p.role === 'api') ?? { dir: layout.testsDir }).dir,
+    apiTestsDir,
     testRun: web || api,
     browsers,
     attrs,
@@ -447,10 +634,12 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
     patterns: (resolved.catalog.steps.find((s) => s.id === 'patterns')?.defaults ?? [])
       .filter((d) => defaultApplies(d, chosen, examples))
       .map(({ id, title, summary }) => ({ id, title, summary: { en: flat(summary.en), uk: flat(summary.uk) } })),
+    db,
     ci: csCiOf({
       testsDir: layout.testsDir,
       tfm: `net${resolved.runtimeVersion}.0`,
       smokeFilter: attrs.smokeFilter,
+      fullFilter: db.fullFilter,
       browsers,
       playwrightWeb: has['playwright'] === true,
       selenium,
@@ -458,7 +647,8 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
       allure: has['allure'] === true,
       nonfunctionalReports: resolved.options.some(({ option }) => (option.templates ?? []).includes(CS_REPORTS_FOLDER)),
     }),
-    dockerTests: tags.has('docker'),
+    dockerTests,
+    otherDockerTests: examples && resolved.options.some(({ option, variant }) => option.step !== 'db' && variant.taggedRuns?.includes('docker') === true),
     infra: resolved.options.some(({ option }) => (option.templates ?? []).includes('infra-base')),
     cloudTests: tags.has('cloud'),
     gatedFilter: gated.map((c) => `${attrs.category}!=${c}`).join('&'),

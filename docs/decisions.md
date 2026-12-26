@@ -2945,6 +2945,161 @@ Python-паритет до FU-6, FU-7 і FU-14 Java й TypeScript (рев'ю S-1
 - ✅ **Рішення R-P841:** `expect` комбінації `py-starter-web-infrastructure-single` — 119 smoke / 126 повний прогін (у main 5f04eb9 було 113 / 116) з ручного прогону на дереві зі злитими #84 і #88 (1aae30a1; #88 цих чисел не змінює): smoke +3 (API-тест і два тести `authorized_request`), повний +7 (ще два API-тести і наскрізний тест у двох браузерах), і ще +3 / +3 — нові випадки `test_auth_client.py` із #84 — ціна помилки: немає (harness у CI перевіряє точні числа).
 - 🔵 Рев'ю (QA і незалежний QA automation engineer, 2026-12-24): обидва схвалили; зауважень рівня medium і вище немає. Відкрите, було й до цього плану, у шаблонах TypeScript: з `PW_CHANNEL` і сервером Playwright (`PW_TEST_CONNECT_WS_ENDPOINT`) тести `chromium` падають («Chromium distribution 'msedge' is not found»), без `PW_CHANNEL` проходять, а Python канал у цьому разі не передає; `test:docker` без Docker пропускає 4 тести й завершується з кодом 0, бо відповідника `REQUIRE_DOCKER` немає. Дрібні неточності README і `.env.example` та довжина опису стартера (близько 640 символів) — рівень low, не змінено.
 - 🔵 Перевірено (Windows, Edge для `chromium`, Firefox із кешу, Docker Desktop, 2026-12-24, дерево зі злитим #88 1aae30a1): smoke і повний прогін обох згенерованих проєктів без пропусків (TypeScript 26 / 30, Python 119 / 126); `test:docker` і `pytest -m docker` — по 4 виконані тести; smoke TypeScript у контейнері — 26; вивід усіх 436 комбінацій проти #88 — змінилися лише два стартери `web-infrastructure`, `cs-*` — 0 відмінностей. Не перевірено локально: harness цих двох комбінацій і власний Chromium Playwright поза контейнером (R-T744).
+**C#: злиття етапу 10b в етап 10d (2026-12-24, гілка `plan/cs-10d-int`: `plan/cs-10d` d71de18 + main 0cc2b15)**
+
+- ✅ **Рішення R-C250:** кожен виклик бази даних у тестах 10d отримує токен скасування тесту з усіма раннерами: факти
+  `cs.testToken`, `cs.ctArg` і `cs.ctOnlyArg` беруться з `runner-attrs.ts` (`token`: NUnit
+  `TestContext.CurrentContext.CancellationToken`, xUnit `TestContext.Current.CancellationToken`, MSTest — властивість
+  `TestContext` класу, яку пише `contextProperty`). Допоміжні класи (`IUserRepository` і три його реалізації,
+  `MongoUserStore`, `UsersSchema`, `SqlDatabase`, `DbContainers.ConnectionStringAsync`) отримали параметр
+  `CancellationToken cancellationToken = default`; Dapper передає його через `CommandDefinition`. Без токена xUnit1051
+  з `-warnaserror` валить збирання xUnit v3, а зупинений чи прострочений тест не скасовує свій запит. Прибирання
+  (`DeleteAsync` після тесту) свідомо йде з `CancellationToken.None`: воно має пройти й після скасування.
+  StackExchange.Redis токенів не приймає, міграції DbUp / FluentMigrator синхронні — там токена немає. Назви фактів ті
+  самі, що в R-C40 гілки 10c (однакове значення), тож злиття 10c і 10d їх не роздвоїть — ціна помилки: низька.
+- ✅ **Рішення R-C251:** у розкладці `multi` код 10d лежить у бібліотеці фреймворку (`src/<Name>.Framework/Db/`,
+  міграції `Db/Migrations/*.sql` копіюються з неї), а пакети драйверів, Dapper, EF Core, DbUp, FluentMigrator і
+  Testcontainers — у її `.csproj` (це не тестові пакети, `isTestPackage`); тести баз даних (`Tests/Db/`) ідуть до
+  `Api.Tests`, який створюється для кроку API або кроку баз даних (`csLayoutOf`, `csRouteOf` у `layout.ts`). Так само,
+  як R-C32 / R-C33 для протоколів: код у бібліотеці, тести — у тестовому проєкті без Playwright. Вибір «лише база
+  даних» у `multi` дає бібліотеку й `Api.Tests` — ціна помилки: низька.
+- ✅ **Рішення R-C252:** тести з контейнерами (категорія `Docker`) лишаються добровільними з кожним раннером, кожен —
+  своїм засобом: NUnit `[Explicit]` (тести й фікстури, як у 10d), xUnit v3 `Explicit = true` на тесті й рядку даних
+  (`[Fact(Explicit = true)]`, факт `cs.db.dockerTest`; запуск `dotnet test --filter Category=Docker --
+  xUnit.Explicit=on`), MSTest — власний `[DockerRun]` (`ConditionBaseAttribute`, `ConditionMode.Include`): без
+  `RUN_DOCKER_TESTS=1` тест і рядок даних (`IgnoreMessage`) позначаються як пропущені (запуск `RUN_DOCKER_TESTS=1
+  dotnet test --filter TestCategory=Docker`). Команду README і коментарі бере з `cs.db.dockerRun`. MSTest 4 не має
+  «явних» тестів, а фільтр за категорією без умови запускав би контейнери у звичайному `dotnet test` на машині без
+  Docker. Альтернатива — `conflictsWith` Testcontainers з xUnit / MSTest — відкинута: обидва раннери це вміють —
+  ціна помилки: низька.
+- ✅ **Рішення R-C253:** `UserRepositoryTests` з xUnit v3 і MSTest — теорія з рядками даних (xUnit
+  `[MemberData]` з `TheoryDataRow`, MSTest `[DynamicData]` з `TestDataRow`) по одному на бібліотеку доступу й базу
+  даних; кожен тест підключається сам (`ConnectAsync` з токеном тесту), а клас як `IAsyncDisposable` видаляє додані ним
+  користувачі й закриває SQLite у пам'яті. NUnit лишає фікстури `TestFixtureSource` 10d. Параметризованих фікстур
+  класу, як `TestFixtureSource`, ні xUnit, ні MSTest не мають; спільну схему так само створює перший тест бази
+  (`SchemaGate`). Дублікат користувача: xUnit `Assert.ThrowsAnyAsync<Exception>`, MSTest `Assert.ThrowsAsync<Exception>`
+  (тип винятку залежить від драйвера) — ціна помилки: низька (число тестів у звіті рахує рядки, а не фікстури).
+- ✅ **Рішення R-C254:** контейнери прибирає після прогону власний механізм раннера: NUnit — `[SetUpFixture]`
+  `DbTestRun` з `[OneTimeTearDown]` (10d), xUnit v3 — фікстура збірки (`[assembly: AssemblyFixture]`, `DbTestRun` як
+  `IAsyncDisposable`), MSTest — `[AssemblyCleanup]`. MSTest дозволяє лише один `[AssemblyCleanup]` у збірці (UTA014),
+  тож коли `TestRunHooks` уже його має (запуск з RestSharp чи демо-застосунком), прибирання контейнерів додано туди
+  (`TestRun.Stop()`, потім `DbContainers.DisposeAllAsync()` у `finally`), а `DbTestRun` не генерується. У `multi`
+  `TestRunHooks` є в кожному тестовому проєкті: у `Web.Tests` виклик прибирання порожній (контейнерів там не
+  запускають) — ціна помилки: низька (тест генератора перевіряє один `[AssemblyCleanup]` на проєкт).
+- ✅ **Рішення R-C255:** `DbContainers.ConnectionStringAsync` чекає спільний старт контейнера через
+  `WaitAsync(cancellationToken)`: токен скасовує очікування одного тесту, а не старт, який чекають інші тести.
+  `DisposeAllAsync` зупиняє всі запущені контейнери, навіть коли один не зупинився, і кидає помилки разом
+  (`AggregateException`), як урок 10c про асинхронне звільнення — ціна помилки: низька.
+- ✅ **Рішення R-C256:** harness запускає Docker-прогін C# командою раннера: `csharpDockerRun` у
+  `harness/csharp-combo.mjs` дає фільтр (`Category=Docker` чи `TestCategory=Docker`), налаштування після `--`
+  (`xUnit.Explicit=on`) і змінні середовища (`RUN_DOCKER_TESTS=1`) — ті самі, що README (R-C252). Підрахунок (`Docker`
+  ≥ 1 виконаний тест з прикладами, 0 без них) не змінено. Повний прогін комбо з Testcontainers відфільтровує категорію
+  Docker (`csharpFullFilter`: `Category!=Docker`, з MSTest `TestCategory!=Docker`): JunitXml.TestLogger записує
+  невиконані explicit-тести xUnit v3 як звичайні testcase без `<skipped>`, тож без фільтра harness рахував би їх
+  виконаними; явні тести NUnit і ігноровані MSTest фільтр не змінює — ціна помилки: низька.
+- ✅ **Рішення R-C257:** нові комбо harness покривають усі опції 10d з xUnit v3 і MSTest та `multi`: кожен драйвер
+  (SQLite, PostgreSQL, MySQL, MariaDB, SQL Server, Oracle, MongoDB, Redis), кожну бібліотеку доступу (ADO.NET, Dapper,
+  EF Core — закріплена 10.0.16, зокрема й у проєкті .NET 11), обидва інструменти міграцій, Testcontainers із сервером і без нього, налаштовані
+  сервери без контейнерів, вибір без прикладів, а також NUnit з `multi`. Очікувані числа тестів — точні, з прогонів
+  harness — ціна помилки: низька.
+
+**C#: виправлення 1 злиття 10d (2026-12-24, гілка `plan/cs-10d-int-fix`, за `expert-10d-int-review.md`)**
+
+- ✅ **Рішення R-C258:** контейнери Testcontainers публікують порти лише на адресі прив'язки — типово `127.0.0.1`.
+  Testcontainers 4.17 не має `WithPortBinding` з адресою хоста, тож `DbContainers` дописує `HostIP` кожному
+  прив'язаному порту через `WithCreateParameterModifier(Publish)`. Адресу задає змінна `TESTCONTAINERS_BIND_ADDRESS`
+  (некоректне значення — зрозуміла помилка). З віддаленим Docker-хостом (`DOCKER_HOST` на іншій машині,
+  `TESTCONTAINERS_HOST_OVERRIDE`, прогін у контейнері) loopback хоста недосяжний: `EnsureReachable` до старту й після
+  нього падає з підказкою задати адресу явно, а не чекає тайм-аут з'єднання; `0.0.0.0` відкриває бази всій мережі
+  Docker-хоста, і README про це попереджає. Тест `DbContainersTests` (з усіма трьома раннерами, категорія Docker)
+  читає через Docker API (`InspectContainerAsync`) кожен запущений контейнер і перевіряє, що кожен опублікований порт має `HostIP` адреси прив'язки.
+  Залишок: контейнер Ryuk (прибиральник Testcontainers) на час прогону публікує свій порт на всіх інтерфейсах
+  Docker-хоста без автентифікації, а сам має доступ до сокета Docker: будь-хто в мережі, хто дістанеться до порту, може
+  видалити довільні ресурси Docker хоста (контейнери, мережі, томи, образи), а не лише бази. Testcontainers .NET 4.17
+  має `ResourceReaperPublicHostPort` і `ResourceReaperImage`, але не адресу хоста для Ryuk, тож прив'язати його до
+  loopback, як main для Java, TypeScript і Python (#88: R-J610..R-J613, R-T710..R-T717, R-P810..R-P818), можна лише
+  через upstream чи власний старт прибиральника — відкладено (розділ «Відкладені відомі обмеження (план 10d)»).
+  Вимкнути Ryuk — гірше: контейнери переживуть аварійний прогін. README і `<remarks>` `DbContainers` про це
+  попереджають (R-C272). З віддаленим рушієм C# свідомо падає закрито (`EnsureReachable`), а не відкриває порти на всіх
+  інтерфейсах, як Java, TypeScript і Python у main (R-J612, R-T713) — ціна помилки: середня (у недовіреній мережі
+  сторонній може видалити ресурси Docker машини розробника чи агента CI).
+- ✅ **Рішення R-C259:** кожен сервер, модуль якого приймає пароль (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle,
+  MongoDB), отримує новий випадковий пароль на кожен прогін (`NewPassword()`: `Tc0` + 24 шістнадцяткові символи з
+  `RandomNumberGenerator` — 27 знаків, проходить правила складності SQL Server і межу 30 знаків Oracle). Пароль живе
+  лише в рядку підключення контейнера; тести його не друкують (R-C268). Модуль Redis пароля не задає — Valkey
+  захищає лише loopback (R-C258) — ціна помилки: низька.
+- ✅ **Рішення R-C260:** старт контейнера має межу: `TESTCONTAINERS_START_TIMEOUT_MINUTES` (типово 10 хвилин на
+  завантаження образу й старт; не додатне ціле — зрозуміла помилка), після неї `TimeoutException` з назвою образу
+  замість завислого прогону. Зупинка кожного контейнера — до хвилини (`DisposeAsync` токена не приймає, тому
+  `.AsTask().WaitAsync(StopTimeout)`); що лишилося, прибирає Ryuk після прогону — ціна помилки: низька.
+- ✅ **Рішення R-C261:** схему бази (`UsersSchema`, міграції DbUp / FluentMigrator) створює `OnceGate` (`Tests/Db`):
+  виконує налаштування один раз на ключ під `SemaphoreSlim` і позначає ключ готовим лише після успіху. Перша спроба,
+  що впала чи була скасована, не лишає «готової» схеми без таблиць: наступна фікстура чи тест виконає налаштування
+  знову. Заміняє прапорець `SchemaReady` 10d, який ставився до налаштування. `OnceGateTests` (усі раннери, без Docker)
+  перевіряє обидва випадки — помилку й скасування першої спроби — ціна помилки: середня (каскад хибних падінь після
+  одного збою).
+- ✅ **Рішення R-C262:** образи Testcontainers закріплені дайджестом тегу (`tag@sha256:…`, таблиця `DB_IMAGES` у
+  `generate-cs.ts`; дайджест з `docker buildx imagetools inspect <tag>`): дайджестом індексу образу, а для образу
+  однієї архітектури — його маніфесту (SQL Server `2022-latest` — лише linux/amd64), тож кожен прогін бере ту саму
+  збірку. Dependabot дайджестів у C#-коді не оновлює: README і коментар `DbContainers`
+  кажуть, як оновити вручну; генератор оновлюється разом з каталогом — ціна помилки: низька (застарілий образ без
+  виправлень безпеки, лише в тестах).
+- ✅ **Рішення R-C263:** ліцензія сервера бази видна при виборі й у README: опції каталогу й таблиця образів README
+  називають ліцензію кожного образу. MongoDB (сервер під SSPL-1.0, не схвалена OSI) стала `license.restrictive`,
+  як SQL Server і Oracle: ніколи не вибрана заздалегідь, бейдж і панель складності, двомовна примітка. Образ для Redis
+  — `valkey/valkey:8-alpine` (BSD-3-Clause): `RedisBuilder` Testcontainers 4.17 з ним працює (стратегія очікування
+  `redis-cli ping` є в образі, прогін harness зелений); Redis 8 (AGPLv3 / RSALv2 / SSPL) відкинуто. Клієнтські
+  опції (StackExchange.Redis) не змінено — ціна помилки: низька.
+- ✅ **Рішення R-C264:** прибирання після тесту бази (`DeleteAsync` у `UserRepositoryTests`, `finally` у
+  `MongoTests`) йде з власним токеном на 30 секунд (`new CancellationTokenSource(TimeSpan.FromSeconds(30))`), а не з
+  `CancellationToken.None`, як було в R-C250: воно проходить і після скасування тесту, але не зависає на мертвому
+  сервері. README про це каже — ціна помилки: низька.
+- ✅ **Рішення R-C265:** повний прогін згенерованого CI з Testcontainers лишає категорію Docker поза фільтром
+  (`cs.db.fullFilter`: `Category!=Docker`, з MSTest `TestCategory!=Docker`), як harness (R-C256): у CI Docker-тести
+  не запускаються, а JUnit-звіт xUnit v3 не показує невиконані explicit-тести виконаними. README описує цю особливість
+  JunitXml.TestLogger і окрему команду Docker-прогону — ціна помилки: низька.
+- ✅ **Рішення R-C266:** harness перевіряє Docker-тести точним числом: ключ `dockerTests` в `expect` комбо обов'язковий
+  з `docker: true` і заборонений без нього; Docker-прогін має виконати рівно стільки тестів. Додано нефільтрований
+  прогін (`dotnet test` без фільтра й без `RUN_DOCKER_TESTS`, як у користувача без Docker): він має дати рівно повне
+  число (з xUnit — повне плюс Docker-тести, через особливість JUnit з R-C265), а `docker events` з міткою
+  `org.testcontainers=true` від початку smoke-прогону до кінця нефільтрованого не має показати жодного створеного
+  контейнера. Межі: без `HARNESS_DOCKER` перевірку контейнерів пропущено; інші користувачі Testcontainers на тій самій
+  машині в той самий час дадуть хибну тривогу — ціна помилки: низька.
+- ✅ **Рішення R-C267:** з MSTest контейнери прибирає `[AssemblyCleanup]` лише того тестового проєкту, де живуть тести
+  баз даних (`file` шаблону дорівнює `cs.db.hooksFile`); `TestRunHooks` у `Web.Tests` розкладки `multi` лишає звичайне
+  `TestRun.Stop()` без виклику `DbContainers`. Уточнює R-C254 — ціна помилки: низька.
+- ✅ **Рішення R-C268:** код баз даних не виводить рядків підключення (з паролями R-C259): жодне повідомлення винятку
+  шаблонів не інтерполює рядок підключення, немає `Console.Write`, `EnsureDatabase` DbUp (який друкує «Master
+  ConnectionString») не використано; FluentMigrator.Runner.Core рядок підключення не друкує. Тест генератора
+  перевіряє це на всіх комбо баз C# — ціна помилки: середня (пароль у логах CI).
+- ✅ **Рішення R-C269:** README описує межі скасування: StackExchange.Redis токенів не приймає, міграції DbUp /
+  FluentMigrator синхронні, токен тесту скасовує лише очікування спільного старту контейнера (R-C255), не сам старт.
+  Добровільний запуск MSTest Docker-тестів у PowerShell задає змінну лише на один прогін (`$env:RUN_DOCKER_TESTS = '1';
+  try { dotnet test --filter TestCategory=Docker } finally { Remove-Item Env:RUN_DOCKER_TESTS }`), щоб наступні
+  `dotnet test` у тій самій сесії не запускали контейнери — ціна помилки: низька.
+- ✅ **Рішення R-C270:** вікно перевірки `docker events` (R-C266) рахується за годинником демона Docker
+  (`docker info --format {{.SystemTime}}`, `dockerSystemSeconds`), а не хоста: `docker events --until` чекає, доки
+  годинник демона дійде до межі, а годинник VM Docker Desktop може відставати від хоста на хвилини — з межею за
+  годинником хоста перевірка висіла до ліміту `probeSync` (300 с) і валила комбо; без читабельного часу демона комбо
+  FAIL — ціна помилки: низька (лише harness).
+- ✅ **Рішення R-C271:** `.env.example` генерується лише з DotNetEnv і базою даних (`cs.db.sql`, MongoDB або Redis), тож
+  вивід 23 комбо C# без бази байт-у-байт такий, як на main (без цього 16 з них отримували `.env.example`, а три
+  `TUTORIAL.md` — інший список «Files:»). Етап 10d стосується баз даних; те, що README проєкту з DotNetEnv без бази
+  радить скопіювати `.env.example`, якого немає, — давня вада main, її виправлення (файл для всіх проєктів з DotNetEnv)
+  піде окремою зміною з власним записом журналу `outputChanged` — ціна помилки: низька (README без бази лишається, як на
+  main).
+
+**C#: виправлення 2 злиття 10d (2026-12-24, гілка `plan/cs-10d-int-fix`, за `expert-10d-r2-review.md`)**
+
+- ✅ **Рішення R-C272:** README (з Testcontainers) і `<remarks>` класу `DbContainers` кажуть, що на час прогону Ryuk
+  слухає на всіх інтерфейсах Docker-хоста без автентифікації й може видаляти ресурси Docker, тож у недовіреній мережі
+  хост треба закрити файрволом або взяти приватний Docker-хост. Уточнює залишок R-C258; Ryuk не вимкнено — ціна
+  помилки: низька (текст).
+- ✅ **Рішення R-C273:** опис параметра набору тестів і рядок про нічний повний прогін у CI C# (GitHub Actions, Azure
+  Pipelines, GitLab CI, Jenkins, TeamCity, а рядок про нічний прогін — і Bitbucket Pipelines) з Testcontainers
+  називають фільтр повного прогону: `full (dotnet test --filter Category!=Docker)` (з MSTest
+  `TestCategory!=Docker`, `cs.db.fullFilter`, R-C265). Без Testcontainers фільтр порожній, вивід як раніше — ціна
+  помилки: низька (текст).
 
 ## Відкриті уточнення
 - ~~«Tree»~~ — прибрано за рішенням користувача (2026-12-03).
@@ -3975,3 +4130,17 @@ Python-паритет до FU-6, FU-7 і FU-14 Java й TypeScript (рев'ю S-1
 - ✅ **Рішення R-YR51:** у файлі лише імена, без значень. Порожнє значення (`.env`, скопійований із `.env.example`) не стирає `config/<env>`: `ConfigLoader` пропускає порожні змінні. Незадане ім'я прибирає однойменний `ENV` образу (перевірено запуском); згенерований Dockerfile таких `ENV` не має, це тримає тест, а коментар у `docker-compose.yml` попереджає про власні. Ціна помилки: низька.
 - ✅ **Рішення R-YR52:** (Java) `RP_ENABLE`, `RP_ENDPOINT`, `RP_API_KEY` і `RP_PROJECT` передаються, коли вибрано ReportPortal, а `LOG_LEVEL` — коли вибрано логування: README радить задавати їх змінними середовища, а без передачі звіт із контейнера мовчки не надсилався. `BROWSER_NAME` навмисно не передається: образ Selenium має лише типовий браузер, а образ Playwright не має Edge, тож значення з оболонки розробника ламало б запуск; README радить `run -e BROWSER_NAME=...`. `MOBILE_CLOUD` додано до `.env.example`. Ціна помилки: середня — порожній ReportPortal після зеленого запуску.
 - ✅ **Рішення R-YR53:** (Java) `.dockerignore` виключає `.env` і `.env.*` у будь-якій теці, крім `.env.example`; раніше виключався лише кореневий `.env`, і `.env.qa` чи `.env.local` із секретами потрапляли в шар образу. Згенерований Dockerfile цих файлів не читає. Ціна помилки: висока — секрет в образі, який можуть опублікувати.
+## Відкладені відомі обмеження (план 10d)
+
+- **Ryuk C# слухає на всіх інтерфейсах** (рев'ю 2, S-1; R-C258, R-C272): Testcontainers .NET 4.17 не має налаштування
+  адреси хоста для Ryuk (лише `ResourceReaperPublicHostPort` і `ResourceReaperImage`). Follow-up для паритету з main
+  (#88: Java, TypeScript і Python прив'язують Ryuk до loopback): запит до upstream або власний старт прибиральника з
+  `HostIP`. Ryuk не вимикати.
+- **Valkey без пароля** (рев'ю 2, C-1; R-C259): loopback (R-C258) не захищає від інших локальних користувачів спільного
+  хоста (агенти CI, jump-хости). Follow-up: `.WithCommand("--requirepass", password)`, `,password=<pwd>` у рядку
+  підключення, власна стратегія очікування (`UntilCommandIsCompleted("redis-cli", "-a", pwd, "ping")`) і прибрати
+  «but Valkey» з README.
+- **Перевірка `docker events` harness може дати хибну тривогу на спільному демоні** (рев'ю 2, C-2; R-C266): фільтр лише
+  `label=org.testcontainers=true`, тож чужий прогін Testcontainers на тому самому демоні валить комбо. Follow-up:
+  фільтр `label=org.testcontainers.lang=dotnet` і перевірка `org.testcontainers.session-id` (чи робочої теки або
+  образу) кожного створеного контейнера: падати лише на контейнерах цього комбо, решту показувати попередженням.

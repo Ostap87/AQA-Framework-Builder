@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -6,7 +7,12 @@ import {
   csharpCategoryFilter,
   csharpExecutedTests,
   csharpExpectProblems,
+  csharpFullFilter,
   csharpGatedCategories,
+  csharpUnfilteredRunProblem,
+  DOCKER_SYSTEM_TIME_ARGS,
+  DOCKER_WAKE_ARGS,
+  dockerSystemSeconds,
   dotnetEnvironment,
   dotnetExitProblem,
   dotnetTestArgs,
@@ -16,6 +22,7 @@ import {
   reportPortalLoadProblem,
   reportPortalRegistryProblem,
   targetFrameworkOf,
+  testcontainersCreatedArgs,
   testProjectDirs,
 } from '../../../harness/csharp-combo.mjs';
 import { nodeCountProblem } from '../../../harness/node-combo.mjs';
@@ -101,6 +108,46 @@ describe('harness/csharp-combo.mjs', () => {
     ]);
   });
 
+  it('takes the exact count of the Docker run only with docker (10d-int expert)', () => {
+    expect(csharpExpectProblems({ docker: true, dockerTests: 0 })).toEqual([]);
+    expect(csharpExpectProblems({ docker: true }, { infrastructure: ['keycloak'] })).toEqual([]);
+    expect(csharpExpectProblems({ docker: true }, { db: ['postgresql', 'testcontainers'] })).toEqual([
+      '"expect.docker" needs the exact count "expect.dockerTests" with testcontainers',
+    ]);
+    expect(csharpExpectProblems({ docker: true, dockerTests: 4 }, { db: ['postgresql', 'testcontainers'] })).toEqual([]);
+    expect(csharpExpectProblems({ dockerTests: 3 })).toEqual(['"expect.dockerTests" needs "expect.docker": true']);
+    expect(csharpExpectProblems({ docker: true, dockerTests: 1.5 })).toEqual(['"expect.dockerTests" must be a non-negative integer']);
+  });
+
+  it('expects the unfiltered run to count the full run', () => {
+    expect(csharpUnfilteredRunProblem({ executed: 9, full: 9 })).toBeUndefined();
+    expect(csharpUnfilteredRunProblem({ executed: 12, full: 9 })).toBe("the unfiltered run executed 12 tests, expected 9 (the full run's)");
+  });
+
+  it("reads the Docker daemon's clock from docker info, for the docker events window (R-C270)", () => {
+    expect(DOCKER_SYSTEM_TIME_ARGS).toEqual(['info', '--format', '{{.SystemTime}}']);
+    expect(dockerSystemSeconds('2026-12-24T11:15:40.082467579Z\n')).toBe(1798110940);
+    expect(dockerSystemSeconds('2026-12-24T13:15:40+02:00')).toBe(1798110940);
+    expect(dockerSystemSeconds('')).toBeUndefined();
+    expect(dockerSystemSeconds('Cannot connect to the Docker daemon')).toBeUndefined();
+    expect(dockerSystemSeconds(undefined)).toBeUndefined();
+  });
+
+  it('resumes a paused Docker engine before it reads the clock of the daemon (R-C285)', () => {
+    expect(DOCKER_WAKE_ARGS[0]).toBe('start');
+    const harness = readFileSync(new URL('../../../harness/run-harness.mjs', import.meta.url), 'utf8');
+    const wake = harness.indexOf("probeSync('docker', DOCKER_WAKE_ARGS");
+    expect(wake).toBeGreaterThan(-1);
+    expect(harness.indexOf("probeSync('docker', DOCKER_SYSTEM_TIME_ARGS")).toBeGreaterThan(wake);
+  });
+
+  it('asks docker events for the Testcontainers containers created in a time window', () => {
+    expect(testcontainersCreatedArgs(100, 160)).toEqual([
+      'events', '--since', '100', '--until', '160', '--filter', 'type=container', '--filter', 'event=create',
+      '--filter', 'label=org.testcontainers=true', '--format', '{{.Actor.ID}}',
+    ]);
+  });
+
   it('filters a category by the property of the runner and reads the categories Directory.Build.props leaves out', () => {
     expect(csharpCategoryFilter({ runner: ['nunit'] }, 'Docker')).toBe('Category=Docker');
     expect(csharpCategoryFilter({ runner: ['mstest'] }, 'Docker')).toBe('TestCategory=Docker');
@@ -151,6 +198,14 @@ describe('harness/csharp-combo.mjs', () => {
       return tree[key]!;
     };
     expect(testProjectDirs('p', list)).toEqual(['tests/A.Tests', 'tests/B.Tests']);
+  });
+
+  it('leaves the Docker category out of the full run by name only with Testcontainers and no other gated category', () => {
+    expect(csharpFullFilter({ runner: ['xunit-v3'], db: ['ado-net', 'testcontainers'] }, ['Docker'])).toBe('Category!=Docker');
+    expect(csharpFullFilter({ runner: ['mstest'], db: ['testcontainers'] }, ['Docker'])).toBe('TestCategory!=Docker');
+    expect(csharpFullFilter({ runner: ['nunit'], db: ['testcontainers'] }, ['Docker', 'Cloud'])).toBeUndefined();
+    expect(csharpFullFilter({ runner: ['xunit-v3'], db: ['ado-net'] }, ['Docker'])).toBeUndefined();
+    expect(csharpFullFilter(undefined, [])).toBeUndefined();
   });
 
   it('runs firefox and webkit only, and downloads them only on CI or when asked', () => {

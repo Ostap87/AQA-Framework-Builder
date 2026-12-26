@@ -14,7 +14,7 @@ The builder generates frameworks in four programming languages. Each language ha
 | Java (default) | `catalog/java` | Maven or Gradle (Kotlin DSL), JDK 17/21/25 | JUnit 5/6 or TestNG (Cucumber, Serenity BDD and Karate as options) | single, multi-module |
 | TypeScript | `catalog/typescript` | npm, pnpm or Yarn; Node.js 22, 24 or 26 | Playwright Test (default), Vitest or Jest | single, multi-module (workspaces) |
 | Python | `catalog/python` | uv, Poetry or pip; Python 3.12, 3.13, 3.14 or 3.15 | pytest (pytest-playwright) | single, multi-module |
-| C# | `catalog/csharp` | .NET 10 SDK, `.slnx` with Central Package Management | NUnit 4 (default), xUnit.net v3, MSTest | single, multi |
+| C# | `catalog/csharp` | .NET 10 or 11 SDK, `.slnx` with Central Package Management | NUnit 4 (default), xUnit v3 or MSTest 4 | single, multi-project |
 
 **Picking TypeScript.** In the wizard, choose the language in the header before step 1. Switching asks for
 confirmation when the current selection differs from that language's defaults; the selection of each language stays
@@ -265,7 +265,9 @@ JSON test data, Microsoft.Extensions.Configuration, DotNetEnv, Serilog, Allure, 
 Docker, the English and Ukrainian tutorials, ADRs, `AGENTS.md`, and GitHub with GitHub Actions; 10b adds .NET 11, xUnit.net v3,
 MSTest, Selenium WebDriver, retries of failed tests, Dependabot and gitleaks (both on by default), GitLab, Bitbucket and
 Azure DevOps Repos, and GitLab CI/CD, Azure Pipelines, Bitbucket Pipelines, CircleCI, Jenkins and TeamCity, with the
-starters `minimal` and `web-api`; 10e adds CSV, YAML and Excel test data, AutoFixture, dependency injection, NLog, Shouldly,
+starters `minimal` and `web-api`; 10d adds databases (ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL,
+MySQL, MariaDB, SQL Server and Oracle, MongoDB, Redis, migrations with DbUp or FluentMigrator, and throwaway servers with
+Testcontainers); 10e adds CSV, YAML and Excel test data, AutoFixture, dependency injection, NLog, Shouldly,
 Snapshooter, Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps and
 Azure Test Plans); 10f adds utilities (cloud storage SDKs, mail, SSH, PDF, HTML, JWT, mapping, test doubles), hardware
 clients with simulators, non-functional checks (axe-core, k6, OWASP ZAP, Toxiproxy, visual comparison, NuGet audit),

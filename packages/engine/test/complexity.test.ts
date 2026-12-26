@@ -139,6 +139,9 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     all['ci'] = all['ci']!.filter((id) => id !== 'gitlab-ci' && id !== 'bitbucket-pipelines');
     // 10h: Podman conflicts with Docker, Selenium Grid needs Selenium.
     all['infrastructure'] = all['infrastructure']!.filter((id) => id !== 'podman' && id !== 'selenium-grid');
+    // The databases (10d) add a heavy kind of their own (a database driver, migrations and containers) and hidden options
+    // the resolver picks by driver.
+    delete all['db'];
     // 10f: Loadable Component and axe-core for Selenium need Selenium, Renovate conflicts with Dependabot.
     all['patterns'] = all['patterns']!.filter((id) => id !== 'loadable-component');
     all['nonfunctional'] = all['nonfunctional']!.filter((id) => id !== 'axe-selenium');

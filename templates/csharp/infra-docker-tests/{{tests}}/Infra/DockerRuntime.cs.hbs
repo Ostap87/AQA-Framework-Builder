@@ -1,4 +1,4 @@
-{{#if project.includeExamples}}
+{{#if (or project.includeExamples has.testcontainers)}}
 using System.Net;
 using System.Security.Cryptography;
 using Docker.DotNet.Models;
@@ -19,6 +19,11 @@ public static class DockerRuntime
     /// <summary>The variables that mark a CI agent: GitHub Actions and most others set CI, Azure Pipelines TF_BUILD.</summary>
     public static readonly IReadOnlyList<string> CiVariables = ["CI", "TF_BUILD", "JENKINS_URL", "TEAMCITY_VERSION", "GITLAB_CI"];
 
+{{#if has.testcontainers}}
+    /// <summary>The environment variable with the address the containers publish their ports on (127.0.0.1 by default).</summary>
+    public const string BindAddressVariable = "TESTCONTAINERS_BIND_ADDRESS";
+
+{{/if}}
     /// <summary>How long a Docker test may take, the pull of its image included.</summary>
     public static readonly TimeSpan TimeLimit = TimeSpan.FromMinutes(5);
 
@@ -53,6 +58,58 @@ public static class DockerRuntime
             throw;
         }
     }
+{{#if has.testcontainers}}
+
+    /// <summary>
+    /// The result of <paramref name="start"/> (a container the tests share, built and started on first use), or
+    /// <paramref name="skip"/> with the reason as in <see cref="Build"/> when there is no engine and it is not required.
+    /// </summary>
+    public static async Task<T> StartAsync<T>(Func<Task<T>> start, Action<string> skip, Func<string, string?>? environment = null)
+    {
+        try
+        {
+            return await start();
+        }
+        catch (DockerUnavailableException e) when (!IsRequired(environment ?? EnvironmentVariables.Get))
+        {
+            skip($"No Docker engine ({e.Message}); REQUIRE_DOCKER=1 fails instead of skipping.");
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// The address the containers publish their ports on: <c>TESTCONTAINERS_BIND_ADDRESS</c>, or 127.0.0.1 without it.
+    /// </summary>
+    public static IPAddress BindAddress(Func<string, string?>? environment = null)
+    {
+        var value = (environment ?? EnvironmentVariables.Get)(BindAddressVariable)?.Trim();
+        if (string.IsNullOrEmpty(value))
+        {
+            return IPAddress.Loopback;
+        }
+        return IPAddress.TryParse(value, out var address)
+            ? address
+            : throw new InvalidOperationException($"{BindAddressVariable} is not an IP address: \"{value}\".");
+    }
+
+    /// <summary>
+    /// Refuses a container whose ports the tests could not reach: they are on the loopback address of the engine
+    /// (<see cref="BindAddress"/>), but the tests reach the engine as <paramref name="host"/> (the Hostname of the
+    /// container), another machine. The error says which variable to set, before a connection times out.
+    /// </summary>
+    public static void EnsureReachable(string host, Func<string, string?>? environment = null)
+    {
+        var address = BindAddress(environment);
+        if (!IPAddress.IsLoopback(address) || IsThisMachine(host))
+        {
+            return;
+        }
+        throw new InvalidOperationException(
+            $"The containers publish their ports on {address}, but the tests reach the Docker host as \"{host}\" "
+            + $"(a remote DOCKER_HOST, TESTCONTAINERS_HOST_OVERRIDE or a run inside a container): set {BindAddressVariable} "
+            + "to an address of the Docker host the tests reach.");
+    }
+{{/if}}
 
     /// <summary>
     /// A token that is cancelled after <see cref="TimeLimit"/> or with <paramref name="test"/> (the runner's token of the
@@ -68,19 +125,31 @@ public static class DockerRuntime
 
     /// <summary>
     /// Publishes the ports of a container on 127.0.0.1 only (Testcontainers publishes them on every interface): the test
+{{#if has.testcontainers}}
+    /// servers have fixed fixtures or no authentication. A remote engine (<see cref="IsRemote"/>) keeps its interfaces, or
+    /// the tests could not reach the ports; TESTCONTAINERS_BIND_ADDRESS names another address for either engine
+    /// (<see cref="BindAddress"/>), and the database containers require it with a remote one
+    /// (<see cref="EnsureReachable"/>). Pass it to the builder's WithCreateParameterModifier.
+{{else}}
     /// servers have fixed fixtures or no authentication. A remote engine (<see cref="IsRemote"/>) keeps its interfaces, or
     /// the tests could not reach the ports. Pass it to the builder's WithCreateParameterModifier.
+{{/if}}
     /// </summary>
     public static void OnLoopback(CreateContainerParameters parameters)
     {
+{{#if has.testcontainers}}
+        var address = BindAddress();
+        if ((IPAddress.IsLoopback(address) && IsRemote(TestcontainersSettings.OS.DockerEndpointAuthConfig?.Endpoint, TestcontainersSettings.DockerHostOverride))
+{{else}}
         if (IsRemote(TestcontainersSettings.OS.DockerEndpointAuthConfig?.Endpoint, TestcontainersSettings.DockerHostOverride)
+{{/if}}
             || parameters.HostConfig?.PortBindings is not { } ports)
         {
             return;
         }
         foreach (var binding in ports.Values.SelectMany(bindings => bindings))
         {
-            binding.HostIP = "127.0.0.1";
+            binding.HostIP = {{#if has.testcontainers}}address.ToString(){{else}}"127.0.0.1"{{/if}};
         }
     }
 

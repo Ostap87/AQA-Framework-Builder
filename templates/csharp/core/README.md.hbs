@@ -31,6 +31,10 @@ run it, where everything is, what each chosen tool does, and exercises to write 
   Selenium WebDriver) finds the installed browser and downloads its driver on the first run, so no driver install is
   needed.
 {{/if}}
+{{#if has.testcontainers}}
+- **Docker** (Docker Desktop, Rancher Desktop or Docker Engine) for the database tests in containers:
+  `docker version`. Only `{{{cs.db.dockerRun}}}` needs it.
+{{/if}}
 - Internet access for `dotnet restore` (the packages are cached in `~/.nuget/packages` afterwards).
 {{#if has.allure3}}
 - **Node.js {{cs.tools.allure3Node}} or newer** for the Allure Report 3 commands (`npx allure`, see Reports).
@@ -60,6 +64,12 @@ The example tests check the settings and the test data of the framework; add you
 {{/if}}
 {{else}}
 The project has no example tests yet: add test classes under `{{cs.testsDir}}/Tests/` (an empty run passes).
+{{/if}}
+{{#if cs.xunit}}
+
+On Windows, keep the project in a short folder: xUnit v3 starts the `.exe` of the test project, and Windows does not
+start a program whose full path has 260 characters or more. The run then stops with `Win32Exception (206)`; move the
+project to a shorter folder or give it a shorter name.
 {{/if}}
 
 ## Commands
@@ -235,6 +245,9 @@ renovate.json                   the Renovate configuration (one grouped pull req
 {{#if (or has.dataJson has.dataCsv has.dataYaml has.dataExcel)}}
   TestData/                     {{listOf has.dataJson "JSON" has.dataCsv "CSV" has.dataYaml "YAML" has.dataExcel "Excel"}} test data, copied next to the tests
 {{/if}}
+{{#if (or cs.db.sql has.mongodb has.redis)}}
+  Db/                           database code: {{#if cs.db.sql}}SqlDatabase (connections){{#if (and project.includeExamples cs.db.access.length)}}, the users repository{{/if}}{{#if (or has.dbup has.fluentmigrator)}}, DatabaseMigrator and Migrations/{{/if}}{{/if}}{{#if has.mongodb}}{{#if cs.db.sql}}, {{/if}}DocumentDatabase{{/if}}{{#if has.redis}}{{#if (or cs.db.sql has.mongodb)}}, {{/if}}KeyValueStore{{/if}}{{#if has.testcontainers}}, DbContainers{{/if}}
+{{/if}}
 {{#if cs.demoSut}}
   DemoSut/                      the demo application of the examples
 {{/if}}
@@ -306,6 +319,9 @@ renovate.json                   the Renovate configuration (one grouped pull req
 {{#if (or has.dataJson has.dataCsv has.dataYaml has.dataExcel)}}
   TestData/                     {{listOf has.dataJson "JSON" has.dataCsv "CSV" has.dataYaml "YAML" has.dataExcel "Excel"}} test data, copied next to the tests
 {{/if}}
+{{#if (or cs.db.sql has.mongodb has.redis)}}
+  Db/                           database code: {{#if cs.db.sql}}SqlDatabase (connections){{#if (and project.includeExamples cs.db.access.length)}}, the users repository{{/if}}{{#if (or has.dbup has.fluentmigrator)}}, DatabaseMigrator and Migrations/{{/if}}{{/if}}{{#if has.mongodb}}{{#if cs.db.sql}}, {{/if}}DocumentDatabase{{/if}}{{#if has.redis}}{{#if (or cs.db.sql has.mongodb)}}, {{/if}}KeyValueStore{{/if}}{{#if has.testcontainers}}, DbContainers{{/if}}
+{{/if}}
 {{#if cs.demoSut}}
   DemoSut/                      the demo application of the examples
 {{/if}}
@@ -349,7 +365,8 @@ another.
 {{#if has.dotnetenv}}
 {{#if has.msConfiguration}}4{{else}}3{{/if}}. the `.env` file of the repository (copy `.env.example`; a variable that is already set wins), not committed;
 {{/if}}
-{{#if has.msConfiguration}}{{#if has.dotnetenv}}5{{else}}4{{/if}}{{else}}{{#if has.dotnetenv}}4{{else}}3{{/if}}{{/if}}. environment variables with the `TEST_` prefix: `TEST_BASEURL`{{#if has.web}}, `TEST_LOCALE`, `TEST_VIEWPORTWIDTH`{{/if}}.
+{{#if has.msConfiguration}}{{#if has.dotnetenv}}5{{else}}4{{/if}}{{else}}{{#if has.dotnetenv}}4{{else}}3{{/if}}{{/if}}. environment variables with the `TEST_` prefix: `TEST_BASEURL`{{#if has.web}}, `TEST_LOCALE`, `TEST_VIEWPORTWIDTH`{{/if}}{{#if cs.db.sql}}, `TEST_DBPROVIDER`,
+   `TEST_DBCONNECTIONSTRING`{{/if}}{{#if has.mongodb}}, `TEST_MONGOCONNECTIONSTRING`{{/if}}{{#if has.redis}}, `TEST_REDISCONNECTIONSTRING`{{/if}}.
 
 Add an environment by adding `appsettings.<name>.json`; add a setting as a property of `TestSettings` and a key of
 `appsettings.json`. Keep secrets out of the JSON files.
@@ -705,6 +722,118 @@ The targets and the layout are configured in code (`LoggingConfiguration`), so n
 The messages are declared once in `Support/LogMessages.cs` (`[LoggerMessage]`, generated at compile time).
 {{/if}}
 {{/if}}
+{{#if (or cs.db.sql has.mongodb has.redis)}}
+
+## Databases
+
+{{#if cs.multi}}
+The database code is in the framework library (`{{cs.frameworkDir}}/Db/`){{#if project.includeExamples}}, the database tests in `{{cs.apiTestsDir}}/Tests/Db/`{{/if}}.
+
+{{/if}}
+{{#if cs.db.sql}}
+`Db/SqlDatabase.cs` opens an ADO.NET connection by provider name ({{cs.db.providerList}}). The settings
+`DbProvider` (default `{{cs.db.defaultProvider}}`) and `DbConnectionString` name the database {{#if (and project.includeExamples (eq cs.db.serverTitle ""))}}of your own tests (the examples do not read them){{else}}under test{{/if}}; keep the connection string,
+with its password, in an environment variable{{#if has.msConfiguration}}{{#if has.dotnetenv}},{{else}} or{{/if}} the user secrets{{/if}}{{#if has.dotnetenv}} or the git-ignored `.env`{{/if}}, never in `appsettings*.json`.
+{{#if project.includeExamples}}
+{{#if cs.db.access.length}}
+`Tests/Db/UserRepositoryTests.cs` runs the same repository checks for every data access library ({{cs.db.accessTitle}})
+{{#if has.sqlite}}on SQLite in memory (every run){{/if}}{{#if (and has.sqlite cs.db.servers.length)}} and {{/if}}{{#if cs.db.servers.length}}on {{cs.db.serverTitle}}{{#if has.testcontainers}} in Docker
+containers (the Docker run){{else}} when `DbProvider` and `DbConnectionString` name such a database (ignored otherwise){{/if}}{{/if}}.
+{{#unless has.testcontainers}}
+{{#if cs.db.servers.length}}
+
+> **Warning:** against a configured database the tests create the `users` table when it is missing and delete only the
+> users they add; point them at a test database, not at production.
+
+{{/if}}
+{{/unless}}
+{{/if}}
+{{/if}}
+{{#if has.dbup}}
+DbUp runs the SQL scripts of `Db/Migrations/` (copied next to the tests) in name order, each once, and records them in
+the `schemaversions` table: add a script with the next number (`0002_add_email.sql`) to change the schema.
+`DatabaseMigrator.MigrateUp(provider, connectionString)` applies the pending scripts{{#if project.includeExamples}}{{#if cs.db.access.length}}; the repository tests call it once per database{{/if}}{{/if}}.
+{{/if}}
+{{#if has.fluentmigrator}}
+FluentMigrator runs the `[Migration(n)]` classes of the project (`Db/Migrations/`) in number order, each once, and records
+them in the `VersionInfo` table: add a class with the next number to change the schema.
+`DatabaseMigrator.MigrateUp(provider, connectionString)` applies the pending migrations{{#if project.includeExamples}}{{#if cs.db.access.length}}; the repository tests call it once per database{{/if}}{{/if}}.
+{{/if}}
+{{/if}}
+{{#if has.mongodb}}
+`Db/DocumentDatabase.cs` opens the MongoDB database of `MongoConnectionString`{{#if project.includeExamples}}; `Tests/Db/MongoTests.cs` checks the users
+store against it{{#unless has.testcontainers}} (ignored while the setting is empty){{/unless}}{{/if}}.
+⚠ The driver is Apache-2.0, but the MongoDB server is under the Server Side Public License v1 (SSPL-1.0), which is not
+OSI-approved: read its terms (https://www.mongodb.com/legal/licensing/server-side-public-license) before you run it
+beyond development and tests.
+{{/if}}
+{{#if has.redis}}
+`Db/KeyValueStore.cs` keeps JSON values under prefixed keys on the Redis server of `RedisConnectionString`{{#if project.includeExamples}};
+`Tests/Db/RedisTests.cs` checks it against that server{{#unless has.testcontainers}} (ignored while the setting is empty){{/unless}}{{/if}}.
+Redis 7.4 and later are under RSALv2/SSPLv1 (Redis 8 also under AGPLv3); Valkey, its BSD-3-Clause fork, speaks the same
+protocol{{#if has.testcontainers}} and is the server of the Docker tests{{/if}}.
+{{/if}}
+{{#if (or has.dbup has.fluentmigrator has.redis)}}
+
+{{#if project.includeExamples}}The example tests pass the test's cancellation token to the database calls, so a stopped or
+timed-out test stops its call, but {{else}}A cancellation token stops a database call, but {{/if}}{{#if (or has.dbup has.fluentmigrator)}}the migrations take no
+token: {{#if has.dbup}}DbUp{{else}}FluentMigrator{{/if}} runs them synchronously to the end{{#if has.redis}}, and {{/if}}{{/if}}{{#if has.redis}}a Redis call takes
+none{{#if (or has.dbup has.fluentmigrator)}} either{{/if}}: StackExchange.Redis ends it after its own timeouts (`syncTimeout`, `asyncTimeout`, 5 s by default){{/if}}.
+{{/if}}
+{{#if (and project.includeExamples (or cs.db.sql has.mongodb))}}
+
+The cleanup after a database test (deleting the users it added) does not take the test's token, so it also runs after a
+cancelled test, but it has a 30-second timeout of its own.
+{{/if}}
+{{#if has.testcontainers}}
+
+{{#if project.includeExamples}}
+With Testcontainers the server tests use a throwaway Docker container per database instead of the settings, started on
+first use and removed after the run.
+{{else}}
+With Testcontainers `DbContainers.ConnectionStringAsync(provider)` starts a throwaway Docker container per database on
+first use; `DbContainers.DisposeAllAsync()` removes them after the run. Give the tests that use it `{{{cs.attrs.docker}}}`.
+{{/if}}
+{{#if project.includeExamples}}
+They are in the `Docker` category, so `dotnet test` and the smoke tests leave them out: run them with
+{{else}}
+A plain `dotnet test` and the smoke tests leave the `Docker` category out: run its tests with
+{{/if}}
+`{{{cs.db.dockerRun}}}` on a machine with Docker (see "Docker and cloud tests").
+The first run pulls the images{{#if cs.db.bigImageTitle}} ({{cs.db.bigImageTitle}} about 1-1.5 GB{{#if (and has.oracle has.mssql)}} each{{/if}}){{/if}}:
+
+| Database | Image (`Db/DbContainers.cs`) | Server license |
+| --- | --- | --- |
+{{#each cs.db.images}}
+| {{title}} | `{{{tag}}}` | {{#if nonOsi}}⚠ {{/if}}{{license}}{{#if nonOsi}}, not OSI-approved{{/if}} |
+{{/each}}
+
+{{#if cs.db.nonOsiImages.length}}
+⚠ The servers marked above are not under an open source (OSI-approved) license: read their terms before you use them
+beyond development and tests.{{#if has.mssql}} `MsSqlBuilder` sets `ACCEPT_EULA=Y`, accepting the SQL Server Developer Edition
+license (development and tests only) for you.{{/if}}
+
+{{/if}}
+Each image is pinned by the digest of its tag (`tag@sha256:...`), so every run uses the same build: for a newer build,
+`docker buildx imagetools inspect <tag>` prints the tag's current digest (Dependabot does not update them).
+
+The containers publish their ports on 127.0.0.1 only, and every server{{#if has.redis}} but Valkey{{/if}} gets a new random password each
+run: nothing else on the network reaches the databases. While the tests run, though, Ryuk (the Testcontainers resource
+reaper) listens on every interface of the Docker host without authentication and can remove Docker resources: on an
+untrusted network, firewall the Docker host or use a private Docker host.
+
+The environment variables of the containers:
+
+- `TESTCONTAINERS_BIND_ADDRESS`: the address the ports are published on (default `127.0.0.1`). With a remote Docker host
+  (`DOCKER_HOST` on another machine) the tests cannot reach its loopback and fail with a hint: set an address of the
+  Docker host the tests reach; `0.0.0.0` opens the databases to the whole network of the Docker host.{{#if cs.otherDockerTests}} The other
+  Docker tests publish their ports on this address too.{{/if}}
+- `TESTCONTAINERS_START_TIMEOUT_MINUTES`: how long a container may take to pull its image and start (default `10`);
+  past it the tests that need it fail instead of hanging.{{#if has.githubActions}} The `docker` job of the CI stops a test run without progress
+  after 15 minutes (see its step `Run the Docker tests`): raise that limit too for a longer start.{{/if}} Removing a container gets a minute, and Ryuk removes what is
+  left when the run ends.
+{{/if}}
+{{/if}}
 {{#if (or has.httpclient has.refit has.newtonsoftJson has.njsonschema has.pact has.wiremock has.polly has.protocols)}}
 
 ## API, protocols and resilience
@@ -869,6 +998,13 @@ clone, run that command once. Without gitleaks on the PATH the hook warns and le
 
 `Dockerfile` builds the tests on the .NET SDK image with the Playwright browsers; `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` runs the
 smoke tests in it (the reports land in `./TestResults`). The demo application runs inside the container.
+{{#unless has.testcontainers}}
+{{#if (and project.includeExamples (or cs.db.serverTitle has.mongodb has.redis))}}
+The smoke run leaves out the tests that need a database server: `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests dotnet test --no-build` runs them too, against the
+databases of the `TEST_*` variables of your shell (see "Databases"). `localhost` is the container itself there: name the
+host of the database.
+{{/if}}
+{{/unless}}
 {{#if has.playwrightServer}}
 `{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright` starts the Playwright server of the project on `127.0.0.1:3000` (see "Remote and cloud
 browsers"); `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright down` stops and removes it.
@@ -903,8 +1039,11 @@ A Docker test without a Docker engine is skipped on this machine and fails on a 
 `JENKINS_URL`, `TEAMCITY_VERSION` or `GITLAB_CI` set) or with `REQUIRE_DOCKER=1`; `REQUIRE_DOCKER=0` skips there too.
 So a CI job that runs this category never passes with every test skipped; set `REQUIRE_DOCKER=1` on a CI agent that
 none of those variables marks. The smoke run of the CI leaves the category out{{#if has.githubActions}}: the optional `docker` job below runs it{{/if}}.
-A Docker test fails after 5 minutes (`DockerRuntime.TimeLimit`, the first pull of its image included){{#if has.zap}}, the ZAP scan after 9,{{/if}} instead of
-hanging the run. The "Run All" of an IDE (Visual Studio, Rider, VS Code) ignores the filter of
+{{#if cs.otherDockerTests}}
+A Docker test{{#if has.testcontainers}} outside `Tests/Db/`{{/if}} fails after 5 minutes (`DockerRuntime.TimeLimit`, the first pull of its image included){{#if has.zap}}, the ZAP scan after 9,{{/if}} instead of
+hanging the run{{#if has.testcontainers}}; the database containers have a limit of their own (see "Databases"){{/if}}. The{{else}}
+A database container that does not start in time fails its tests instead of hanging the run (see "Databases").
+The{{/if}} "Run All" of an IDE (Visual Studio, Rider, VS Code) ignores the filter of
 `Directory.Build.props` and runs the `Docker`{{#if cs.cloudTests}} and `Cloud`{{/if}} tests too: without an engine{{#if cs.cloudTests}} or keys{{/if}} they are
 skipped or fail there, unlike in a plain `dotnet test`.
 
@@ -914,23 +1053,26 @@ skipped or fail there, unlike in a plain `dotnet test`.
   `TESTCONTAINERS_RYUK_DISABLED=true` or put `ryuk.disabled=true` in `~/.testcontainers.properties`; the tests still
   remove their containers, and the ones a crash leaves behind go with
   `docker rm -f $(docker ps -aq --filter label=org.testcontainers=true)`.
-- **Images**: the first run pulls them from Docker Hub{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk has.opcua)}}; not from there:{{#if has.keycloak}} Keycloak (quay.io){{/if}}{{#if has.playwrightServer}}{{#if has.keycloak}},{{/if}} Playwright (mcr.microsoft.com){{/if}}{{#if has.toxiproxy}}{{#if (or has.keycloak has.playwrightServer)}},{{/if}} Toxiproxy (ghcr.io){{/if}}{{#if has.sshNet}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy)}},{{/if}} OpenSSH (lscr.io){{/if}}{{#if has.azureSdk}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet)}},{{/if}} Azurite (mcr.microsoft.com){{/if}}{{#if has.opcua}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk)}},{{/if}} the OPC PLC simulator (mcr.microsoft.com){{/if}}{{/if}}. Behind a mirror or a proxy
+- **Images**: the first run pulls them from Docker Hub{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk has.opcua has.testcontainersMssql)}}; not from there:{{#if has.keycloak}} Keycloak (quay.io){{/if}}{{#if has.playwrightServer}}{{#if has.keycloak}},{{/if}} Playwright (mcr.microsoft.com){{/if}}{{#if has.toxiproxy}}{{#if (or has.keycloak has.playwrightServer)}},{{/if}} Toxiproxy (ghcr.io){{/if}}{{#if has.sshNet}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy)}},{{/if}} OpenSSH (lscr.io){{/if}}{{#if has.azureSdk}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet)}},{{/if}} Azurite (mcr.microsoft.com){{/if}}{{#if has.opcua}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk)}},{{/if}} the OPC PLC simulator (mcr.microsoft.com){{/if}}{{#if has.testcontainersMssql}}{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk has.opcua)}},{{/if}} SQL Server (mcr.microsoft.com){{/if}}{{/if}}. Behind a mirror or a proxy
   registry, set `TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX` (for example `registry.example.com/dockerhub/`): it goes before
-  every Docker Hub image{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk has.opcua)}}, not before those of the other registries{{/if}}.
+  every Docker Hub image{{#if (or has.keycloak has.playwrightServer has.toxiproxy has.sshNet has.azureSdk has.opcua has.testcontainersMssql)}}, not before those of the other registries{{/if}}.
 - **Ports**: every port of the test containers is published on `127.0.0.1` only. With an engine on another machine
-  (`DOCKER_HOST=tcp://…` of another host, or `TESTCONTAINERS_HOST_OVERRIDE`) the ports stay on its interfaces, or the
-  tests could not reach them: use such an engine in a trusted network only.
+  (`DOCKER_HOST=tcp://…` of another host, or `TESTCONTAINERS_HOST_OVERRIDE`) {{#if cs.otherDockerTests}}the ports stay on its interfaces, or the
+  tests could not reach them: use such an engine in a trusted network only.{{#if has.testcontainers}} The database containers do not start there
+  until `TESTCONTAINERS_BIND_ADDRESS` names the address to publish on (see "Databases"); it then holds for every port.{{/if}}{{else}}the database containers do not
+  start until `TESTCONTAINERS_BIND_ADDRESS` names the address to publish on (see "Databases").{{/if}}
 - **Devcontainers**: in a devcontainer that uses the engine of the host (Docker outside of Docker, or the socket of the
   host mounted into it) the test containers run next to the devcontainer, not in it, so `localhost` does not reach them.
   Set `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` (`containerEnv` of `devcontainer.json`; on a Linux host also
-  `"runArgs": ["--add-host=host.docker.internal:host-gateway"]`): the tests then reach the containers through the host,
-  whose ports stay on its interfaces as with a remote engine (see "Ports").
+  `"runArgs": ["--add-host=host.docker.internal:host-gateway"]`){{#if has.testcontainers}} and `TESTCONTAINERS_BIND_ADDRESS` to an address of the
+  host the devcontainer reaches{{/if}}: the tests then reach the containers through the host{{#if cs.otherDockerTests}},
+  whose ports stay on its interfaces as with a remote engine{{/if}} (see "Ports").
 {{#if has.githubActions}}
 - **CI**: the `docker` job of `.github/workflows/tests.yml` runs `dotnet test --filter {{cs.attrs.category}}=Docker` with
   `REQUIRE_DOCKER=1` nightly and on manual runs when the repository or organisation variable `RUN_DOCKER_TESTS` is
   `true` (Settings > Secrets and variables > Actions > Variables).
-{{else if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.jenkins has.teamcity)}}
-- **CI**: the generated pipeline runs the smoke tests only. To run the Docker tests there, add a scheduled job on an
+{{else if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.circleci has.jenkins has.teamcity)}}
+- **CI**: no run of the generated pipeline includes the Docker tests. To run them there, add a scheduled job on an
   agent with a Docker engine that runs `dotnet test --filter {{cs.attrs.category}}=Docker` with `REQUIRE_DOCKER=1`.
 {{/if}}
 - **Engine**: Testcontainers takes the engine of `DOCKER_HOST` (`unix://…`, `npipe://…` or `tcp://host:2376` with

@@ -1,0 +1,49 @@
+id: dapper
+step: db
+name: Dapper
+summary:
+  en: >-
+    Dapper 2.1.100, a micro-ORM: plain SQL whose parameters come from an object and whose rows map to records by column
+    name. Db/DapperUserRepository.cs implements the users repository with it. Without a server driver, SQLite is added
+    for the tests in memory.
+  uk: >-
+    Dapper 2.1.100 — мікро-ORM: звичайний SQL, параметри якого беруться з об'єкта, а рядки відображаються на записи за
+    назвами стовпців. Db/DapperUserRepository.cs реалізує з ним репозиторій користувачів. Без серверного драйвера
+    додається SQLite для тестів у пам'яті.
+details:
+  en: >-
+    Why chosen: the most used micro-ORM of .NET (from Stack Overflow); you keep writing the SQL, Dapper removes the
+    parameter and reader code. Extension methods on any DbConnection, so it works with every driver here (it binds
+    Oracle parameters by name on its own). What is generated: Db/DapperUserRepository.cs and its fixtures in
+    Tests/Db/UserRepositoryTests.cs. Apache-2.0. When not: you want LINQ, change tracking and a model of the schema
+    (Entity Framework Core).
+  uk: >-
+    Чому обирають: найпоширеніший мікро-ORM у .NET (від Stack Overflow); SQL ви пишете самі, а Dapper прибирає код
+    параметрів і читання рядків. Це методи розширення для будь-якого DbConnection, тож вони працюють з кожним драйвером
+    тут (параметри Oracle Dapper сам зв'язує за іменем). Що генерується: Db/DapperUserRepository.cs і його фікстури в
+    Tests/Db/UserRepositoryTests.cs. Apache-2.0. Коли не підходить: потрібні LINQ, відстеження змін і модель схеми
+    (Entity Framework Core).
+status: active
+pricing:
+  model: free
+license:
+  spdx: Apache-2.0
+depth: full
+module: root
+autoInclude:
+  - option: sqlite
+    unlessSelected: [postgresql, mysql, mariadb, mssql, oracle]
+versions:
+  - label: current
+    version: 2.1.100
+    artifacts: []
+    nuget:
+      - id: Dapper
+        version: 2.1.100
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Dapper/2.1.100
+  - https://github.com/DapperLib/Dapper/blob/main/License.txt
+docsUrl: https://www.learndapper.com/
+githubRepo: DapperLib/Dapper

@@ -2,6 +2,9 @@
 {{#if has.allure}}
 using Allure.NUnit;
 {{/if}}
+{{#if has.testcontainers}}
+using System.Net;
+{{/if}}
 using DotNet.Testcontainers.Builders;
 using {{cs.name}}.Infra;
 
@@ -61,6 +64,34 @@ public sealed class DockerRuntimeTests
         Check.True(DockerRuntime.IsRemote(new Uri("unix:///var/run/docker.sock"), "host.docker.internal"), "TESTCONTAINERS_HOST_OVERRIDE of another host");
         Check.True(!DockerRuntime.IsRemote(new Uri("tcp://docker.example:2376"), "localhost"), "TESTCONTAINERS_HOST_OVERRIDE of this machine");
     }
+{{#if has.testcontainers}}
+
+    {{{cs.attrs.test}}}
+    public void TheBindAddressIsLoopbackUnlessTheVariableNamesAnother()
+    {
+        Check.Equal(IPAddress.Loopback, DockerRuntime.BindAddress(_ => null));
+        Check.Equal(IPAddress.Loopback, DockerRuntime.BindAddress(_ => " "));
+        Check.Equal(IPAddress.Parse("10.0.0.5"), DockerRuntime.BindAddress(name => name == DockerRuntime.BindAddressVariable ? " 10.0.0.5 " : null));
+        Check.Throws<InvalidOperationException>(() => DockerRuntime.BindAddress(_ => "docker.example"));
+        DockerRuntime.EnsureReachable("127.0.0.1", _ => null);
+        DockerRuntime.EnsureReachable("localhost", _ => null);
+        DockerRuntime.EnsureReachable("docker.example", _ => "0.0.0.0");
+        var error = Check.Throws<InvalidOperationException>(() => DockerRuntime.EnsureReachable("docker.example", _ => null));
+        Check.True(error.Message.Contains(DockerRuntime.BindAddressVariable, StringComparison.Ordinal), error.Message);
+    }
+
+    {{{cs.attrs.test}}}
+    public async Task ASharedContainerWithoutAnEngineSkipsOrFailsLikeABuiltOne()
+    {
+        Func<Task<int>> noEngine = () => Task.FromException<int>(new DockerUnavailableException("Docker is not running."));
+        string? skipped = null;
+        await Check.ThrowsAsync<DockerUnavailableException>(() => DockerRuntime.StartAsync(noEngine, reason => skipped = reason, _ => null));
+        Check.True(skipped?.StartsWith("No Docker engine (Docker is not running", StringComparison.Ordinal) == true, skipped ?? "not skipped");
+        skipped = null;
+        await Check.ThrowsAsync<DockerUnavailableException>(() => DockerRuntime.StartAsync(noEngine, reason => skipped = reason, name => name == "CI" ? "true" : null));
+        Check.True(skipped is null, "CI fails instead of skipping");
+    }
+{{/if}}
 
     {{{cs.attrs.test}}}
     public async Task TheDeadlineOfADockerTestEndsWithTheTest()

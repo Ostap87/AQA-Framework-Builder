@@ -51,6 +51,18 @@ export const LICENCE_FILES = {
   'bitfaster.caching': { fa13bb6ca4a74cdce026bfaae8ac74e11ea128fe83a622f4caeac769b53f5c07: 'MIT' }, // 2.6.1
   bogus: { '1fab9d14e83e0f391a1eb6e2de18e0c765eec61cf79e9c84fc45d71211f89e48': 'MIT' }, // 35.6.5
   dotnetenv: { '9ab3a3fef75e67f4181deacce686585dbc552cb80ed5c692ce86ce2344df5bf6': 'MIT' }, // 3.2.0
+  // Free, not OSI: only the restrictive (non-default, licence-noted) db options bring these.
+  // The native Windows SNI of Microsoft.Data.SqlClient 8 (option mssql): Microsoft Software License Terms.
+  'microsoft.data.sqlclient.sni.runtime': {
+    '581a363f21a2f1befe12f91ab0c72cd38d3da2509b1081a2e99c17428f84e642': 'LicenseRef-Microsoft-SNI', // 8.0.0
+  },
+  // Oracle Free Distribution, Hosting, and Use Terms and Conditions v1.0 (option oracle).
+  'oracle.entityframeworkcore': {
+    '610bf6afc461c955e59d9664ab6babaa2773e72e24899890ccda790f14cae50a': 'LicenseRef-Oracle-Free-Distribution-Hosting-Use', // 10.23.26400
+  },
+  'oracle.manageddataaccess.core': {
+    '610bf6afc461c955e59d9664ab6babaa2773e72e24899890ccda790f14cae50a': 'LicenseRef-Oracle-Free-Distribution-Hosting-Use', // 23.26.401
+  },
   mqttnet: { '01a613e51d4ba57ad429bf47d32d2a9736bd1c990f15bf01204b9a0391b726c0': 'MIT' }, // 5.2.0.1603
   'mqttnet.server': { '01a613e51d4ba57ad429bf47d32d2a9736bd1c990f15bf01204b9a0391b726c0': 'MIT' }, // 5.2.0.1603
   nmodbus: { '7d15d39dea4b2a77678af77569496ca6ab6e53d29014f4b7fe90e64729ca6f32': 'MIT' }, // 3.0.83
@@ -62,6 +74,17 @@ export const LICENCE_FILES = {
   'qase.nunit.reporter': { '283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b': 'Apache-2.0' }, // 2.5.1
   // The native SQLite of EF Core Sqlite 11 on net11.0 (SQLitePCLRaw 3.x): public domain, the one exception (D-17).
   sqlite: { '17b02af7ea391c7f1ceb8d31388298b8e3f4b14b38b0a00af48eb960cdacf5a5': 'LicenseRef-public-domain' }, // 3.53.4
+};
+
+/**
+ * The licence-file exceptions that are not OSI (plan 10d): exact id (lower case) -> the restrictive option that must
+ * be chosen. A combo that brings such a package without that option fails, so a non-restrictive option can never pull
+ * it in silently.
+ */
+export const RESTRICTIVE_LICENCE_OPTIONS = {
+  'microsoft.data.sqlclient.sni.runtime': 'mssql',
+  'oracle.entityframeworkcore': 'oracle',
+  'oracle.manageddataaccess.core': 'oracle',
 };
 
 /**
@@ -300,15 +323,16 @@ export function licenceFilePathProblem(path) {
 /**
  * The licence verdict of one package: { id, version, licence, problem? }. `readFile(relativePath)` reads a file of the
  * package folder (undefined when missing); `listNative()` lists its runtimes/<rid>/native/ files (see NATIVE_FILES).
+ * `chosen` (the chosen option ids) checks RESTRICTIVE_LICENCE_OPTIONS; without it (the command line) that check is skipped.
  */
-export function auditPackage(pkg, readFile, listNative = () => []) {
-  const verdict = licenceVerdict(pkg, readFile);
+export function auditPackage(pkg, readFile, listNative = () => [], chosen = undefined) {
+  const verdict = licenceVerdict(pkg, readFile, chosen);
   if (verdict.problem) return verdict;
   const problem = nativeFilesProblem(pkg, NATIVE_FILES[pkg.id.toLowerCase()] ? listNative() : []);
   return problem ? { ...verdict, problem } : verdict;
 }
 
-function licenceVerdict({ id, version }, readFile) {
+function licenceVerdict({ id, version }, readFile, chosen) {
   const denied = deniedNuGetPackage(id);
   if (denied) return { id, version, licence: 'denied', problem: `${id} is denied: ${denied}` };
   const nuspec = readFile(`${id.toLowerCase()}.nuspec`);
@@ -326,6 +350,10 @@ function licenceVerdict({ id, version }, readFile) {
     if (text === undefined) return { id, version, licence: 'file', problem: `${id} ${version}: licence file ${licence.value} is missing` };
     const sha256 = licenceTextSha256(text);
     const spdx = LICENCE_FILES[id.toLowerCase()]?.[sha256];
+    const option = RESTRICTIVE_LICENCE_OPTIONS[id.toLowerCase()];
+    if (spdx && option && chosen && !chosen.has(option)) {
+      return { id, version, licence: `${spdx} (file)`, problem: `${id} ${version}: ${spdx} is allowed only with the restrictive option ${option}, which is not chosen` };
+    }
     return spdx
       ? { id, version, licence: `${spdx} (file)` }
       : { id, version, licence: 'file', problem: `${id} ${version}: licence file ${licence.value} (SHA-256 ${sha256}) is not in the allow-list` };
@@ -346,8 +374,8 @@ function licenceVerdict({ id, version }, readFile) {
     : { id, version, licence: 'URL', problem: `${id} ${version}: licence text ${known.file} (SHA-256 ${sha256}) is not the one read` };
 }
 
-/** Audits every package of the resolved graph; returns { packages, problems }. */
-export function auditAssets(assets, packagesFolder, tfm) {
+/** Audits every package of the resolved graph; returns { packages, problems }. `chosen`: as in auditPackage. */
+export function auditAssets(assets, packagesFolder, tfm, chosen) {
   const packages = resolvedPackages(assets, tfm).map((pkg) => {
     const folder = resolve(packagesFolder, pkg.id.toLowerCase(), pkg.version.toLowerCase());
     const readFile = (file) => {
@@ -356,7 +384,7 @@ export function auditAssets(assets, packagesFolder, tfm) {
       if (inside === '' || inside.split(/[\\/]/)[0] === '..' || isAbsolute(inside)) return undefined;
       return existsSync(path) ? readFileSync(path, 'utf8') : undefined;
     };
-    return auditPackage(pkg, readFile, () => nativeFiles(folder));
+    return auditPackage(pkg, readFile, () => nativeFiles(folder), chosen);
   });
   return { packages, problems: packages.filter((p) => p.problem).map((p) => p.problem) };
 }

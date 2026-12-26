@@ -1,0 +1,31 @@
+{{#if (and has.efCore cs.db.sql project.includeExamples)}}
+using Microsoft.EntityFrameworkCore;
+
+namespace {{cs.name}}.Db;
+
+/// <summary>
+/// <see cref="IUserRepository"/> with Entity Framework Core: LINQ queries translated to the SQL of the provider, a new
+/// <see cref="UsersDbContext"/> per call (a context tracks what it loaded and is not thread-safe).
+/// </summary>
+public sealed class EfUserRepository(DbContextOptions<UsersDbContext> options) : IUserRepository
+{
+    public async Task AddAsync(UserRow user, CancellationToken cancellationToken = default)
+    {
+        await using var context = new UsersDbContext(options);
+        context.Users.Add(user);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<UserRow?> FindByUsernameAsync(string username, CancellationToken cancellationToken = default)
+    {
+        await using var context = new UsersDbContext(options);
+        return await context.Users.AsNoTracking().SingleOrDefaultAsync(user => user.Username == username, cancellationToken);
+    }
+
+    public async Task DeleteAsync(string username, CancellationToken cancellationToken = default)
+    {
+        await using var context = new UsersDbContext(options);
+        await context.Users.Where(user => user.Username == username).ExecuteDeleteAsync(cancellationToken);
+    }
+}
+{{/if}}

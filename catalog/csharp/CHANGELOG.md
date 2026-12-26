@@ -12,6 +12,60 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.8 - 2026-12-26
+
+Databases: ADO.NET, Dapper and Entity Framework Core on SQLite, PostgreSQL, MySQL, MariaDB, SQL Server and Oracle, MongoDB, Redis (Valkey), migrations with DbUp or FluentMigrator, and throwaway servers with Testcontainers, for every runner and both layouts (plan 10d). _(plan 10d)_
+
+- The tests that start a database container carry the Docker category, like the other Docker tests: dotnet test skips them, dotnet test --filter Category=Docker (MSTest: TestCategory=Docker) runs them. The containers publish their ports on 127.0.0.1; TESTCONTAINERS_BIND_ADDRESS changes the address.
+- SQL Server, Oracle and the MongoDB server image come under vendor terms or licences that are not OSI-approved; the option texts name them. Entity Framework Core cannot be chosen with MySQL or MariaDB: no provider with an allowed licence supports EF Core 10 yet.
+- The type names of the database code are reserved only in a project with a database option: there an artifact id such as database or migration gets the suffix Framework.
+- Existing selections: with Docker or cloud tests AGENTS.md and the tutorials now say that dotnet test leaves those categories out, and with a CI other than GitHub Actions the README says that no run of the pipeline includes the Docker tests and how to add one. The README of xUnit v3 projects explains the Windows limit of 260 characters for the path of the test program. Nothing else in the output of existing selections changes.
+
+### Added
+
+- Wizard step `db`.
+- **ADO.NET** (`ado-net`), step `db`: .NET.
+- **Dapper** (`dapper`), step `db`: 2.1.100.
+- **DbUp** (`dbup`), step `db`: 6.1.1.
+- **DbUp MySQL and MariaDB support** (`dbup-mysql`), step `db`: 6.1.0 (hidden companion option).
+- **DbUp Oracle Database support** (`dbup-oracle`), step `db`: 6.2.0 (hidden companion option).
+- **DbUp PostgreSQL support** (`dbup-postgresql`), step `db`: 7.0.1 (hidden companion option).
+- **DbUp SQLite support** (`dbup-sqlite`), step `db`: 6.0.4 (hidden companion option).
+- **DbUp SQL Server support** (`dbup-sqlserver`), step `db`: 7.2.0 (hidden companion option).
+- **Entity Framework Core** (`ef-core`), step `db`: 10.0.16.
+- **EF Core Oracle provider** (`ef-core-oracle`), step `db`: 10.23.26400 (hidden companion option).
+- **EF Core PostgreSQL provider (Npgsql)** (`ef-core-postgresql`), step `db`: 10.0.4 (hidden companion option).
+- **EF Core SQLite provider** (`ef-core-sqlite`), step `db`: 10.0.16 (hidden companion option).
+- **EF Core SQL Server provider** (`ef-core-sqlserver`), step `db`: 10.0.16 (hidden companion option).
+- **FluentMigrator** (`fluentmigrator`), step `db`: 8.0.1.
+- **FluentMigrator MySQL and MariaDB runner** (`fluentmigrator-mysql`), step `db`: 8.0.1 (hidden companion option).
+- **FluentMigrator Oracle Database runner** (`fluentmigrator-oracle`), step `db`: 8.0.1 (hidden companion option).
+- **FluentMigrator PostgreSQL runner** (`fluentmigrator-postgresql`), step `db`: 8.0.1 (hidden companion option).
+- **FluentMigrator SQLite runner** (`fluentmigrator-sqlite`), step `db`: 8.0.1 (hidden companion option).
+- **FluentMigrator SQL Server runner** (`fluentmigrator-sqlserver`), step `db`: 8.0.1 (hidden companion option).
+- **MariaDB (MySqlConnector)** (`mariadb`), step `db`: 3.0.0.
+- **MongoDB (MongoDB.Driver)** (`mongodb`), step `db`: 3.14.2.
+- **SQL Server (Microsoft.Data.SqlClient)** (`mssql`), step `db`: 8.0.0.
+- **MySQL (MySqlConnector)** (`mysql`), step `db`: 3.0.0.
+- **Oracle Database (ODP.NET)** (`oracle`), step `db`: 23.26.401.
+- **PostgreSQL (Npgsql)** (`postgresql`), step `db`: 11.0.0.
+- **Redis (StackExchange.Redis)** (`redis`), step `db`: 3.6.0.
+- **SQLite (Microsoft.Data.Sqlite)** (`sqlite`), step `db`: 10.0.16.
+- **Testcontainers** (`testcontainers`), step `db`: 4.17.0.
+- **Testcontainers MariaDB module** (`testcontainers-mariadb`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers MongoDB module** (`testcontainers-mongodb`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers SQL Server module** (`testcontainers-mssql`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers MySQL module** (`testcontainers-mysql`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers Oracle Database module** (`testcontainers-oracle`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers PostgreSQL module** (`testcontainers-postgresql`), step `db`: 4.17.0 (hidden companion option).
+- **Testcontainers Redis module** (`testcontainers-redis`), step `db`: 4.17.0 (hidden companion option).
+
+### Changed
+
+- **AGENTS.md (instructions for AI coding agents)** (`agents-md`): generated output changed (see the notes).
+- **Tutorial in English** (`tutorial-en`): generated output changed (see the notes).
+- **Tutorial in Ukrainian** (`tutorial-uk`): generated output changed (see the notes).
+
 ## 2026.12.7 - 2026-12-26
 
 Utilities (AWS, Azure and Google Cloud SDKs, MinIO, MailKit, Mailpit, SSH.NET, JWT, Bouncy Castle, AngleSharp, PdfPig, Mapster, NSubstitute, FakeTimeProvider), hardware clients (Modbus, MQTT, OPC UA, SCPI, serial, SNMP), non-functional checks (axe-core for Playwright and Selenium, visual comparison, k6, ZAP, Toxiproxy, NuGet audit), analyzers, SonarQube, Renovate, Object Mother and Loadable Component, for every runner and both layouts (plan 10f). _(plan 10f)_

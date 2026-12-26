@@ -1,0 +1,91 @@
+id: testcontainers
+step: db
+name: Testcontainers
+summary:
+  en: >-
+    Testcontainers 4.17.0, a throwaway Docker container of each chosen database for the tests, on 127.0.0.1 with a
+    random password (Valkey: none). The container tests are in the Docker category: dotnet test --filter Category=Docker (TestCategory=Docker with MSTest) runs them;
+    the default run, the smoke tests and the full run of the generated CI leave them out.
+  uk: >-
+    Testcontainers 4.17.0 — одноразовий Docker-контейнер кожної обраної БД для тестів, на 127.0.0.1 з випадковим
+    паролем (Valkey — без пароля). Контейнерні тести мають категорію Docker: їх запускає dotnet test --filter Category=Docker (TestCategory=Docker з MSTest); звичайний
+    запуск, smoke-тести та повний запуск згенерованого CI їх не зачіпають.
+details:
+  en: >-
+    Why chosen: the tests run against the real database engine (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle Database
+    Free, MongoDB or Redis), so dialect differences show up before a shared environment. Every chosen database adds its
+    Testcontainers module (Testcontainers.PostgreSql and so on) automatically. Db/DbContainers.cs starts each container
+    on first use, once per run, and Tests/Db/DbTestRun.cs removes them after the run; the SQL repository fixtures, the
+    MongoDB and the Redis tests use them instead of the connection settings. The run command is
+    dotnet test --filter Category=Docker (TestCategory=Docker with MSTest); without a Docker engine the tests are skipped
+    on your machine and fail on a CI agent. The first run pulls the images (Oracle and SQL
+    Server about 1-1.5 GB each): postgres:17-alpine, mysql:8.4, mariadb:11.4, mcr.microsoft.com/mssql/server:2022-latest,
+    gvenzl/oracle-free:23-slim-faststart, mongo:8.0 and valkey/valkey:8-alpine (Valkey, a Redis-compatible server under
+    BSD-3-Clause), each pinned by the digest of its tag, so every run uses the same build (Dependabot does not update
+    digests: the README tells how to refresh them). The ports are published on 127.0.0.1 only
+    (TESTCONTAINERS_BIND_ADDRESS changes it, for a remote Docker host) and every server but Valkey gets a new random
+    password per run. Server licenses: SQL Server Developer Edition (the module sets ACCEPT_EULA=Y for you, development
+    and tests only), Oracle Database Free (Oracle Free Use Terms and Conditions) and MongoDB (SSPL-1.0) are not
+    OSI-approved; the README lists the license of every image. MIT. When not: your database is only SQLite, or Docker
+    is not allowed on your machines and CI agents.
+  uk: >-
+    Чому обирають: тести виконуються на справжньому рушії БД (PostgreSQL, MySQL, MariaDB, SQL Server, Oracle Database
+    Free, MongoDB чи Redis), тож відмінності діалектів видно ще до спільного середовища. Кожна обрана БД автоматично
+    додає свій модуль Testcontainers (Testcontainers.PostgreSql тощо). Db/DbContainers.cs запускає кожен контейнер під
+    час першого використання, один раз за запуск, а Tests/Db/DbTestRun.cs прибирає їх після запуску; фікстури
+    SQL-репозиторію, тести MongoDB і Redis використовують їх замість налаштувань підключення. Команда запуску —
+    dotnet test --filter Category=Docker (TestCategory=Docker з MSTest); без рушія Docker тести на вашій машині
+    пропускаються, а на CI-агенті падають. Перший запуск завантажує образи (Oracle і SQL Server —
+    близько 1–1,5 ГБ кожен): postgres:17-alpine, mysql:8.4, mariadb:11.4, mcr.microsoft.com/mssql/server:2022-latest,
+    gvenzl/oracle-free:23-slim-faststart, mongo:8.0 і valkey/valkey:8-alpine (Valkey — сервер, сумісний з Redis, під
+    BSD-3-Clause), кожен закріплений дайджестом свого тегу, тож кожен запуск використовує ту саму збірку (Dependabot не
+    оновлює дайджести: як їх оновити, пише README). Порти публікуються лише на 127.0.0.1 (TESTCONTAINERS_BIND_ADDRESS
+    змінює адресу — для віддаленого хоста Docker), і кожен сервер, крім Valkey, отримує новий випадковий пароль на
+    кожен запуск. Ліцензії серверів: SQL Server Developer Edition (модуль задає ACCEPT_EULA=Y за вас, лише для
+    розробки й тестів), Oracle Database Free (Oracle Free Use Terms and Conditions) і MongoDB (SSPL-1.0) не схвалені
+    OSI; README наводить ліцензію кожного образу. MIT. Коли не підходить: ваша БД — лише SQLite або Docker заборонений
+    на ваших машинах і CI-агентах.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+constraints:
+  - type: requiresAnyOf
+    options: [postgresql, mysql, mariadb, mssql, oracle, mongodb, redis]
+    reason:
+      en: Testcontainers needs a database driver or client (MongoDB, Redis) whose container it can start.
+      uk: Testcontainers потрібен драйвер БД або клієнт (MongoDB, Redis), контейнер якого він може запустити.
+    fixStep: db
+depth: full
+module: root
+autoInclude:
+  - option: testcontainers-postgresql
+    ifSelected: [postgresql]
+  - option: testcontainers-mysql
+    ifSelected: [mysql]
+  - option: testcontainers-mariadb
+    ifSelected: [mariadb]
+  - option: testcontainers-mssql
+    ifSelected: [mssql]
+  - option: testcontainers-oracle
+    ifSelected: [oracle]
+  - option: testcontainers-mongodb
+    ifSelected: [mongodb]
+  - option: testcontainers-redis
+    ifSelected: [redis]
+versions:
+  - label: current
+    version: 4.17.0
+    artifacts: []
+    nuget:
+      - id: Testcontainers
+        version: 4.17.0
+    taggedRuns: [docker]
+templates: [infra-base, infra-docker-tests]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/Testcontainers/4.17.0
+  - https://github.com/testcontainers/testcontainers-dotnet/blob/develop/LICENSE
+docsUrl: https://dotnet.testcontainers.org/
+githubRepo: testcontainers/testcontainers-dotnet

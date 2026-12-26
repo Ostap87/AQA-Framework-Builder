@@ -19,6 +19,19 @@ services:
       - ENV
       # Passed through from your shell when set; never write secrets into this file.
       - TEST_BASEURL
+{{#if (or cs.db.serverTitle has.mongodb has.redis)}}
+      # localhost is this container here: name the host of the database (host.docker.internal with Docker Desktop).
+{{/if}}
+{{#if cs.db.sql}}
+      - TEST_DBPROVIDER
+      - TEST_DBCONNECTIONSTRING
+{{/if}}
+{{#if has.mongodb}}
+      - TEST_MONGOCONNECTIONSTRING
+{{/if}}
+{{#if has.redis}}
+      - TEST_REDISCONNECTIONSTRING
+{{/if}}
 {{#if has.playwrightServer}}
       - PW_TEST_CONNECT_WS_ENDPOINT
 {{/if}}

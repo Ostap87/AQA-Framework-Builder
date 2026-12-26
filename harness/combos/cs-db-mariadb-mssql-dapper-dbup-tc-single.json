@@ -1,0 +1,60 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Db Mariadb Mssql Dapper Dbup Tc Single",
+    "artifactId": "cs-db-mariadb-mssql-dapper-dbup-tc-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csdbmariadbmssqldapperdbuptcsingle",
+    "version": "0.1.0",
+    "description": "Dapper on MariaDB and SQL Server with DbUp, tested in Testcontainers containers",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "classic"
+    ],
+    "web": [],
+    "browsers": [],
+    "api": [],
+    "assertions": [],
+    "data": [],
+    "db": [
+      "dapper",
+      "mariadb",
+      "mssql",
+      "dbup",
+      "testcontainers"
+    ],
+    "config": [],
+    "logging": [],
+    "reports": [],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [],
+    "quality": [],
+    "infrastructure": [],
+    "learning": []
+  },
+  "expect": {
+    "smokeTestsMin": 3,
+    "smokeTestsMax": 3,
+    "fullTestsMin": 12,
+    "fullTestsMax": 12,
+    "fullRunExceedsSmoke": true,
+    "docker": true,
+    "dockerTests": 7
+  }
+}

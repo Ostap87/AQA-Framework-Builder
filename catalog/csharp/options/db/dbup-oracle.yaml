@@ -1,0 +1,36 @@
+id: dbup-oracle
+step: db
+name: DbUp Oracle Database support
+summary:
+  en: >-
+    The DbUp package for Oracle Database (dbup-oracle 6.2.0), added automatically when DbUp and that driver are both
+    selected.
+  uk: >-
+    Пакет DbUp для Oracle Database (dbup-oracle 6.2.0) — додається автоматично, коли обрано DbUp і відповідний драйвер.
+details:
+  en: >-
+    Added automatically, not selectable. DbUp keeps each database in its own package; Db/DatabaseMigrator.cs uses it for
+    that provider name. MIT.
+  uk: >-
+    Додається автоматично, самостійно не обирається. DbUp тримає кожну БД в окремому пакеті; Db/DatabaseMigrator.cs
+    використовує його для назви цього провайдера. MIT.
+status: hidden
+pricing:
+  model: free
+license:
+  spdx: MIT
+depth: dependency
+module: root
+versions:
+  - label: current
+    version: 6.2.0
+    artifacts: []
+    nuget:
+      - id: dbup-oracle
+        version: 6.2.0
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/dbup-oracle/6.2.0
+docsUrl: https://dbup.readthedocs.io/
+githubRepo: DbUp/dbup-oracle

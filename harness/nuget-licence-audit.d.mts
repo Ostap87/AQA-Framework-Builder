@@ -4,6 +4,8 @@ export const ALLOWED_SPDX: Set<string>;
 export const LICENCE_FILES: Record<string, Record<string, string>>;
 /** Allowed licence URLs: exact id (lower case) -> the version read, its URL and SPDX id, and the shipped text's hash. */
 export const LICENCE_URLS: Record<string, { version: string; url: string; spdx: string; file?: string; sha256?: string }>;
+/** The non-OSI licence-file exceptions: exact id (lower case) -> the restrictive option that must be chosen. */
+export const RESTRICTIVE_LICENCE_OPTIONS: Record<string, string>;
 /** Reviewed native binaries: exact id (lower case) -> the version and its runtimes/<rid>/native/ files. */
 export const NATIVE_FILES: Record<string, { version: string; files: string[] }>;
 /** Why the native files of a package differ from NATIVE_FILES, or undefined. */
@@ -26,12 +28,14 @@ export function auditPackage(
   pkg: { id: string; version: string },
   readFile: (relativePath: string) => string | undefined,
   listNative?: () => string[],
+  chosen?: ReadonlySet<string>,
 ): { id: string; version: string; licence: string; problem?: string };
 /** Audits every package of the resolved graph. */
 export function auditAssets(
   assets: unknown,
   packagesFolder: string,
   tfm?: string,
+  chosen?: ReadonlySet<string>,
 ): { packages: { id: string; version: string; licence: string; problem?: string }[]; problems: string[] };
 /** The packages folder of an assets file: its first packageFolders entry. */
 export function assetsPackagesFolder(assets: unknown): string;

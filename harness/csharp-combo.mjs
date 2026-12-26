@@ -6,12 +6,17 @@ import { join } from 'node:path';
 import { junitCounts, junitExecutedTests } from './python-combo.mjs';
 
 /** `expect` keys a C# combo may use. */
-export const CSHARP_EXPECT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'container', 'docker'];
-const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax'];
+export const CSHARP_EXPECT_KEYS = [
+  'smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'fullRunExceedsSmoke', 'container', 'docker', 'dockerTests',
+];
+const COUNT_KEYS = ['smokeTestsMin', 'smokeTestsMax', 'fullTestsMin', 'fullTestsMax', 'dockerTests'];
 const BOOLEAN_KEYS = ['fullRunExceedsSmoke', 'container', 'docker'];
 
-/** Problems with the `expect` block of a C# combo; empty when it is absent or valid. */
-export function csharpExpectProblems(expect) {
+/**
+ * Problems with the `expect` block of a C# combo; empty when it is absent or valid. The `choices` of the combo make
+ * `dockerTests` required with Testcontainers.
+ */
+export function csharpExpectProblems(expect, choices = undefined) {
   if (expect === undefined) return [];
   if (typeof expect !== 'object' || expect === null || Array.isArray(expect)) return ['"expect" must be an object'];
   const problems = Object.keys(expect)
@@ -22,6 +27,11 @@ export function csharpExpectProblems(expect) {
   }
   for (const key of BOOLEAN_KEYS) {
     if (key in expect && typeof expect[key] !== 'boolean') problems.push(`"expect.${key}" must be true or false`);
+  }
+  // The Docker run counts exactly with `dockerTests` (10d-int expert), else it needs one test (plan 10h).
+  if ('dockerTests' in expect && expect.docker !== true) problems.push('"expect.dockerTests" needs "expect.docker": true');
+  if (expect.docker === true && !('dockerTests' in expect) && (choices?.db ?? []).includes('testcontainers')) {
+    problems.push('"expect.docker" needs the exact count "expect.dockerTests" with testcontainers');
   }
   return problems;
 }
@@ -211,6 +221,55 @@ export function csharpCategoryFilter(choices, category) {
 export function csharpGatedCategories(props) {
   const filter = /<VSTestTestCaseFilter>([^<]*)<\/VSTestTestCaseFilter>/.exec(props)?.[1] ?? '';
   return [...filter.replaceAll('&amp;', '&').matchAll(/!=(\w+)/g)].map((m) => m[1]);
+}
+
+/**
+ * The `dotnet test --filter` of the full run (R-C256, R-C277), the one of the generated CI: with Testcontainers the Docker
+ * category is left out by name when it is the only gated one (`gated`: csharpGatedCategories). Undefined otherwise: the
+ * filter of Directory.Build.props holds.
+ */
+export function csharpFullFilter(choices, gated) {
+  if (!(choices?.db ?? []).includes('testcontainers') || gated.length !== 1) return undefined;
+  return csharpCategoryFilter(choices, gated[0]).replace('=', '!=');
+}
+
+/**
+ * Why the unfiltered run of a Testcontainers combo (what a plain `dotnet test` does) counted wrong, or undefined: it must
+ * execute what the full run executed, so Directory.Build.props and the filter of the CI leave the same tests out.
+ */
+export function csharpUnfilteredRunProblem({ executed, full }) {
+  return executed === full ? undefined : `the unfiltered run executed ${executed} tests, expected ${full} (the full run's)`;
+}
+
+/** The `docker info` arguments that print the Docker daemon's clock (RFC 3339 with nanoseconds). */
+export const DOCKER_SYSTEM_TIME_ARGS = ['info', '--format', '{{.SystemTime}}'];
+
+/**
+ * Starts a container that does not exist (R-C285), before the harness reads the daemon's clock or its events: Docker
+ * Desktop pauses an idle engine, and then answers `docker info` with the time of the pause and leaves `docker events`
+ * without an answer. A request to start a container resumes the engine; the expected answer is "No such container".
+ */
+export const DOCKER_WAKE_ARGS = ['start', 'aqa-framework-builder-harness-no-such-container'];
+
+/** Unix seconds of the `docker info` SystemTime `text`, or undefined when it is not one. */
+export function dockerSystemSeconds(text) {
+  const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(Z|[+-]\d\d:\d\d)$/.exec(String(text ?? '').trim());
+  if (!match) return undefined;
+  const millis = Date.parse(`${match[1]}${match[2]}`);
+  return Number.isNaN(millis) ? undefined : Math.floor(millis / 1000);
+}
+
+/**
+ * The `docker events` arguments that list the IDs of the Testcontainers containers (label org.testcontainers=true)
+ * created between `since` and `until` (Unix seconds of the daemon's clock, R-C270: the command waits until the daemon's
+ * clock passes `until`). Docker 29 has the ID of an event under `Actor` only.
+ */
+export function testcontainersCreatedArgs(since, until) {
+  return [
+    'events', '--since', String(since), '--until', String(until),
+    '--filter', 'type=container', '--filter', 'event=create', '--filter', 'label=org.testcontainers=true',
+    '--format', '{{.Actor.ID}}',
+  ];
 }
 
 /** The web tests drive the browser through Selenium WebDriver (plan 10b). */
