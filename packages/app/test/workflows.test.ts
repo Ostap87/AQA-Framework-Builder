@@ -172,9 +172,20 @@ describe('ci workflow', () => {
     expect(harness.env?.['HARNESS_DOCKER']).toBe("${{ matrix.os == 'ubuntu-26.04' && '1' || '' }}");
     // The step stops before the job, so a hung harness FAILs and still uploads its logs.
     expect(harness['timeout-minutes']).toBe(225);
-    const logs = job.steps.find((s) => s.uses?.startsWith('actions/upload-artifact@'))!;
+    const logs = job.steps.find((s) => String(s.with?.['name']).startsWith('harness-logs-'))!;
     expect(logs.if).toBe('failure() || cancelled()');
     expect(logs.with?.['name']).toBe('harness-logs-${{ matrix.os }}-${{ matrix.shard-id }}');
+    // W5: a FLAKY combo leaves the job green, so its result and the evidence of the failed attempt are uploaded always.
+    const results = job.steps.find((s) => String(s.with?.['name']).startsWith('harness-results-'))!;
+    expect(results.uses).toBe(logs.uses);
+    expect(results.if).toBe('always()');
+    expect(results.with?.['name']).toBe('harness-results-${{ matrix.os }}-${{ matrix.shard-id }}');
+    expect(String(results.with?.['path']).trim().split('\n')).toEqual([
+      'harness/.out/results.json',
+      'harness/.out/*.attempt-1.log',
+      'harness/.out/*.threads.log',
+    ]);
+    for (const step of [logs, results]) expect(step.with?.['include-hidden-files']).toBe(true);
   });
 
   it('gives the cs-* combos the .NET 10 and 11 SDKs and restores the NuGet cache per OS and the browsers per OS and shard, saved only on the default branch (plans 10a, 8.4, and 10b)', () => {
@@ -920,6 +931,8 @@ describe('triggers, concurrency and time limits of the pull-request workflows (Z
     // One artifact per shard: two uploads under one name fail.
     expect(upload?.with?.['name']).toBe('catalog-freshness-harness-logs-${{ matrix.shard-id }}');
     expect(upload?.if).toBe('always()');
+    // W5: every log (first attempts and thread dumps included) and the machine-readable results.
+    expect(String(upload?.with?.['path']).trim().split('\n')).toEqual(['harness/.out/results.json', 'harness/.out/*.log']);
   });
 
   it('checks out the whole history wherever the unit tests run: the upgrade tests rebuild projects from old commits (W5)', () => {

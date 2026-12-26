@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import type { TestContext } from 'vitest';
 import { parse } from 'yaml';
 import { resolve, validateSelection } from '@fb/engine';
@@ -26,9 +26,8 @@ const STARTER: Record<Language, string> = {
 };
 
 const catalogs = {} as Record<Language, Catalog>;
-beforeAll(async () => {
-  for (const language of LANGUAGES) catalogs[language] = await loadCatalogFromDir(join(ROOT, 'catalog', language));
-});
+// Before the tests are collected: each project of `projects` below has a test of its own.
+for (const language of LANGUAGES) catalogs[language] = await loadCatalogFromDir(join(ROOT, 'catalog', language));
 
 const combo = (name: string): Selection =>
   readCombo(join(ROOT, 'harness', 'combos', `${name}.json`)).selection as Selection;
@@ -138,13 +137,15 @@ describe.each(LANGUAGES)('the effective environment of compose.yaml, %s', (langu
     expect(Object.fromEntries(set)).toEqual({ ENV: 'dev', ...shell });
   });
 
-  it('the default environment is the first one of the project, and ENV picks another file', (context) => {
+  it.for([
+    ['the default environment is the first one of the project', {}, 'qa'],
+    ['an empty ENV means the default environment', { ENV: '' }, 'qa'],
+    ['ENV picks another file', { ENV: 'stage' }, 'stage'],
+  ] as const)('%s', ([, shell, environment], context) => {
     requireCompose(context);
     const tree = starter(language, { environments: ['qa', 'stage'] });
     const files = { '.env.qa': 'MY_OWN=qa\n', '.env.stage': 'MY_OWN=stage\n', '.env.dev': 'MY_OWN=dev\n' };
-    expect(effective(tree, files)).toMatchObject({ ENV: 'qa', MY_OWN: 'qa' });
-    expect(effective(tree, files, { ENV: '' })).toMatchObject({ ENV: 'qa', MY_OWN: 'qa' });
-    expect(effective(tree, files, { ENV: 'stage' })).toMatchObject({ ENV: 'stage', MY_OWN: 'stage' });
+    expect(effective(tree, files, shell)).toMatchObject({ ENV: environment, MY_OWN: environment });
   });
 
   if (language === 'typescript') {
@@ -165,7 +166,7 @@ describe('the files behind it (no Docker needed)', () => {
   };
 
   /** Projects with a container that together have every option its constraints allow: few, so the test stays cheap. */
-  const trees = (language: Language): FileTree[] => {
+  const projects = (language: Language) => {
     const catalog = catalogs[language];
     const starter = combo(STARTER[language]);
     const isMulti = (step: string): boolean => catalog.steps.find(({ id }) => id === step)?.select === 'multi';
@@ -180,8 +181,9 @@ describe('the files behind it (no Docker needed)', () => {
     ];
     let left = catalog.options.filter((option) => option.status !== 'hidden');
     const selections: Selection[] = [];
+    const baseIssues: unknown[] = [];
     for (const base of bases) {
-      expect(validateSelection(catalog, { ...starter, choices: base })).toEqual([]);
+      baseIssues.push(...validateSelection(catalog, { ...starter, choices: base }));
       for (let progress = true; progress; ) {
         progress = false;
         let choices = base;
@@ -202,12 +204,21 @@ describe('the files behind it (no Docker needed)', () => {
         if (progress) selections.push({ ...starter, choices });
       }
     }
-    expect(left.map((option) => option.id).sort()).toEqual(NEVER_WITH_DOCKER[language]);
-    return selections.map((selection) => gen(language, selection));
+    return { selections, baseIssues, never: left.map((option) => option.id).sort() };
   };
 
-  it.each(LANGUAGES)('compose.env of %s names every key of .env.example, once and without a value', (language) => {
-    for (const tree of trees(language)) {
+  describe.each(LANGUAGES)('compose.env of %s names every key of .env.example, once and without a value', (language) => {
+    const { selections, baseIssues, never } = projects(language);
+
+    it('in projects that together have every option a container allows', () => {
+      expect(baseIssues).toEqual([]);
+      expect(never).toEqual(NEVER_WITH_DOCKER[language]);
+      expect(selections.length).toBeGreaterThan(0);
+    });
+
+    // One test per project (W5): generating all of them in one took most of its time limit on a busy machine.
+    it.each(selections.map((selection, i) => [i + 1, selection] as const))('project %i', (_number, selection) => {
+      const tree = gen(language, selection);
       const names = namesOf(tree);
       expect(names.filter((name) => !/^[A-Z][A-Z0-9_]*$/.test(name))).toEqual([]);
       expect(new Set(names).size).toBe(names.length);
@@ -218,7 +229,7 @@ describe('the files behind it (no Docker needed)', () => {
       expect(fixed).toContain('ENV');
       expect(fixed.filter((name) => names.includes(name))).toEqual([]);
       expect(documented.filter((name) => !names.includes(name) && !fixed.includes(name))).toEqual([]);
-    }
+    });
   });
 
   /** The `environment` of the tests service; an entry without `=` is the defect of R-P682. */

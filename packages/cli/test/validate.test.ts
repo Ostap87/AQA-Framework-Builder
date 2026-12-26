@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -8,6 +8,14 @@ import { githubAnnotation, summaryMarkdown } from '../src/validate/report.ts';
 const REPO = join(import.meta.dirname, '..', '..', '..');
 const CATALOG = join(REPO, 'catalog', 'java');
 const COMBOS = join(REPO, 'harness', 'combos');
+/** Every folder of catalog/ with a catalog.json, so a new language gets its test too. */
+const LANGUAGES = readdirSync(join(REPO, 'catalog')).filter((name) => existsSync(join(REPO, 'catalog', name, 'catalog.json'))).sort();
+const ANY_COUNTS = '\\d+ steps, \\d+ starters, \\d+ presets';
+const COUNTS: Record<string, string> = {
+  // The C# catalog grows step by step (plan 10), so its step count is the number of its step files.
+  csharp: `${readdirSync(join(REPO, 'catalog', 'csharp', 'steps')).filter((n) => n.endsWith('.yaml')).length} steps, 11 starters, 14 presets`,
+  python: '23 steps, 8 starters, 14 presets',
+};
 
 function capture() {
   const out = { stdout: '', stderr: '' };
@@ -30,9 +38,9 @@ function fixture(): { root: string; catalog: string; combos: string } {
   return { root, catalog, combos };
 }
 
-async function validate(root: string, args: string[]) {
+async function validate(root: string, args: string[], repoRoot = REPO) {
   const { out, io } = capture();
-  const code = await run(['validate', ...args], io, { cwd: root, now: () => new Date('2026-12-12T10:00:00Z') });
+  const code = await run(['validate', ...args], io, { cwd: root, repoRoot, now: () => new Date('2026-12-12T10:00:00Z') });
   return { code, lines: out.stdout.trimEnd().split('\n'), stderr: out.stderr };
 }
 
@@ -49,22 +57,56 @@ function edit(file: string, from: RegExp, to: string): void {
   writeFileSync(file, text.replace(from, to));
 }
 
-// Each test copies and validates the whole catalog, which is slow under a parallel `npm test`.
+// Most tests copy and validate a whole catalog, which is slow under a parallel `npm test`.
 describe('fb validate (plan 5c)', { timeout: 60_000 }, () => {
-  it('passes on the real catalog with the real templates and harness combos', async () => {
-    // Plan 7a: every language catalog of the repository, each verdict prefixed with its language (folder order).
-    // The C# catalog grows step by step (plan 10), so its step count is the number of its step files.
-    const csharpSteps = readdirSync(join(REPO, 'catalog', 'csharp', 'steps')).filter((n) => n.endsWith('.yaml')).length;
-    const { code, lines } = await validate(REPO, []);
+  // Plan 7a: every language catalog of the repository, each with its own templates and the harness combos of its language.
+  // W5: one test per catalog, so that the time limit does not depend on how many languages there are.
+  it.each(LANGUAGES)('passes on the real %s catalog with the real templates and harness combos', async (language) => {
+    const { code, lines } = await validate(REPO, ['--catalog', join(REPO, 'catalog', language)]);
     expect(lines).toEqual([
-      expect.stringMatching(
-        new RegExp(`^csharp: Catalog OK: \\d+ options, ${csharpSteps} steps, 11 starters, 14 presets; \\d+ harness combos\\.$`),
-      ),
-      expect.stringMatching(/^java: Catalog OK: \d+ options, \d+ steps, \d+ starters, \d+ presets; \d+ harness combos\.$/),
-      expect.stringMatching(/^python: Catalog OK: \d+ options, 23 steps, 8 starters, 14 presets; \d+ harness combos\.$/),
-      expect.stringMatching(/^typescript: Catalog OK: \d+ options, \d+ steps, \d+ starters, \d+ presets; \d+ harness combos\.$/),
+      expect.stringMatching(new RegExp(`^Catalog OK: \\d+ options, ${COUNTS[language] ?? ANY_COUNTS}; \\d+ harness combos\\.$`)),
     ]);
     expect(code).toBe(0);
+  });
+
+  it('checks every catalog of the repository without --catalog, each verdict with its language in folder order', async () => {
+    expect(LANGUAGES).toEqual(['csharp', 'java', 'python', 'typescript']);
+    // The command finds the four real catalogs: with one it would accept --templates.
+    const { io, out } = capture();
+    expect(await run(['validate', '--templates', 'x'], io)).toBe(64);
+    expect(out.stderr).toContain('--templates needs --catalog when the repository has several catalogs.');
+    // An empty catalog is valid, so this repository is checked fast.
+    const root = mkdtempSync(join(tmpdir(), 'fb-validate-'));
+    dirs.push(root);
+    mkdirSync(join(root, 'harness', 'combos'), { recursive: true });
+    for (const language of LANGUAGES) {
+      const dir = join(root, 'catalog', language);
+      for (const folder of ['steps', 'options', 'starters']) mkdirSync(join(dir, folder), { recursive: true });
+      cpSync(join(REPO, 'catalog', language, 'schema'), join(dir, 'schema'), { recursive: true });
+      writeFileSync(join(dir, 'catalog.json'), `${JSON.stringify({ catalogVersion: '2026.12.1', language })}\n`);
+      const entry = ['--source', 'test', '--summary-en', 'Empty', '--summary-uk', 'Порожній', '--today', '2026-12-12'];
+      expect(await run(['changelog', 'add', '--catalog', dir, ...entry], capture().io)).toBe(0);
+    }
+    // A folder without catalog.json is no catalog.
+    mkdirSync(join(root, 'catalog', 'notes'));
+    const ok = (language: string) => `${language}: Catalog OK: 0 options, 0 steps, 0 starters, 0 presets; 0 harness combos.`;
+    expect(await validate(root, [], root)).toMatchObject({ code: 0, lines: LANGUAGES.map(ok) });
+
+    // A problem of any one catalog fails the command, also when the catalogs after it are fine.
+    for (const broken of LANGUAGES) {
+      const extra = join(root, 'catalog', broken, 'extra.txt');
+      writeFileSync(extra, '');
+      const { code, lines } = await validate(root, [], root);
+      expect(code, broken).toBe(1);
+      expect(lines).toEqual(
+        LANGUAGES.flatMap((language) =>
+          language === broken
+            ? [expect.stringMatching(new RegExp(`^catalog/${broken}/extra\\.txt: Unexpected file`)), `${broken}: fb validate: 1 problem.`]
+            : [ok(language)],
+        ),
+      );
+      rmSync(extra);
+    }
   });
 
   it('reports syntax errors with their line and column and skips the remaining checks', async () => {

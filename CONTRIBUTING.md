@@ -710,5 +710,6 @@ them when the change touches the harness, the workflows, the engine, the CLI, a 
 `package.json`, the lockfile, a few catalog files), a path it does not know, or when the pull request does not target
 `main`; none for documentation, the wizard and package tests; otherwise the combos that are new, whose JSON changed or
 whose generated project differs from the base commit, and all of them once that is more than half. The job `ci-ok` sums
-up the run. To run everything on a branch, start
+up the run. A combo marked `FLAKY` failed first and passed on its retry: the run stays green, but look at the warning
+and at the artifact `harness-results-<os>-<shard>` before you merge. To run everything on a branch, start
 the workflow by hand: `gh workflow run ci.yml --ref <branch>`.
