@@ -1,19 +1,19 @@
 {
   "language": "csharp",
   "project": {
-    "name": "Cs Db Mstest Sqlite Postgresql Mssql Ef Fluentmigrator Tc Single",
-    "artifactId": "cs-db-mstest-sqlite-postgresql-mssql-ef-fluentmigrator-tc-single",
+    "name": "Cs Db Mstest Three Dbs Dapper Dbup Tc Multi",
+    "artifactId": "cs-db-mstest-three-dbs-dapper-dbup-tc-multi",
     "groupId": "com.example",
-    "basePackage": "com.example.csdbmstestsqlitepostgresqlmssqleffluentmigratortcsingle",
+    "basePackage": "com.example.csdbmstestthreedbsdapperdbuptcmulti",
     "version": "0.1.0",
-    "description": "MSTest: ADO.NET and EF Core on SQLite, PostgreSQL and SQL Server with FluentMigrator, MongoDB and Redis in containers, retries",
+    "description": "MSTest, multi: ADO.NET and Dapper on MySQL, MariaDB and Oracle with DbUp, MongoDB and Redis in containers, next to RestSharp API tests and AwesomeAssertions",
     "environments": [
       "dev",
       "stage"
     ],
     "includeExamples": true
   },
-  "structure": "single",
+  "structure": "multi",
   "choices": {
     "build": [
       "dotnet-10"
@@ -26,18 +26,22 @@
     ],
     "web": [],
     "browsers": [],
-    "api": [],
-    "assertions": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [
+      "awesome-assertions"
+    ],
     "data": [],
     "db": [
       "ado-net",
-      "ef-core",
-      "sqlite",
-      "postgresql",
-      "mssql",
+      "dapper",
+      "mysql",
+      "mariadb",
+      "oracle",
       "mongodb",
       "redis",
-      "fluentmigrator",
+      "dbup",
       "testcontainers"
     ],
     "config": [],
@@ -48,19 +52,17 @@
       "github"
     ],
     "ci": [],
-    "quality": [
-      "retries"
-    ],
+    "quality": [],
     "infrastructure": [],
     "learning": []
   },
   "expect": {
     "smokeTestsMin": 8,
     "smokeTestsMax": 8,
-    "fullTestsMin": 23,
-    "fullTestsMax": 23,
+    "fullTestsMin": 19,
+    "fullTestsMax": 19,
     "fullRunExceedsSmoke": true,
     "docker": true,
-    "dockerTests": 15
+    "dockerTests": 21
   }
 }

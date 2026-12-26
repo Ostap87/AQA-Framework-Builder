@@ -1,43 +1,42 @@
 {
   "language": "csharp",
   "project": {
-    "name": "Cs Db Xunit Mysql Mariadb Mssql Oracle Fluentmigrator Tc Multi",
-    "artifactId": "cs-db-xunit-mysql-mariadb-mssql-oracle-fluentmigrator-tc-multi",
+    "name": "Cs Db Mstest Three Dbs Ef Fluentmigrator Tc Single",
+    "artifactId": "cs-db-mstest-three-dbs-ef-fluentmigrator-tc-single",
     "groupId": "com.example",
-    "basePackage": "com.example.csdbxunitmysqlmariadbmssqloraclefluentmigratortcmulti",
+    "basePackage": "com.example.csdbmstestthreedbseffluentmigratortcsingle",
     "version": "0.1.0",
-    "description": "xUnit v3, multi: ADO.NET and Dapper on MySQL, MariaDB, SQL Server and Oracle with FluentMigrator in containers, next to RestSharp API tests",
+    "description": "MSTest: ADO.NET and EF Core on SQLite, PostgreSQL and SQL Server with FluentMigrator, MongoDB and Redis in containers, retries",
     "environments": [
       "dev",
       "stage"
     ],
     "includeExamples": true
   },
-  "structure": "multi",
+  "structure": "single",
   "choices": {
     "build": [
       "dotnet-10"
     ],
     "runner": [
-      "xunit-v3"
+      "mstest"
     ],
     "approach": [
       "classic"
     ],
     "web": [],
     "browsers": [],
-    "api": [
-      "restsharp"
-    ],
+    "api": [],
     "assertions": [],
     "data": [],
     "db": [
       "ado-net",
-      "dapper",
-      "mysql",
-      "mariadb",
+      "ef-core",
+      "sqlite",
+      "postgresql",
       "mssql",
-      "oracle",
+      "mongodb",
+      "redis",
       "fluentmigrator",
       "testcontainers"
     ],
@@ -49,17 +48,19 @@
       "github"
     ],
     "ci": [],
-    "quality": [],
+    "quality": [
+      "retries"
+    ],
     "infrastructure": [],
     "learning": []
   },
   "expect": {
-    "smokeTestsMin": 4,
-    "smokeTestsMax": 4,
-    "fullTestsMin": 15,
-    "fullTestsMax": 15,
+    "smokeTestsMin": 8,
+    "smokeTestsMax": 8,
+    "fullTestsMin": 23,
+    "fullTestsMax": 23,
     "fullRunExceedsSmoke": true,
     "docker": true,
-    "dockerTests": 25
+    "dockerTests": 15
   }
 }

@@ -1,12 +1,12 @@
 {
   "language": "csharp",
   "project": {
-    "name": "Cs Db Mstest Mysql Mariadb Oracle Dapper Dbup Tc Multi",
-    "artifactId": "cs-db-mstest-mysql-mariadb-oracle-dapper-dbup-tc-multi",
+    "name": "Cs Db Xunit Four Dbs Fluentmigrator Tc Multi",
+    "artifactId": "cs-db-xunit-four-dbs-fluentmigrator-tc-multi",
     "groupId": "com.example",
-    "basePackage": "com.example.csdbmstestmysqlmariadboracledapperdbuptcmulti",
+    "basePackage": "com.example.csdbxunitfourdbsfluentmigratortcmulti",
     "version": "0.1.0",
-    "description": "MSTest, multi: ADO.NET and Dapper on MySQL, MariaDB and Oracle with DbUp, MongoDB and Redis in containers, next to RestSharp API tests and AwesomeAssertions",
+    "description": "xUnit v3, multi: ADO.NET and Dapper on MySQL, MariaDB, SQL Server and Oracle with FluentMigrator in containers, next to RestSharp API tests",
     "environments": [
       "dev",
       "stage"
@@ -19,7 +19,7 @@
       "dotnet-10"
     ],
     "runner": [
-      "mstest"
+      "xunit-v3"
     ],
     "approach": [
       "classic"
@@ -29,19 +29,16 @@
     "api": [
       "restsharp"
     ],
-    "assertions": [
-      "awesome-assertions"
-    ],
+    "assertions": [],
     "data": [],
     "db": [
       "ado-net",
       "dapper",
       "mysql",
       "mariadb",
+      "mssql",
       "oracle",
-      "mongodb",
-      "redis",
-      "dbup",
+      "fluentmigrator",
       "testcontainers"
     ],
     "config": [],
@@ -57,12 +54,12 @@
     "learning": []
   },
   "expect": {
-    "smokeTestsMin": 8,
-    "smokeTestsMax": 8,
-    "fullTestsMin": 19,
-    "fullTestsMax": 19,
+    "smokeTestsMin": 4,
+    "smokeTestsMax": 4,
+    "fullTestsMin": 15,
+    "fullTestsMax": 15,
     "fullRunExceedsSmoke": true,
     "docker": true,
-    "dockerTests": 21
+    "dockerTests": 25
   }
 }
