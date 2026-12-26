@@ -935,7 +935,7 @@ The database code is in the framework library (`{{cs.frameworkDir}}/Db/`){{#if p
 {{/if}}
 {{#if cs.db.sql}}
 `Db/SqlDatabase.cs` opens an ADO.NET connection by provider name ({{cs.db.providerList}}). The settings
-`DbProvider` (default `{{cs.db.defaultProvider}}`) and `DbConnectionString` name the database under test; keep the connection string,
+`DbProvider` (default `{{cs.db.defaultProvider}}`) and `DbConnectionString` name the database {{#if (and project.includeExamples (eq cs.db.serverTitle ""))}}of your own tests (the examples do not read them){{else}}under test{{/if}}; keep the connection string,
 with its password, in an environment variable{{#if has.msConfiguration}}{{#if has.dotnetenv}},{{else}} or{{/if}} the user secrets{{/if}}{{#if has.dotnetenv}} or the git-ignored `.env`{{/if}}, never in `appsettings*.json`.
 {{#if project.includeExamples}}
 {{#if cs.db.access.length}}
@@ -980,8 +980,8 @@ protocol{{#if has.testcontainers}} and is the server of the Docker tests{{/if}}.
 
 {{#if project.includeExamples}}The example tests pass the test's cancellation token to the database calls, so a stopped or
 timed-out test stops its call, but {{else}}A cancellation token stops a database call, but {{/if}}{{#if (or has.dbup has.fluentmigrator)}}the migrations take no
-token: {{#if has.dbup}}DbUp{{else}}FluentMigrator{{/if}} runs them synchronously to the end{{#if has.redis}}, and {{/if}}{{/if}}{{#if has.redis}}a Redis call takes none
-either: StackExchange.Redis ends it after its own timeouts (`syncTimeout`, `asyncTimeout`, 5 s by default){{/if}}.
+token: {{#if has.dbup}}DbUp{{else}}FluentMigrator{{/if}} runs them synchronously to the end{{#if has.redis}}, and {{/if}}{{/if}}{{#if has.redis}}a Redis call takes
+none{{#if (or has.dbup has.fluentmigrator)}} either{{/if}}: StackExchange.Redis ends it after its own timeouts (`syncTimeout`, `asyncTimeout`, 5 s by default){{/if}}.
 {{/if}}
 {{#if (and project.includeExamples (or cs.db.sql has.mongodb))}}
 
@@ -1201,11 +1201,13 @@ clone, run that command once. Without gitleaks on the PATH the hook warns and le
 
 `Dockerfile` builds the tests on the .NET SDK image with the Playwright browsers; `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests` runs the
 smoke tests in it (the reports land in `./TestResults`). The demo application runs inside the container.
-{{#if (or cs.db.sql has.mongodb has.redis)}}
+{{#unless has.testcontainers}}
+{{#if (and project.includeExamples (or cs.db.serverTitle has.mongodb has.redis))}}
 The smoke run leaves out the tests that need a database server: `{{#if has.podman}}podman{{else}}docker{{/if}} compose run --rm tests dotnet test --no-build` runs them too, against the
 databases of the `TEST_*` variables of your shell (see "Databases"). `localhost` is the container itself there: name the
 host of the database.
 {{/if}}
+{{/unless}}
 {{#if has.playwrightServer}}
 `{{#if has.podman}}podman{{else}}docker{{/if}} compose up -d playwright` starts the Playwright server of the project on `127.0.0.1:3000` (see "Remote and cloud
 browsers"); `{{#if has.podman}}podman{{else}}docker{{/if}} compose --profile playwright down` stops and removes it.
@@ -1272,7 +1274,7 @@ skipped or fail there, unlike in a plain `dotnet test`.
 - **CI**: the `docker` job of `.github/workflows/tests.yml` runs `dotnet test --filter {{cs.attrs.category}}=Docker` with
   `REQUIRE_DOCKER=1` nightly and on manual runs when the repository or organisation variable `RUN_DOCKER_TESTS` is
   `true` (Settings > Secrets and variables > Actions > Variables).
-{{else if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.jenkins has.teamcity)}}
+{{else if (or has.gitlabCi has.azurePipelines has.bitbucketPipelines has.circleci has.jenkins has.teamcity)}}
 - **CI**: no run of the generated pipeline includes the Docker tests. To run them there, add a scheduled job on an
   agent with a Docker engine that runs `dotnet test --filter {{cs.attrs.category}}=Docker` with `REQUIRE_DOCKER=1`.
 {{/if}}
