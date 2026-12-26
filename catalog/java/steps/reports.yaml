@@ -12,6 +12,7 @@ learn:
     екрана й логами. Без звіту є лише прості XML-файли раннера в target/.
 select: multi
 required: false
+simple: true
 overloadAt: 3
 criteria:
   - id: serverNeeded

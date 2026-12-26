@@ -63,7 +63,7 @@ jobs:
       # Only whether the secrets of the test management tools exist; each secret reaches its own upload step alone.
 {{/if}}
 {{#if has.xray}}
-      HAS_XRAY_CLIENT_ID: $\{{ secrets.XRAY_CLIENT_ID != '' }}
+      HAS_XRAY: $\{{ secrets.XRAY_CLIENT_ID != '' && secrets.XRAY_CLIENT_SECRET != '' }}
 {{/if}}
 {{#if has.zephyrScale}}
       HAS_ZEPHYR_TOKEN: $\{{ secrets.ZEPHYR_TOKEN != '' }}
@@ -218,7 +218,7 @@ jobs:
       # pull request: its results are not the branch's. The client secret and the token go to curl on stdin, never on its
       # command line.
       - name: Import the results into Xray
-        if: always() && github.event_name != 'pull_request' && env.HAS_XRAY_CLIENT_ID == 'true' && hashFiles('test-results/junit.xml') != ''
+        if: always() && github.event_name != 'pull_request' && env.HAS_XRAY == 'true' && hashFiles('test-results/junit.xml') != ''
         shell: bash
         env:
           XRAY_PROJECT_KEY: $\{{ vars.XRAY_PROJECT_KEY }}

@@ -22,3 +22,4 @@ textsWith:
         сам завантажує потрібний Gradle, але на кожній машині та в CI має бути встановлений саме цей JDK.
 select: single
 required: true
+simple: true

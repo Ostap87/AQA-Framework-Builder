@@ -2,6 +2,7 @@ import { useContext } from 'react';
 import type { I18n, Option } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
 import type { UiKey } from '../i18n/ui.ts';
+import type { Popularity } from '../model/popularity.ts';
 
 interface BadgeSpec {
   kind: string;
@@ -10,6 +11,8 @@ interface BadgeSpec {
   vars?: Record<string, string>;
   note?: string;
 }
+
+const POPULAR: Record<Popularity['measure'], UiKey> = { npm: 'badge.popularNpm', pypi: 'badge.popularPypi', stars: 'badge.popularStars' };
 
 const DEFAULT_BADGE: BadgeSpec = { kind: 'default', icon: '⭐', key: 'badge.default' };
 
@@ -24,12 +27,15 @@ export function Badges({
   warnings = [],
   stale,
   recommendedFor,
+  popularity,
 }: {
   option: Option;
   warnings?: I18n[];
   stale?: { date: string; days: number };
   /** The title of the chosen domain when it recommends this option. */
   recommendedFor?: string;
+  /** Set for the most downloaded or starred option of a step whose options are comparable (plan v5). */
+  popularity?: Popularity | undefined;
 }) {
   const t = useT();
   const lang = useContext(LangContext);
@@ -37,6 +43,18 @@ export function Badges({
   if (option.default === true) badges.push(DEFAULT_BADGE);
   if (recommendedFor !== undefined) {
     badges.push({ kind: 'recommended', icon: '💡', key: 'badge.recommended', vars: { domain: recommendedFor } });
+  }
+  if (popularity !== undefined) {
+    badges.push({
+      kind: 'popular',
+      icon: '📈',
+      key: POPULAR[popularity.measure],
+      note: t(popularity.measure === 'stars' ? 'badge.popularStarsNote' : 'badge.popularDownloadsNote', {
+        count: popularity.count.toLocaleString(lang),
+        compared: popularity.compared,
+        date: popularity.collectedAt,
+      }),
+    });
   }
   if (option.pricing.model === 'paid') badges.push({ kind: 'paid', icon: '💲', key: 'badge.paid' });
   if (option.pricing.model === 'freemium') badges.push({ kind: 'freemium', icon: '🆓💲', key: 'badge.freemium' });

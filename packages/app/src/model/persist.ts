@@ -194,6 +194,27 @@ export function saveLearning(on: boolean, storage: StorageLike | undefined = def
   }
 }
 
+/** The simple-mode preference (plan v5, R-U290): like learning mode, stored on its own and never in links or exports. */
+export const SIMPLE_KEY = 'fb.simple.v1';
+
+/** Off unless it was switched on. */
+export function loadSimple(storage: StorageLike | undefined = defaultStorage()): boolean {
+  try {
+    return storage?.getItem(SIMPLE_KEY) === 'on';
+  } catch {
+    return false;
+  }
+}
+
+/** Best effort, like `save`. */
+export function saveSimple(on: boolean, storage: StorageLike | undefined = defaultStorage()): void {
+  try {
+    storage?.setItem(SIMPLE_KEY, on ? 'on' : 'off');
+  } catch {
+    // ignore
+  }
+}
+
 /** The current state as stored, with what the wizard reads from it (plan z2a); `null` when nothing usable is stored. */
 export function storedState(
   catalogs: Catalogs,

@@ -4,6 +4,24 @@
 # file and regenerates CHANGELOG.md. `npm test` fails when the catalog and this file disagree.
 
 entries:
+  - catalogVersion: 2026.12.40
+    date: 2026-12-26
+    source: "plan v5: leftovers"
+    summary:
+      en: "Java: .env.example names every variable that Docker Compose passes to the tests, log4j2 writes the lines logged outside a test to target/logs/outside-tests.log, and the Xray upload runs only with both secrets."
+      uk: "Java: .env.example називає кожну змінну, яку Docker Compose передає тестам; log4j2 пише рядки поза тестами в target/logs/outside-tests.log; вивантаження до Xray виконується лише з обома секретами."
+    changes:
+      options:
+        changed:
+          - id: docker
+            name: Docker (Dockerfile + Compose)
+            output: true
+          - id: log4j2
+            name: SLF4J + Log4j 2
+            output: true
+          - id: xray
+            name: Xray
+            output: true
   - catalogVersion: 2026.12.39
     date: 2026-12-26
     source: "plan v5: Docker checks in the other CI systems, results of pull requests"

@@ -38,7 +38,7 @@ concurrency:
 
 jobs:
   freshness:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # The registry checks may take 125 min together (a limit per step; about 5 min in Dec 2026), typecheck and unit tests
     # about 5, the identity check about 20.
     timeout-minutes: 160
@@ -347,7 +347,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.freshness.outputs.harness-matrix) }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 240
     permissions:
       contents: read
@@ -510,7 +510,7 @@ jobs:
     needs: [freshness, harness]
     # Also after a failed, timed-out or skipped harness: the pull request names the result, and a failure makes it a draft.
     if: ${{ !cancelled() && needs.freshness.result == 'success' && needs.freshness.outputs.changed == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: write # push the bot/catalog-freshness branch
@@ -717,7 +717,7 @@ jobs:
   status-issue:
     needs: freshness
     if: ${{ !cancelled() && needs.freshness.outputs.status == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       issues: write # open, update or close the status issue (plan 4b)

@@ -12,6 +12,15 @@ described by the summaries and notes only.
 Generated from `changelog.yaml` (which also has the Ukrainian texts) by `npm run catalog:changelog`; do not
 edit this file by hand.
 
+## 2026.12.19 - 2026-12-26
+
+Python: the Xray and Zephyr Scale commands of the README run in a subshell, so set -e does not stay in the terminal. _(plan v5: leftovers)_
+
+### Changed
+
+- **Xray** (`xray`): generated output changed (see the notes).
+- **Zephyr Scale** (`zephyr-scale`): generated output changed (see the notes).
+
 ## 2026.12.18 - 2026-12-26
 
 Generated GitLab CI, Azure Pipelines, Jenkins, TeamCity, CircleCI and Bitbucket Pipelines configurations check the container files (docker compose config, docker build) nightly and on manual runs, and all but Bitbucket run the docker tests when RUN_DOCKER_TESTS is true, never for a pull request. The results of a pull request no longer go to Qase or ReportPortal in these systems. _(plan v5: Docker checks in the other CI systems, results of pull requests)_

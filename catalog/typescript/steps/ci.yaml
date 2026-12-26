@@ -12,3 +12,4 @@ learn:
     конвеєра в репозиторії каже CI-серверу, що запускати.
 select: multi
 required: false
+simple: true

@@ -16,3 +16,4 @@ learn:
     з розв'язками. Сам проєкт лишається тим самим.
 select: single
 required: false
+simple: true

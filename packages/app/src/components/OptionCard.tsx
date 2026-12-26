@@ -2,6 +2,7 @@ import { useContext, useId } from 'react';
 import { staleness } from '@fb/engine';
 import type { I18n, Option, OptionState, StepId } from '@fb/engine';
 import { LangContext, useT } from '../i18n/useT.ts';
+import type { Popularity } from '../model/popularity.ts';
 import { TodayContext } from '../model/today.ts';
 import { Badges } from './Badges.tsx';
 import { OptionReasons } from './OptionReasons.tsx';
@@ -22,6 +23,8 @@ export interface OptionCardProps {
   recommendation?: { domain: string; reason: I18n } | undefined;
   /** How to make an unavailable option available when the cause is in the option's own step (plan w1, R-U206). */
   stepFix?: StepFix | undefined;
+  /** Set for the most popular option of a step whose options are comparable (plan v5). */
+  popularity?: Popularity | undefined;
 }
 
 /** Catalog links are rendered only when they are plain https URLs. */
@@ -33,7 +36,7 @@ export const isSafeUrl = (url: string | undefined): url is string => url !== und
  * valid: interactive content is not allowed inside a `<label>`.
  */
 export function OptionCard(props: OptionCardProps) {
-  const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName, recommendation, stepFix } = props;
+  const { option, state, selected, input, group, onToggle, onGoToStep, stepTitle, optionName, recommendation, stepFix, popularity } = props;
   const t = useT();
   const lang = useContext(LangContext);
   const today = useContext(TodayContext);
@@ -70,6 +73,7 @@ export function OptionCard(props: OptionCardProps) {
           warnings={state.warnings}
           stale={age.stale ? { date: option.verifiedAt, days: age.ageDays } : undefined}
           recommendedFor={recommendation?.domain}
+          popularity={popularity}
         />
       </label>
       <p className="card-summary" id={summaryId}>
