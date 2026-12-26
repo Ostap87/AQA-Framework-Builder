@@ -130,7 +130,7 @@ describe('CI systems (plan 3e2)', () => {
     expect(ci['schedules'][0]).toMatchObject({ cron: '0 2 * * *', always: true });
     expect(ci['parameters'].map((p: Yaml) => p['name'])).toEqual(['env', 'suite']);
     const jobs = ci['jobs'].map((j: Yaml) => j['job']);
-    expect(jobs).toEqual(['tests', 'quality', 'sonar']);
+    expect(jobs).toEqual(['tests', 'quality', 'sonar', 'docker']);
     const tasks = ci['jobs'][0]['steps'].map((s: Yaml) => s['task']).filter(Boolean);
     expect(tasks).toEqual(['JavaToolInstaller@0', 'Cache@2', 'PublishTestResults@2', 'CopyFiles@2', 'PublishPipelineArtifact@1']);
     expect(ci['jobs'][2]['steps'][0]).toEqual({ checkout: 'self', fetchDepth: 0 });
@@ -143,7 +143,7 @@ describe('CI systems (plan 3e2)', () => {
     expect(ci['image']).toEqual({ name: 'cimg/openjdk:21.0-browsers', 'run-as-user': 1001 });
     const parallel = ci['pipelines']['pull-requests']['**'][0]['parallel'];
     expect(parallel.map((s: Yaml) => s['step']['name'])).toEqual(['Tests', 'Code checks', 'Sonar']);
-    expect(Object.keys(ci['pipelines']['custom'])).toEqual(['run-tests', 'nightly-regression']);
+    expect(Object.keys(ci['pipelines']['custom'])).toEqual(['run-tests', 'nightly-regression', 'docker']);
     const nightly = ci['pipelines']['custom']['nightly-regression'][0]['step'];
     expect(nightly['script'].at(-1)).toBe('./mvnw -B test -Pregression -Denv=dev');
     expect(nightly['artifacts']).toContain('**/target/surefire-reports/**');
@@ -174,7 +174,7 @@ describe('CI systems (plan 3e2)', () => {
     expect(ci['parameters']['nightly']).toEqual({ type: 'boolean', default: false });
     expect(ci['workflows']['tests']['when']).toEqual({ not: '<< pipeline.parameters.nightly >>' });
     expect(ci['workflows']['nightly-regression']['when']).toBe('<< pipeline.parameters.nightly >>');
-    expect(ci['workflows']['nightly-regression']['jobs']).toEqual([{ tests: { suite: 'regression', env: 'dev' } }]);
+    expect(ci['workflows']['nightly-regression']['jobs']).toEqual([{ tests: { suite: 'regression', env: 'dev' } }, 'docker']);
     expect(tree.get('.circleci/config.yml')).not.toContain('trigger_source');
   });
 });
@@ -223,14 +223,14 @@ describe('the docker job of GitHub Actions (F2)', () => {
     expect(testsOnly).toContain(MAVEN_DOCKER);
     expect(runs(dockerJob({ buildtool: ['gradle'], infrastructure: ['hashicorp-vault'] }).job)).toContain("./gradlew test -Pdocker -Denv=${{ inputs.env || 'dev' }}");
 
-    const jenkins = treeOf({ ci: ['jenkins'], infrastructure: ['docker', 'hashicorp-vault'] });
-    expect(text(jenkins, 'Jenkinsfile')).not.toContain('RUN_DOCKER_TESTS');
-
     const toxiproxy = 'the CI configuration runs the profiles in a separate nightly job, except `docker`';
     expect(dockerJob({ nonfunctional: ['toxiproxy'] }).readme).toContain(
       `${toxiproxy}: the scheduled and manual \`docker\` job of GitHub Actions runs it only when the repository or organisation variable \`RUN_DOCKER_TESTS\` is true, 1 or yes, and otherwise the CI runs none of the \`docker\` tests.`,
     );
-    expect(text(treeOf({ ci: ['jenkins'], nonfunctional: ['toxiproxy'] }), 'README.md')).toContain(`${toxiproxy}, which the CI does not run.`);
+    expect(text(treeOf({ ci: ['jenkins'], nonfunctional: ['toxiproxy'] }), 'README.md')).toContain(
+      `${toxiproxy}: the CI runs the \`docker\` tests on their own, never for a pull request, and only when the variable \`RUN_DOCKER_TESTS\` is true, 1 or yes`,
+    );
+    expect(text(treeOf({ ci: ['bitbucket-pipelines'], vcs: ['bitbucket'], nonfunctional: ['toxiproxy'] }), 'README.md')).toContain(`${toxiproxy}, which the CI does not run.`);
   });
 
   it('runs no step after the gate unless the gate says so, within 30 minutes', () => {

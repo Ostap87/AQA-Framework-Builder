@@ -1,7 +1,10 @@
 # CircleCI configuration for {{commentText project.name}}; the jobs run in {{py.pm.ci.imageText}}.
 # - every push: {{#if has.ruff}}lint, format check, {{/if}}{{#if has.mypy}}type check, {{/if}}{{#if py.openapiCheck}}the OpenAPI client check, {{/if}}{{#if extraChecks.length}}code checks, {{/if}}the smoke suite ({{py.pm.ciRun}}pytest -m smoke)
-# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite and env
+# - "Trigger Pipeline" in the CircleCI app: set the pipeline parameters suite{{#if (or has.qase has.reportportal)}}, env and {{listOf has.qase "qase" has.reportportal "reportportal"}} (on: send the results){{else}} and env{{/if}}
 # - nightly full run: add a schedule trigger (for example daily at 02:00) with the pipeline parameter nightly = true
+{{#if (or has.docker has.podman dockerTagged)}}
+# - the nightly pipeline also runs {{#if (or has.docker has.podman)}}docker compose config and docker build (the docker job){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the docker tests when RUN_DOCKER_TESTS is true (the docker-tests job){{/if}}
+{{/if}}
 {{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}}
 #   (it also runs the non-functional checks, the nonfunctional job)
 {{/if}}
@@ -25,6 +28,22 @@ parameters:
   nightly:
     type: boolean
     default: false
+{{#if has.qase}}
+  # A push, with or without a pull request, sends nothing to Qase. "on" lets this run follow the QASE_* variables of the
+  # project, like the nightly run.
+  qase:
+    type: enum
+    enum: ["off", "on"]
+    default: "off"
+{{/if}}
+{{#if has.reportportal}}
+  # A push, with or without a pull request, sends nothing to ReportPortal. "on" lets this run follow the RP_* variables of the
+  # project, like the nightly run.
+  reportportal:
+    type: enum
+    enum: ["off", "on"]
+    default: "off"
+{{/if}}
 
 executors:
   {{py.pm.ci.executor}}:
@@ -73,6 +92,14 @@ jobs:
         type: string
       env:
         type: string
+{{#if has.qase}}
+      qase:
+        type: string
+{{/if}}
+{{#if has.reportportal}}
+      reportportal:
+        type: string
+{{/if}}
     environment:
       ENV: << parameters.env >>
     steps:
@@ -106,12 +133,34 @@ jobs:
 {{/if}}
       - run:
           name: Run the << parameters.suite >> suite
+{{#if (or has.qase has.reportportal)}}
+          command: |
+{{#if has.qase}}
+            if [ "<< parameters.qase >>" != "on" ]; then export QASE_MODE=off; fi
+{{/if}}
+{{#if has.reportportal}}
+            if [ "<< parameters.reportportal >>" != "on" ]; then export RP_ENABLE=false; fi
+{{/if}}
+            if [ "<< parameters.suite >>" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
+{{else}}
           command: if [ "<< parameters.suite >>" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
+{{/if}}
 {{#if py.propertyRun}}
       # The property-based tests (marked property) are a tagged run of their own, with the full suite.
       - run:
           name: Run the property-based tests
+{{#if (or has.qase has.reportportal)}}
+          command: |
+{{#if has.qase}}
+            if [ "<< parameters.qase >>" != "on" ]; then export QASE_MODE=off; fi
+{{/if}}
+{{#if has.reportportal}}
+            if [ "<< parameters.reportportal >>" != "on" ]; then export RP_ENABLE=false; fi
+{{/if}}
+            if [ "<< parameters.suite >>" = full ]; then {{py.pm.ciRun}}{{py.propertyRun}}; fi
+{{else}}
           command: if [ "<< parameters.suite >>" = full ]; then {{py.pm.ciRun}}{{py.propertyRun}}; fi
+{{/if}}
 {{/if}}
       - store_test_results:
           path: test-results/junit.xml
@@ -145,7 +194,7 @@ jobs:
   # out of this CI.
 {{/if}}
 {{#if has.toxiproxy}}
-  # The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
+  # The Toxiproxy tests have the docker marker: the docker-tests job runs them if RUN_DOCKER_TESTS is true.
 {{/if}}
 {{#if has.visualComparator}}
   # The visual comparison (the visual marker) stays local: the baselines depend on the machine that renders them.
@@ -238,6 +287,64 @@ jobs:
             # A hung scan stops after 10 minutes (exit code 124): CircleCI itself limits only the time without output.
             timeout 600 "$dir/gitleaks" git --redact --verbose --no-banner .
 {{/if}}
+{{#if (or has.docker has.podman)}}
+
+  # docker compose config validates compose.yaml. docker build builds the image of the Dockerfile under
+  # a local tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. The machine executor is a virtual machine with Docker.
+  docker:
+    machine:
+      image: ubuntu-2404:current
+    steps:
+      - checkout
+      - run:
+          name: Validate compose.yaml
+          command: docker compose config -q
+      - run:
+          name: Build the image of the Dockerfile
+          command: docker build -t {{py.imageName}}:ci .
+{{/if}}
+{{#if dockerTagged}}
+
+  # The docker tests start their own containers (Testcontainers), so they run only when the environment variable
+  # RUN_DOCKER_TESTS is true (or 1, yes; Project Settings > Environment Variables). The Docker executor has no engine for
+  # them: on the virtual machine they run in the image of the other jobs, with the Docker socket and the host network.
+  docker-tests:
+    machine:
+      image: ubuntu-2404:current
+    steps:
+      - checkout
+      - run:
+          name: Decide whether the docker tests run
+          command: |
+            case "$(printf '%s' "$RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+              true | 1 | yes) echo 'RUN_DOCKER_TESTS is true: the docker tests run.' ;;
+              *) echo 'The docker tests are skipped: set the environment variable RUN_DOCKER_TESTS to true to run them.'
+                 circleci-agent step halt ;;
+            esac
+      - run:
+          name: Start the Python container
+          command: |
+            docker run -d --name tests --network host --user root --entrypoint sleep \
+              -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD" -w "$PWD" \
+              -e CI=true -e ENV={{defaultEnv}} -e TESTCONTAINERS_HOST_OVERRIDE=localhost \
+              {{py.pm.ci.image}} infinity
+      - run:
+          name: Install the dependencies
+          command: docker exec tests sh -c '{{py.pm.containerInstall}}'
+{{#if has.playwrightWeb}}
+      - run:
+          name: Install the browsers and their system libraries
+          command: docker exec tests sh -c '{{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}'
+{{/if}}
+      - run:
+          name: Run the docker tests
+          command: docker exec tests sh -c '{{py.pm.ciRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml'
+      - store_test_results:
+          path: test-results
+      - store_artifacts:
+          path: test-results
+          destination: test-results
+{{/if}}
 
 workflows:
   tests:
@@ -256,12 +363,30 @@ workflows:
       - tests:
           suite: << pipeline.parameters.suite >>
           env: << pipeline.parameters.env >>
+{{#if has.qase}}
+          qase: << pipeline.parameters.qase >>
+{{/if}}
+{{#if has.reportportal}}
+          reportportal: << pipeline.parameters.reportportal >>
+{{/if}}
   nightly-full:
     when: << pipeline.parameters.nightly >>
     jobs:
       - tests:
           suite: full
           env: '{{defaultEnv}}'
+{{#if has.qase}}
+          qase: "on"
+{{/if}}
+{{#if has.reportportal}}
+          reportportal: "on"
+{{/if}}
 {{#if (or ciTaggedRunsNoDocker.length has.pipAudit)}}
       - nonfunctional
+{{/if}}
+{{#if (or has.docker has.podman)}}
+      - docker
+{{/if}}
+{{#if dockerTagged}}
+      - docker-tests
 {{/if}}

@@ -7,6 +7,7 @@ import { loadCatalogFromDir } from '../../cli/src/fs-catalog.ts';
 import { fsTemplateSource } from '../../cli/src/fs-templates.ts';
 import { coreSelection, readCombo } from '../../../harness/combo.mjs';
 import type { FileTree } from '../src/generate.ts';
+import { splitDockerTestsJob } from './fixtures/docker-gate.ts';
 import { generatePython } from '../src/python/generate-py.ts';
 import { option } from './fixtures/python-catalog.ts';
 
@@ -240,9 +241,10 @@ describe('Python non-functional tests, patterns and quality (plan 9f, K2)', () =
         const renovate = JSON.parse(text(tree, 'renovate.json')) as Record<string, unknown>;
         expect(renovate['pre-commit'], ci).toEqual({ enabled: true });
       }
-      // Only the docker job of GitHub Actions runs the docker tests (behind RUN_DOCKER_TESTS); no CI runs the visual ones.
-      const beforeDockerJob = ci === 'github-actions' ? content.split('\n  docker:\n')[0]! : content;
-      expect(beforeDockerJob, ci).not.toMatch(/pytest -m (docker|visual)/);
+      // Only the job of the docker tests runs them (behind RUN_DOCKER_TESTS; none on Bitbucket); no CI runs the visual ones.
+      const docker = splitDockerTestsJob(ci, content);
+      expect(docker.rest, ci).not.toMatch(/pytest -m docker/);
+      expect(/pytest -m docker/.test(docker.job), ci).toBe(ci !== 'bitbucket-pipelines');
       expect(content, ci).not.toMatch(/pytest -m visual/);
       if (ci === 'github-actions') expect(content, ci).toContain("\n  docker:\n    if: github.event_name != 'pull_request'\n");
       if (path.endsWith('.yml')) expect(() => parse(content), ci).not.toThrow();

@@ -3,6 +3,9 @@
 #   below; Azure Repos: a build validation branch policy on the main branch)
 # - nightly at 02:00 UTC on main: the full suite ({{py.pm.ciRun}}pytest){{#if py.propertyRun}} and the property-based tests ({{py.pm.ciRun}}pytest -m property){{/if}}
 # - "Run pipeline": the chosen suite against the chosen environment
+{{#if (or has.docker has.podman dockerTagged)}}
+# - nightly and "Run pipeline": {{#if (or has.docker has.podman)}}docker compose config and docker build (the docker job){{/if}}{{#if (and (or has.docker has.podman) dockerTagged)}}, {{/if}}{{#if dockerTagged}}the docker tests when RUN_DOCKER_TESTS is true (the docker_tests job){{/if}}
+{{/if}}
 {{#if (or ciTaggedRuns.length has.pipAudit)}}
 # - nightly and "Run pipeline": the non-functional checks (the nonfunctional job)
 {{/if}}
@@ -138,6 +141,10 @@ jobs:
       - bash: |
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
+{{#if (or has.qase has.reportportal)}}
+          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the pipeline variables say.
+          if [ "$BUILD_REASON" = "PullRequest" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
+{{/if}}
           if [ "$SUITE" = full ]; then {{py.pm.ciRun}}pytest; else {{py.pm.ciRun}}pytest -m smoke; fi
         displayName: Run the tests
 {{#if py.propertyRun}}
@@ -146,6 +153,10 @@ jobs:
       - bash: |
           SUITE='$\{{ parameters.suite }}'
           if [ "$BUILD_REASON" = "Schedule" ]; then SUITE=full; fi
+{{#if (or has.qase has.reportportal)}}
+          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever the variables in the pipeline variables say.
+          if [ "$BUILD_REASON" = "PullRequest" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; fi
+{{/if}}
           if [ "$SUITE" = full ]; then {{py.pm.ciRun}}{{py.propertyRun}}; fi
         displayName: Run the property-based tests
 {{/if}}
@@ -277,7 +288,7 @@ jobs:
       # the test fail without Docker instead of skipping it.
 {{/if}}
 {{#if has.toxiproxy}}
-      # The Toxiproxy tests (the docker marker) are local fault-injection checks and stay out of the CI.
+      # The Toxiproxy tests have the docker marker: the docker_tests job runs them if RUN_DOCKER_TESTS is true.
 {{/if}}
 {{#if has.visualComparator}}
       # The visual comparison (the visual marker) stays local: the baselines depend on the machine that renders them.
@@ -386,4 +397,87 @@ jobs:
           tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
           "$dir/gitleaks" git --redact --verbose --no-banner .
         displayName: Scan the git history for secrets (gitleaks 8.30.1)
+{{/if}}
+{{#if (or has.docker has.podman)}}
+
+  # docker compose config validates compose.yaml. docker build builds the image of the Dockerfile under
+  # a local tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}. Nightly and on manual runs, not on pull requests.
+  - job: docker
+    displayName: Docker checks
+    condition: ne(variables['Build.Reason'], 'PullRequest')
+    timeoutInMinutes: 30
+    steps:
+      - bash: docker compose config -q
+        displayName: Validate compose.yaml
+
+      - bash: docker build -t {{py.imageName}}:ci .
+        displayName: Build the image of the Dockerfile
+{{/if}}
+{{#if dockerTagged}}
+
+  # The docker tests start their own containers (Testcontainers), so they run only when the pipeline variable
+  # RUN_DOCKER_TESTS is true (or 1, yes; Edit > Variables), nightly and on manual runs.
+  - job: docker_tests
+    displayName: Docker tests
+    condition: and(ne(variables['Build.Reason'], 'PullRequest'), in(variables['RUN_DOCKER_TESTS'], 'true', '1', 'yes'))
+    timeoutInMinutes: 30
+    steps:
+{{py.pm.ci.azureSetup}}
+
+      - bash: {{py.pm.ciInstall}}
+        displayName: Install the dependencies
+{{#if has.playwrightWeb}}
+
+{{#if @root.py.browsers.edge}}
+{{#if @root.py.browsers.download}}
+      - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.download}}
+        displayName: Install the browsers ({{@root.py.browsers.downloadTitle}}) and their system libraries
+
+{{else}}
+      # Playwright records videos with its own ffmpeg, which comes with every browser it downloads.
+      - bash: {{py.pm.ciRun}}playwright install ffmpeg
+        displayName: Install the ffmpeg of Playwright
+
+{{/if}}
+      # Playwright runs Edge through the installed Microsoft Edge; the Microsoft-hosted image has it, otherwise it is installed here.
+      - bash: command -v microsoft-edge-stable >/dev/null || {{py.pm.ciRun}}playwright install --with-deps msedge
+        displayName: Install Microsoft Edge
+{{else}}
+      - bash: {{py.pm.ciRun}}playwright install --with-deps {{@root.py.browsers.install}}
+        displayName: Install {{#if @root.py.browsers.chosen}}the browsers ({{@root.py.browsers.title}}) and their{{else}}Playwright's Chromium and its{{/if}} system libraries
+{{/if}}
+{{/if}}
+
+{{#if (or has.qase has.reportportal)}}
+      # Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
+{{/if}}
+      - bash: {{#if (or has.qase has.reportportal)}}export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}; {{/if}}{{py.pm.ciRun}}pytest -m docker{{#if has.pytestXdist}} -n 0{{/if}} --junitxml=test-results/junit-docker.xml
+        displayName: Run the docker tests
+        env:
+          # Azure Pipelines sets TF_BUILD, not CI: without Docker the tests fail instead of skipping.
+          REQUIRE_DOCKER: '1'
+
+      - task: PublishTestResults@2
+        displayName: Publish the test results
+        condition: succeededOrFailed()
+        inputs:
+          testResultsFormat: JUnit
+          testResultsFiles: 'test-results/junit-docker.xml'
+          testRunTitle: Docker tests
+          failTaskOnFailedTests: false
+
+      - task: CopyFiles@2
+        displayName: Collect the reports
+        condition: succeededOrFailed()
+        inputs:
+          Contents: |
+            test-results/**
+          TargetFolder: $(Build.ArtifactStagingDirectory)/docker-reports
+
+      - task: PublishPipelineArtifact@1
+        displayName: Publish the reports
+        condition: succeededOrFailed()
+        inputs:
+          targetPath: $(Build.ArtifactStagingDirectory)/docker-reports
+          artifact: docker-reports
 {{/if}}

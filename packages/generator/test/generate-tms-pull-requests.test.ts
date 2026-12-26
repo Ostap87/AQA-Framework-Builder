@@ -1,3 +1,4 @@
+import { stripTypeScriptTypes } from 'node:module';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
@@ -9,14 +10,15 @@ import { readCombo } from '../../../harness/combo.mjs';
 import { generate } from '../src/generate.ts';
 import type { FileTree } from '../src/generate.ts';
 
-// Plan v5 (R-T780): a run started by a pull request sends nothing to Qase or Allure TestOps, in every CI system.
+// Plan v5 (R-T780, R-T789): a run started by a pull request sends no results to Qase, Allure TestOps, ReportPortal or Azure Test
+// Plans, in every CI system.
 
 const ROOT = join(import.meta.dirname, '..', '..', '..');
-const COMBOS = { java: 'tms-testrail-junit6-single', typescript: 'ts-xray-single' } as const;
+const COMBOS = { java: 'tms-testrail-junit6-single', typescript: 'ts-xray-single', python: 'py-9e-uv-reportportal-requests-single' } as const;
 type Lang = keyof typeof COMBOS;
 const VCS: Record<string, string> = { 'gitlab-ci': 'gitlab', 'bitbucket-pipelines': 'bitbucket' };
 /** The command that runs the suite of a pull request, and the smoke suite of a Bitbucket step per browser. */
-const TEST_RUN = /\.\/(mvnw|gradlew) .*(\btest\b|smoke)|test:smoke; fi/;
+const TEST_RUN = /\.\/(mvnw|gradlew) .*(\btest\b|smoke)|test:smoke; fi|pytest -m smoke; fi/;
 const NIGHTLY_OR_MANUAL = "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')";
 
 const catalogs = {} as Record<Lang, Catalog>;
@@ -152,4 +154,109 @@ it('Bitbucket, a step per browser: every pull request step switches Qase off', (
   const steps = config.pipelines['pull-requests']['**'][0]!.parallel.map(({ step }) => step).filter(({ name }) => name.startsWith('Tests ('));
   expect(steps).toHaveLength(2);
   for (const { script } of steps) expect(script.findIndex((line) => line.includes('export QASE_MODE=off'))).toBe(script.length - 2);
+});
+
+interface Service { choice: Record<string, string[]>; off: string; param: string; team: RegExp }
+const SERVICES = {
+  qase: { choice: { tms: ['qase'], reports: [] }, off: 'QASE_MODE=off', param: 'qase', team: /select\("env\.QASE_MODE", "off", .*options = listOf\("off", "testops"\)\)/ },
+  reportportal: { choice: { reports: ['reportportal'], tms: [] }, off: 'RP_ENABLE=false', param: 'reportportal', team: /select\("env\.RP_ENABLE", "false", .*options = listOf\("false", "true"\)\)/ },
+  'azure-test-plans': { choice: { tms: ['azure-test-plans'], reports: [] }, off: 'AZURE_TEST_PLAN_ID=none', param: 'test_plans', team: /text\("env\.AZURE_TEST_PLAN_ID", "none", .*allowEmpty = false\)/ },
+} satisfies Record<string, Service>;
+const SERVICE_CASES: [Lang, keyof typeof SERVICES][] = [
+  ['java', 'reportportal'],
+  ['typescript', 'reportportal'],
+  ['typescript', 'azure-test-plans'],
+  ['python', 'reportportal'],
+  ['python', 'qase'],
+];
+
+describe.each(SERVICE_CASES)('%s, %s: a pull request sends nothing outside GitHub Actions (R-T789, R-P883, R-J665)', (language, name) => {
+  const { choice, off, param, team } = SERVICES[name];
+
+  it.each(GUARDS)('%s: switched off before the tests of a pull request', (ci, file, qaseGuard) => {
+    const guard = qaseGuard.replace('QASE_MODE=off', off);
+    const lines = text(treeOf(language, ci, choice), file).split('\n').filter((line) => !/^\s*(#|\/\/)/.test(line));
+    const runs = lines.flatMap((line, index) => (TEST_RUN.test(line) ? [index] : []));
+    expect(runs.length).toBeGreaterThan(0);
+    const at = lines.findIndex((line) => line.includes(guard));
+    expect(at).toBeGreaterThan(-1);
+    if (ci === 'jenkins') for (const run of runs) expect(lines[run]).toContain(`sh '${guard}; `);
+    else expect(at).toBeLessThan(runs[0]!);
+    if (file.endsWith('.yml')) expect(() => parse(lines.join('\n'))).not.toThrow();
+  });
+
+  it('CircleCI: off for a push, on for the nightly run and on request', () => {
+    const source = text(treeOf(language, 'circleci', choice), '.circleci/config.yml');
+    const config = parse(source) as { parameters: Record<string, unknown>; jobs: { tests: { parameters: Record<string, unknown> } }; workflows: Record<string, { jobs: (string | { tests?: Record<string, unknown> })[] }> };
+    expect(config.parameters[param]).toMatchObject({ type: 'enum', enum: ['off', 'on'], default: 'off' });
+    expect(config.jobs.tests.parameters[param]).toEqual({ type: 'string' });
+    const lines = source.split('\n');
+    const guard = lines.findIndex((line) => line.trim() === `if [ "<< parameters.${param} >>" != "on" ]; then export ${off}; fi`);
+    expect(guard).toBeGreaterThan(-1);
+    expect(lines[guard + 1]).toMatch(TEST_RUN);
+    const values = Object.values(config.workflows).flatMap(({ jobs }) => jobs.flatMap((job) => (typeof job === 'object' && job.tests ? [job.tests[param]] : [])));
+    expect(values).toEqual([`<< pipeline.parameters.${param} >>`, 'on']);
+  });
+
+  it('TeamCity: off by default in the build of every commit, not in the nightly one', () => {
+    const [, tests, nightly] = text(treeOf(language, 'teamcity', choice), '.teamcity/settings.kts').split(/^object (?:Tests|Nightly\w+) : BuildType/m);
+    expect(tests).toMatch(team);
+    expect(nightly).not.toContain(off.split('=')[0]);
+  });
+
+  it('the README names the rule, and a project without the service has none of the lines', () => {
+    for (const ci of ['circleci', 'teamcity', ...GUARDS.map(([id]) => id)]) {
+      const readme = flat(text(treeOf(language, ci, choice), 'README.md'));
+      if (!(ci === 'azure-pipelines' && name === 'azure-test-plans')) expect(readme, ci).toContain('The results of a pull request are never sent');
+      expect(readme.includes('CI builds every push, so there only the nightly run sends') || readme.includes('TeamCity builds every push, so there only the nightly run sends'), ci).toBe(ci === 'circleci' || ci === 'teamcity');
+      const plain = treeOf(language, ci, { tms: [], reports: [] });
+      for (const [, file, ] of GUARDS) if (plain.has(file)) expect(text(plain, file), ci).not.toMatch(/QASE_MODE|RP_ENABLE|AZURE_TEST_PLAN_ID/);
+    }
+  });
+});
+
+it('Python: the property run has the guard in every step of its own', () => {
+  const choice = { tms: ['qase'], reports: ['reportportal'], api: ['requests', 'schemathesis'] };
+  const both = 'QASE_MODE=off RP_ENABLE=false';
+  for (const [ci, file, qaseGuard] of GUARDS.filter(([id]) => id === 'jenkins' || id === 'azure-pipelines')) {
+    const source = text(treeOf('python', ci, choice), file);
+    expect(source).toContain('pytest -m property');
+    expect(source.split(qaseGuard.replace('QASE_MODE=off', both)).length - 1, ci).toBe(2);
+  }
+  expect(text(treeOf('python', 'circleci', choice), '.circleci/config.yml').split('then export RP_ENABLE=false; fi').length - 1).toBe(2);
+});
+
+it.each([['none', ''], ['NONE', ''], ['', '42'], ['7', '7']])('TypeScript: AZURE_TEST_PLAN_ID "%s" with the plan 42 in the settings file gives "%s"', (value, expected) => {
+  // The rule of the generated src/config/env.ts itself: "none" beats the file, a blank variable does not (.env.example has one).
+  for (const config of ['node-config', 'convict']) {
+    const source = text(treeOf('typescript', 'jenkins', { tms: ['azure-test-plans'], config: [config] }), 'src/config/env.ts');
+    const reader = /^function read\([\s\S]*?^}/m.exec(source)![0];
+    const plan = /planId: (.*),\n/.exec(source)![1]!;
+    const run = new Function('process', 'fileSetting', `${stripTypeScriptTypes(reader)}; return ${plan};`) as (process: unknown, fileSetting: (key: string) => string) => string;
+    expect(run({ env: { AZURE_TEST_PLAN_ID: value } }, (key) => (key === 'azureTestPlanId' ? '42' : '')), config).toBe(expected);
+  }
+});
+
+it('TypeScript: the CI files keep the single quotes Prettier wants, so format:check of a new project passes', () => {
+  for (const [ci, file] of [['gitlab-ci', '.gitlab-ci.yml'], ['circleci', '.circleci/config.yml']] as const) {
+    const source = text(treeOf('typescript', ci, { tms: ['qase'], reports: ['reportportal'], db: ['postgresql'], infrastructure: ['docker'] }), file);
+    // A double-quoted scalar without a quote or an escape inside; block scalars (shell lines) are not scalars of their own.
+    const lines = source.split('\n').filter((line) => /^\s*(- )?[\w-]+: ("[^"'\\]*"|\[.*"[^"'\\]*".*\])$/.test(line));
+    expect(lines, file).toEqual([]);
+  }
+});
+
+it('TeamCity: the README warns about a nightly build started by hand on the branch of a pull request', () => {
+  for (const [language, service] of [...SERVICE_CASES, ['java', 'qase'], ['typescript', 'qase']] as [Lang, keyof typeof SERVICES][]) {
+    const readme = (ci: string): string => flat(text(treeOf(language, ci, SERVICES[service].choice), 'README.md'));
+    expect(readme('teamcity'), `${language}, ${service}`).toMatch(/always use the variables of the project(, so|:) start them by hand only on the default branch/);
+    expect(readme('circleci'), `${language}, ${service}`).not.toContain('start them by hand only on the default branch');
+  }
+});
+
+it('Azure Pipelines, TypeScript: the non-functional job has no token, so it never names a test plan', () => {
+  const source = text(treeOf('typescript', 'azure-pipelines', { tms: ['azure-test-plans'], nonfunctional: ['axe-playwright'] }), 'azure-pipelines.yml');
+  const steps = source.split(/\n {6}- /).filter((step) => step.includes('displayName: Run the non-functional checks'));
+  expect(steps).toHaveLength(1);
+  expect(steps[0]).toContain('export AZURE_TEST_PLAN_ID=none\n');
 });

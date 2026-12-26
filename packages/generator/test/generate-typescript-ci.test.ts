@@ -152,12 +152,6 @@ describe('TypeScript CI templates (plan 7a Task 5)', () => {
     const testsOnly = dockerJob({ infrastructure: ['hashicorp-vault'] }).job;
     expect(runs(testsOnly)).not.toContain('docker compose config -q');
     expect(runs(testsOnly)).toContain('npm run test:docker');
-
-    for (const [ci, { file }] of Object.entries(CI_FILES)) {
-      if (ci !== 'github-actions') {
-        expect(text(ciProject(ci, { infrastructure: ['docker', 'hashicorp-vault'] }), file), ci).not.toContain('RUN_DOCKER_TESTS');
-      }
-    }
   });
 
   const dockerJobOf = (extra: Record<string, string[]>, includeExamples = true): any => {

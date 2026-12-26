@@ -22,6 +22,10 @@
 {{#if has.gitleaks}}
 // - Secret scan: every commit, gitleaks over the whole git history (agent-side checkout; the agent needs curl, tar, sha256sum)
 {{/if}}
+{{#if (or has.containers has.dockerTagged)}}
+// - Docker: every night at 04:00 (server time) and on "Run...":
+//   {{#if has.containers}}docker compose config and docker build{{#if has.dockerTagged}}, {{/if}}{{/if}}{{#if has.dockerTagged}}the tests tagged docker if env.RUN_DOCKER_TESTS is true{{/if}}; the agents need Docker{{#if has.containers}} with the compose plugin{{/if}}
+{{/if}}
 import jetbrains.buildServer.configs.kotlin.*
 import jetbrains.buildServer.configs.kotlin.buildFeatures.XmlReport
 import jetbrains.buildServer.configs.kotlin.buildFeatures.xmlReport
@@ -39,6 +43,9 @@ project {
 {{/if}}
 {{#if nonfunctionalRuns.length}}
     buildType(NonFunctional)
+{{/if}}
+{{#if (or has.containers has.dockerTagged)}}
+    buildType(Docker)
 {{/if}}
 {{#if has.sonar}}
     buildType(Sonar)
@@ -100,6 +107,11 @@ object Tests : BuildType({
         // Every commit starts this build, pull requests included: it sends nothing to Qase unless "Run..." says testops. The
         // value hides the env.QASE_MODE of the project, which the nightly build uses.
         select("env.QASE_MODE", "off", label = "Qase mode", options = listOf("off", "testops"))
+{{/if}}
+{{#if has.reportportal}}
+        // Every commit starts this build, pull requests included: it sends nothing to ReportPortal unless "Run..." says true.
+        // The value hides the env.RP_ENABLE of the project, which the nightly build uses.
+        select("env.RP_ENABLE", "false", label = "Send the results to ReportPortal", options = listOf("false", "true"))
 {{/if}}
         select(
             "env.TEST_ENV", "{{defaultEnv}}", label = "Environment (config/<env>.{{#if has.typesafeConfig}}conf{{else}}properties{{/if}})",
@@ -330,6 +342,86 @@ object NonFunctional : BuildType({
             reportType = XmlReport.XmlReportType.SUREFIRE
             rules = "+:**/target/surefire-reports/TEST-*.xml"
         }
+    }
+})
+{{/if}}
+{{#if (or has.containers has.dockerTagged)}}
+
+object Docker : BuildType({
+    name = "Docker"
+    description = "{{#if has.containers}}Checks docker-compose.yml and builds the image of the Dockerfile (never pushed){{#if has.dockerTagged}}; {{/if}}{{/if}}{{#if has.dockerTagged}}the docker tests if env.RUN_DOCKER_TESTS is true{{/if}}"
+{{#if has.dockerTagged}}
+    artifactRules = """
+        +:**/target/logs/** => docker-test-logs.zip
+        +:**/target/surefire-reports/** => docker-test-logs.zip
+    """.trimIndent()
+
+    params {
+        text("env.RUN_DOCKER_TESTS", "", label = "Run the docker tests", description = "true, 1 or yes: the tests that start their own containers run too", allowEmpty = true)
+    }
+{{/if}}
+
+    vcs {
+        root(DslContext.settingsRoot)
+    }
+
+    steps {
+{{#if has.containers}}
+        script {
+            name = "Validate docker-compose.yml and build the image of the Dockerfile"
+            scriptContent = """
+                set -e
+                docker compose config -q
+                docker build -t {{project.artifactId}}-tests:ci .
+            """.trimIndent()
+        }
+{{/if}}
+{{#if has.dockerTagged}}
+        script {
+            name = "Run the docker tests"
+{{#if (or has.qase has.reportportal)}}
+            // Only the main run sends its results to {{listOf has.qase "Qase" has.reportportal "ReportPortal"}}, whatever variables the CI system sets.
+{{/if}}
+            // Kotlin reads a dollar sign before a name itself; ${'$'} passes a literal one to the shell.
+            scriptContent = """
+                case "$(echo "${'$'}RUN_DOCKER_TESTS" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+                  true | 1 | yes) ;;
+                  *) echo "The docker tests are skipped: set env.RUN_DOCKER_TESTS to true to run them."; exit 0 ;;
+                esac
+                set -e
+                chmod +x mvnw
+{{#if (or has.qase has.reportportal)}}
+                export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}
+{{/if}}
+                docker info >/dev/null
+                ./mvnw -B test -Pdocker -Denv={{defaultEnv}}
+            """.trimIndent()
+        }
+{{/if}}
+    }
+
+    triggers {
+        schedule {
+            schedulingPolicy = daily {
+                hour = 4
+            }
+            branchFilter = "+:<default>"
+            triggerBuild = always()
+            withPendingChangesOnly = false
+        }
+    }
+{{#if has.dockerTagged}}
+
+    features {
+        xmlReport {
+            reportType = XmlReport.XmlReportType.SUREFIRE
+            rules = "+:**/target/surefire-reports/TEST-*.xml"
+        }
+    }
+{{/if}}
+
+    failureConditions {
+        executionTimeoutMin = 30
     }
 })
 {{/if}}

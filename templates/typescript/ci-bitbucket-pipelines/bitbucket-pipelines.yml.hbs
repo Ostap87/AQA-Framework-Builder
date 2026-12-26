@@ -7,6 +7,12 @@
 {{/if}}image: node:{{runtimeVersion}}
 
 definitions:
+{{#if (or has.docker has.podman)}}
+  services:
+    docker:
+      # docker build runs in this service; its default 1024 MB are little for an image with browsers and dependencies.
+      memory: 2048
+{{/if}}
   steps:
     - step: &checks
         name: Checks
@@ -34,9 +40,9 @@ definitions:
           # {{#if @root.browsers.projects}}The browsers ({{@root.browsers.title}}) and the Linux libraries they need{{else}}Playwright's Chromium and the Linux libraries it needs{{/if}} (the image runs as root).
           - {{@root.pm.exec}} playwright install --with-deps {{@root.browsers.install}}
 {{/if}}
-{{#if has.qase}}
-          # A pull request sends nothing to Qase, even with QASE_MODE=testops in the repository variables.
-          - if [ -n "${BITBUCKET_PR_ID:-}" ]; then export QASE_MODE=off; fi
+{{#if (or has.qase has.reportportal has.azureTestPlans)}}
+          # A pull request sends no results to {{listOf has.qase "Qase" has.reportportal "ReportPortal" has.azureTestPlans "Azure Test Plans"}}, whatever the variables in the repository variables say.
+          - if [ -n "${BITBUCKET_PR_ID:-}" ]; then export{{#if has.qase}} QASE_MODE=off{{/if}}{{#if has.reportportal}} RP_ENABLE=false{{/if}}{{#if has.azureTestPlans}} AZURE_TEST_PLAN_ID=none{{/if}}; fi
 {{/if}}
           # SUITE and ENV come from the custom pipeline run-tests; pull requests use the defaults.
           - if [ -z "$ENV" ]; then export ENV={{defaultEnv}}; fi
@@ -212,4 +218,18 @@ pipelines:
             - playwright-report/**
             - test-results/**
 {{/if}}
+{{/if}}
+{{#if (or has.docker has.podman)}}
+    # Schedule it in Pipelines > Schedules (for example nightly): docker compose config validates
+    # compose.yaml, docker build builds the image of the Dockerfile under a local tag, never pushed{{#if has.podman}} (Podman reads the same files){{/if}}.
+    docker:
+      - step:
+          name: Docker checks
+          image: docker:29.10.2-cli
+          max-time: 30
+          services:
+            - docker
+          script:
+            - docker compose config -q
+            - docker build -t {{project.artifactId}}-tests:ci .
 {{/if}}
