@@ -18,6 +18,7 @@ Atata page objects on Selenium WebDriver, BDD with Reqnroll on every runner, and
 
 - With Reqnroll the scenarios replace the web tests, the configuration tests and the users API tests; the other test classes (databases, protocols, infrastructure, utilities, test data) stay next to them. The scenarios open the browser in the cloud of CLOUD_BROWSER or on the Playwright server, like the classic tests. Retries, Allure and the Playwright WebSocket example cannot be chosen with Reqnroll; the option texts say why.
 - A cloud provider has one account for its browsers and its devices: the same BROWSERSTACK_* or SAUCE_* variables. MOBILE_CLOUD chooses the devices, CLOUD_BROWSER the browsers. The device tests were checked without a real cloud session.
+- More type names are reserved in every C# project: an artifact id such as login, session, button, link, command or binding now gets the suffix Framework.
 
 ### Added
 
