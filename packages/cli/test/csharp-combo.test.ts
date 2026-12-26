@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
@@ -10,6 +11,7 @@ import {
   csharpGatedCategories,
   csharpUnfilteredRunProblem,
   DOCKER_SYSTEM_TIME_ARGS,
+  DOCKER_WAKE_ARGS,
   dockerSystemSeconds,
   dotnetEnvironment,
   dotnetExitProblem,
@@ -129,6 +131,14 @@ describe('harness/csharp-combo.mjs', () => {
     expect(dockerSystemSeconds('')).toBeUndefined();
     expect(dockerSystemSeconds('Cannot connect to the Docker daemon')).toBeUndefined();
     expect(dockerSystemSeconds(undefined)).toBeUndefined();
+  });
+
+  it('resumes a paused Docker engine before it reads the clock of the daemon (R-C285)', () => {
+    expect(DOCKER_WAKE_ARGS[0]).toBe('start');
+    const harness = readFileSync(new URL('../../../harness/run-harness.mjs', import.meta.url), 'utf8');
+    const wake = harness.indexOf("probeSync('docker', DOCKER_WAKE_ARGS");
+    expect(wake).toBeGreaterThan(-1);
+    expect(harness.indexOf("probeSync('docker', DOCKER_SYSTEM_TIME_ARGS")).toBeGreaterThan(wake);
   });
 
   it('asks docker events for the Testcontainers containers created in a time window', () => {

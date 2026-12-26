@@ -43,6 +43,7 @@ export function csharpFullFilter(choices: Record<string, string[]> | undefined, 
 export function csharpUnfilteredRunProblem(counts: { executed: number; full: number }): string | undefined;
 /** The `docker info` arguments that print the Docker daemon's clock. */
 export const DOCKER_SYSTEM_TIME_ARGS: string[];
+export const DOCKER_WAKE_ARGS: string[];
 /** Unix seconds of the `docker info` SystemTime text, or undefined when it is not one. */
 export function dockerSystemSeconds(text: string | undefined): number | undefined;
 /** The `docker events` arguments listing the Testcontainers containers created between `since` and `until` (daemon s). */

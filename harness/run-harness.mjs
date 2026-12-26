@@ -224,7 +224,7 @@ import { availableParallelism } from 'node:os';
 import { readCombo } from './combo.mjs';
 import {
   csharpBrowserRuns, csharpCategoryFilter, csharpExecutedTests, csharpExpectProblems, csharpFullFilter, csharpGatedCategories, csharpSmokeFilter, csharpUnfilteredRunProblem, seleniumBrowser, usesSelenium, dotnetBuildArgs, dotnetEnvironment, dotnetExecutable, dotnetExitProblem, dotnetTestArgs,
-  DOCKER_SYSTEM_TIME_ARGS, dockerSystemSeconds, testcontainersCreatedArgs,
+  DOCKER_SYSTEM_TIME_ARGS, DOCKER_WAKE_ARGS, dockerSystemSeconds, testcontainersCreatedArgs,
   downloadedBrowsersPath, junitReportsIn, playwrightDownloadsAllowed, playwrightInstallArgs, reportPortalLoadProblem, reportPortalRegistryProblem, targetFrameworkOf, testProjectDirs,
 } from './csharp-combo.mjs';
 import { acquireLock, lockPath } from './lock.mjs';
@@ -1567,9 +1567,10 @@ async function runCsharpProject({ name, expect, selection, sdk, baseEnv, project
   if (Boolean(expect?.docker) !== gated.includes('Docker')) {
     return fail(`expect.docker must be set exactly when Directory.Build.props leaves Docker tests out (gated: ${gated.join(', ') || 'none'})`);
   }
-  // The Docker daemon's clock in Unix seconds (R-C270): docker events counts in it, and Docker Desktop's VM clock can lag
-  // the host's by minutes (a host-clock `--until` then kept docker events waiting past the probe's time limit).
+  // The Docker daemon's clock in Unix seconds (R-C270): docker events counts in it. A paused engine of Docker Desktop shows
+  // the time of the pause and never answers docker events, so it is resumed first (R-C285).
   const daemonSeconds = () => {
+    probeSync('docker', DOCKER_WAKE_ARGS, { encoding: 'utf8' });
     const info = probeSync('docker', DOCKER_SYSTEM_TIME_ARGS, { encoding: 'utf8' });
     return info.status === 0 ? dockerSystemSeconds(info.stdout) : undefined;
   };

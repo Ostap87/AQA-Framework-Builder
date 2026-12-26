@@ -244,6 +244,13 @@ export function csharpUnfilteredRunProblem({ executed, full }) {
 /** The `docker info` arguments that print the Docker daemon's clock (RFC 3339 with nanoseconds). */
 export const DOCKER_SYSTEM_TIME_ARGS = ['info', '--format', '{{.SystemTime}}'];
 
+/**
+ * Starts a container that does not exist (R-C285), before the harness reads the daemon's clock or its events: Docker
+ * Desktop pauses an idle engine, and then answers `docker info` with the time of the pause and leaves `docker events`
+ * without an answer. A request to start a container resumes the engine; the expected answer is "No such container".
+ */
+export const DOCKER_WAKE_ARGS = ['start', 'aqa-framework-builder-harness-no-such-container'];
+
 /** Unix seconds of the `docker info` SystemTime `text`, or undefined when it is not one. */
 export function dockerSystemSeconds(text) {
   const match = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(Z|[+-]\d\d:\d\d)$/.exec(String(text ?? '').trim());
@@ -255,8 +262,7 @@ export function dockerSystemSeconds(text) {
 /**
  * The `docker events` arguments that list the IDs of the Testcontainers containers (label org.testcontainers=true)
  * created between `since` and `until` (Unix seconds of the daemon's clock, R-C270: the command waits until the daemon's
- * clock passes `until`, and Docker Desktop's VM clock can lag the host's by minutes). Docker 29 has the ID of an event
- * under `Actor` only.
+ * clock passes `until`). Docker 29 has the ID of an event under `Actor` only.
  */
 export function testcontainersCreatedArgs(since, until) {
   return [
