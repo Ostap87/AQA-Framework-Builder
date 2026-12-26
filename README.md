@@ -763,7 +763,7 @@ its process is gone, when it was created before the last boot, or when it is old
 (default 12). `HARNESS_LOCK=<path>` moves the lock file, and `HARNESS_LOCK=off` turns the lock off.
 
 Every combo has a time limit, `HARNESS_COMBO_TIMEOUT_MINUTES` (default 30, 20 in CI; `0` or `off` turns it off). The
-longest combo in CI took about 5 minutes on windows-latest and under 4 minutes on ubuntu-latest (the `main` run of
+longest combo in CI took about 5 minutes on Windows and under 4 minutes on Ubuntu (the `main` run of
 2026-12-20).
 When a combo is still running at the limit, the harness kills the process tree of the command it runs (a hung browser
 teardown, for example), marks the combo FAIL with "timeout" and goes on with the next combo. It still removes the
@@ -777,8 +777,8 @@ The harness exits at the latest 30 s after its summary, even if a process it sta
 duplicates, or every combo), gives combo i to shard (i mod n) + 1 and prints `shard k/n: X of Y combos`. A shard left
 with no combo (more shards than combos) prints `Nothing to run` and exits 0, but with `HARNESS_REQUIRE_ALL=1` (as in
 CI) it fails with exit code 1, because there it means a wrong matrix. An empty combo list always fails with exit code 1.
-A full CI run (every push to `main`, a manual run) has three shards (`1/3` to `3/3`) on both ubuntu-latest and
-windows-latest, as the jobs `harness (ubuntu-latest, 1/3)` to `harness (windows-latest, 3/3)`; a pull request runs the
+A full CI run (every push to `main`, a manual run) has three shards (`1/3` to `3/3`) on both ubuntu-26.04 and
+windows-2025, as the jobs `harness (ubuntu-26.04, 1/3)` to `harness (windows-2025, 3/3)`; a pull request runs the
 combos the job `plan` selects (`harness/plan-combos.mjs`, passed in `HARNESS_COMBOS`) in one to three shards, or none.
 Each job has a 240-minute limit, well below the 360-minute limit of GitHub-hosted runners.
 The harness step stops 15 minutes before that, so a hung job still fails and uploads its logs.

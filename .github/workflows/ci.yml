@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   unit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # About 2 min in Dec 2026.
     timeout-minutes: 15
     steps:
@@ -56,7 +56,7 @@ jobs:
 
   # Builds the wizard with the GitHub Pages base path and runs the Playwright E2E, axe and privacy checks.
   app:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # 3 to 7 min in Dec 2026.
     timeout-minutes: 20
     # The attempt that ran this job, also when only the pages job is run again.
@@ -100,7 +100,7 @@ jobs:
   pages:
     needs: [unit, app]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read # the tip of main
@@ -142,7 +142,7 @@ jobs:
   # with (the first parent, generated in a worktree with its own `npm ci`); the script answers "every combo" whenever
   # it cannot judge a change by the generated output, and fails only when the head does not generate a combo.
   plan:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # Generating both commits (436 combos each, Dec 2026) took 15 to 20 min in a container on a fully loaded PC; not yet
     # measured on a GitHub runner. A plan that runs out of time fails `ci-ok`; it never passes for a skipped harness.
     timeout-minutes: 45
@@ -362,11 +362,11 @@ jobs:
           # Python combos (plan 9a R-P16) run this uv.
           HARNESS_UV: ${{ steps.uv.outputs.uv-path }}
           # Combos with Testcontainers tests also run `-Pdocker`: Linux runners have Docker, Windows runners have no Linux containers.
-          HARNESS_DOCKER: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}
+          HARNESS_DOCKER: ${{ matrix.os == 'ubuntu-26.04' && '1' || '' }}
           # TypeScript combos (ts-*, plan 7a R-T8) run Playwright Test and Python combos (py-*, plan 9a R-P8) pytest-playwright
-          # with an installed browser instead of downloading Playwright's Chromium: Google Chrome on ubuntu-latest,
-          # Microsoft Edge on windows-latest (both preinstalled in the runner images).
-          PW_CHANNEL: ${{ matrix.os == 'windows-latest' && 'msedge' || 'chrome' }}
+          # with an installed browser instead of downloading Playwright's Chromium: Google Chrome on ubuntu-26.04,
+          # Microsoft Edge on windows-2025 (both preinstalled in the runner images).
+          PW_CHANNEL: ${{ matrix.os == 'windows-2025' && 'msedge' || 'chrome' }}
           # C# combos download Firefox and WebKit (plan 10a) into the cached folder restored above.
           HARNESS_PLAYWRIGHT_BROWSERS: ${{ runner.temp }}/cs-ms-playwright
           # The part of the combos this job runs (R-P642, R-P671; plan 10a): 1/3 to 3/3 of a full run on Ubuntu and on
@@ -420,7 +420,7 @@ jobs:
   ci-ok:
     needs: [plan, unit, app, harness]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Check the results of the other jobs

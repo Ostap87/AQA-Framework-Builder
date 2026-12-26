@@ -255,17 +255,17 @@ describe('plan-combos: decisions from the two generations (Z3-10)', () => {
 describe('plan-combos: the matrix of the harness job (Z3-10)', () => {
   it('keeps the six jobs of a full run (plan 10a)', () => {
     expect(matrixFor('all', 0).include.map((m) => `${m.os} ${m.shard} ${m['shard-id']}`)).toEqual([
-      'ubuntu-latest 1/3 1-of-3',
-      'ubuntu-latest 2/3 2-of-3',
-      'ubuntu-latest 3/3 3-of-3',
-      'windows-latest 1/3 1-of-3',
-      'windows-latest 2/3 2-of-3',
-      'windows-latest 3/3 3-of-3',
+      'ubuntu-26.04 1/3 1-of-3',
+      'ubuntu-26.04 2/3 2-of-3',
+      'ubuntu-26.04 3/3 3-of-3',
+      'windows-2025 1/3 1-of-3',
+      'windows-2025 2/3 2-of-3',
+      'windows-2025 3/3 3-of-3',
     ]);
   });
 
   it('gives a skipped job one valid entry', () => {
-    expect(matrixFor('none', 0).include).toEqual([{ os: 'ubuntu-latest', shard: '1/1', 'shard-id': '1-of-1' }]);
+    expect(matrixFor('none', 0).include).toEqual([{ os: 'ubuntu-26.04', shard: '1/1', 'shard-id': '1-of-1' }]);
   });
 
   it.each([1, 2, COMBOS_PER_SHARD, COMBOS_PER_SHARD + 1, 2 * COMBOS_PER_SHARD, 2 * COMBOS_PER_SHARD + 1, 3 * COMBOS_PER_SHARD + 1, 218])(
@@ -273,7 +273,7 @@ describe('plan-combos: the matrix of the harness job (Z3-10)', () => {
     (count) => {
       const list = names(count);
       const { include } = matrixFor('some', count);
-      for (const os of ['ubuntu-latest', 'windows-latest']) {
+      for (const os of ['ubuntu-26.04', 'windows-2025']) {
         const shards = include.filter((m) => m.os === os);
         expect(shards.length).toBe(Math.min(3, Math.ceil(count / COMBOS_PER_SHARD)));
         // What run-harness.mjs does with HARNESS_COMBOS and HARNESS_SHARD of each job.
