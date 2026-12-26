@@ -6,7 +6,7 @@
     "groupId": "com.example",
     "basePackage": "com.example.csdbnunitpostgresqlallaccessdbuptcmulti",
     "version": "0.1.0",
-    "description": "NUnit, multi: ADO.NET, Dapper and EF Core on SQLite and PostgreSQL with DbUp, MongoDB and Redis in containers, next to RestSharp API tests",
+    "description": "NUnit, multi: ADO.NET, Dapper and EF Core on SQLite and PostgreSQL with DbUp, MongoDB and Redis in containers, next to RestSharp API tests and OPC UA, checked by the analyzers and the NuGet audit",
     "environments": [
       "dev",
       "stage"
@@ -51,18 +51,28 @@
     ],
     "ci": [],
     "quality": [
-      "retries"
+      "retries",
+      "dotnet-format",
+      "stylecop",
+      "roslynator",
+      "net-analyzers"
     ],
     "infrastructure": [],
-    "learning": []
+    "learning": [],
+    "hardware": [
+      "opcua"
+    ],
+    "nonfunctional": [
+      "nuget-audit"
+    ]
   },
   "expect": {
     "smokeTestsMin": 9,
     "smokeTestsMax": 9,
-    "fullTestsMin": 29,
-    "fullTestsMax": 29,
+    "fullTestsMin": 31,
+    "fullTestsMax": 31,
     "fullRunExceedsSmoke": true,
     "docker": true,
-    "dockerTests": 12
+    "dockerTests": 13
   }
 }

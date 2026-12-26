@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "dotnet-sonarscanner": {
+      "version": "{{#each options}}{{#if (eq id "sonar")}}{{version}}{{/if}}{{/each}}",
+      "commands": ["dotnet-sonarscanner"],
+      "rollForward": false
+    }
+  }
+}

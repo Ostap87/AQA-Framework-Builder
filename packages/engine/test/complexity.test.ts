@@ -142,6 +142,10 @@ describe('complexity of C# selections (plan 10a, R-T621)', () => {
     // The databases (10d) add a heavy kind of their own (a database driver, migrations and containers) and hidden options
     // the resolver picks by driver.
     delete all['db'];
+    // 10f: Loadable Component and axe-core for Selenium need Selenium, Renovate conflicts with Dependabot.
+    all['patterns'] = all['patterns']!.filter((id) => id !== 'loadable-component');
+    all['nonfunctional'] = all['nonfunctional']!.filter((id) => id !== 'axe-selenium');
+    all['quality'] = all['quality']!.filter((id) => id !== 'renovate');
     expect(score(all).level).toBe('heavy');
     expect(score({ ...all, api: ['playwright-api', 'restsharp'], protocols: [], utilities: [] }).level).toBe('heavy');
     const webApi = c.starters!.find((s) => s.id === 'web-api')!.choices;

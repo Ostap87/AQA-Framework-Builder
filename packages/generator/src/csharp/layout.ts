@@ -16,6 +16,7 @@
  */
 import type { ResolvedProject } from '@fb/engine';
 import { CS_DB_RESERVED_NAMES } from './db-names.ts';
+import { CS_RESERVED_NAMES_10F } from './reserved-names-10f.ts';
 
 /** A project of the solution: the framework library or a test project. */
 export interface CsProject {
@@ -153,6 +154,7 @@ export const CS_RESERVED_NAMES: ReadonlySet<string> = new Set([
   'WebSocketCloseStatus', 'WebSocketError', 'WebSocketException', 'WebSocketMessageType', 'WebSocketState',
   'WebUtility', 'WireMock', 'WireMockServer', 'Workers', 'XAttribute', 'XDocument', 'XElement', 'XmlConvert',
   'XNamespace', 'Xunit', 'Xunit3', 'YamlDotNet', 'YamlTestData',
+  ...CS_RESERVED_NAMES_10F,
 ]);
 
 /** The suffix of a name in {@link CS_RESERVED_NAMES}: `task` → `TaskFramework`. */

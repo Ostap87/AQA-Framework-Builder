@@ -45,6 +45,10 @@ export const LICENCE_FILES = {
   'allure.nunit': { f416ebb65e0ad27f515504530e43132b327b795e4fa8c320c3655a85801458c1: 'Apache-2.0' }, // 2.15.0
   // Apache-2.0 followed by the notices of the permissive binaries it once bundled (Json.NET MIT, Castle Core Apache-2.0).
   'apache.avro': { '267ce075e4563aa07b918edbcdf5ec09bb9b199886cf778097b0b9241c48fc8a': 'Apache-2.0' }, // 1.12.2
+  // Azure.Storage.Blobs: the Apache License 2.0 and a FlatBuffers notice under the same licence.
+  'apache.arrow': { c5ef729c88c86a308dc10edf8942d6f110fabe2cd8896e79764a761bed197999: 'Apache-2.0' }, // 22.1.0
+  // OPCFoundation.NetStandard.Opc.Ua: its in-memory cache.
+  'bitfaster.caching': { fa13bb6ca4a74cdce026bfaae8ac74e11ea128fe83a622f4caeac769b53f5c07: 'MIT' }, // 2.6.1
   bogus: { '1fab9d14e83e0f391a1eb6e2de18e0c765eec61cf79e9c84fc45d71211f89e48': 'MIT' }, // 35.6.5
   dotnetenv: { '9ab3a3fef75e67f4181deacce686585dbc552cb80ed5c692ce86ce2344df5bf6': 'MIT' }, // 3.2.0
   // Free, not OSI: only the restrictive (non-default, licence-noted) db options bring these.
@@ -59,6 +63,9 @@ export const LICENCE_FILES = {
   'oracle.manageddataaccess.core': {
     '610bf6afc461c955e59d9664ab6babaa2773e72e24899890ccda790f14cae50a': 'LicenseRef-Oracle-Free-Distribution-Hosting-Use', // 23.26.401
   },
+  mqttnet: { '01a613e51d4ba57ad429bf47d32d2a9736bd1c990f15bf01204b9a0391b726c0': 'MIT' }, // 5.2.0.1603
+  'mqttnet.server': { '01a613e51d4ba57ad429bf47d32d2a9736bd1c990f15bf01204b9a0391b726c0': 'MIT' }, // 5.2.0.1603
+  nmodbus: { '7d15d39dea4b2a77678af77569496ca6ab6e53d29014f4b7fe90e64729ca6f32': 'MIT' }, // 3.0.83
   // NUnit.Engine.Api comes with Qase.NUnit.Reporter (plan 10e).
   'nunit.engine.api': { cdf85295e2d578e0f1cc34ae512706f2b106d55b34ff662bb26b04236abd646f: 'MIT' }, // 3.15.0
   'qase.apiclient.v1': { '283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b': 'Apache-2.0' }, // 2.5.1
@@ -134,6 +141,8 @@ export const LICENCE_URLS = {
  * under runtimes/<rid>/native/ of that version (forward slashes, sorted). Any other version, or a file added or
  * missing, fails: a new binary may bring a library (and a licence) nobody read.
  * - librdkafka.redist: librdkafka with OpenSSL, curl, zlib, zstd and the Visual C++ runtime (see LICENCE_URLS).
+ * - Magick.NET-Q8-AnyCPU: ImageMagick with its delegate libraries (LGPL, MPL, BSD and similar; the Notice.txt of the
+ *   package lists them, the licence note of the C# option visual-comparator names them).
  * - PactNet: pact_ffi, the Rust core of Pact (MIT); the Rust crates it links statically are not visible to this audit.
  */
 export const NATIVE_FILES = {
@@ -166,6 +175,19 @@ export const NATIVE_FILES = {
       'runtimes/win-x86/native/vcruntime140.dll',
       'runtimes/win-x86/native/z.dll',
       'runtimes/win-x86/native/zstd.dll',
+    ],
+  },
+  'magick.net-q8-anycpu': {
+    version: '15.1.2',
+    files: [
+      'runtimes/linux-arm64/native/Magick.Native-Q8-arm64.dll.so',
+      'runtimes/linux-musl-arm64/native/Magick.Native-Q8-arm64.dll.so',
+      'runtimes/linux-musl-x64/native/Magick.Native-Q8-x64.dll.so',
+      'runtimes/linux-x64/native/Magick.Native-Q8-x64.dll.so',
+      'runtimes/osx-arm64/native/Magick.Native-Q8-arm64.dll.dylib',
+      'runtimes/win-arm64/native/Magick.Native-Q8-arm64.dll',
+      'runtimes/win-x64/native/Magick.Native-Q8-x64.dll',
+      'runtimes/win-x86/native/Magick.Native-Q8-x86.dll',
     ],
   },
   pactnet: {

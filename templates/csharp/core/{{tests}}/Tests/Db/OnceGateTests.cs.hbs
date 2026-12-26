@@ -5,7 +5,9 @@ using Allure.NUnit;
 {{#if has.awesomeAssertions}}
 using AwesomeAssertions;
 {{/if}}
+{{#if (or has.allure has.awesomeAssertions)}}
 
+{{/if}}
 namespace {{cs.name}}.Tests.Db;
 
 /// <summary>

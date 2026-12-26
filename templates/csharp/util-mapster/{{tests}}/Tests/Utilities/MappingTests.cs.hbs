@@ -1,0 +1,43 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Data;
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>Maps a user to its view with the Mapster rules of the framework.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class MappingTests
+{
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void MapsAUserToItsView()
+    {
+        var user = new UserBuilder().WithUsername("ada").WithEmail("ada@example.com").Build();
+
+        var view = Mapping.ToView(user);
+
+{{#if has.awesomeAssertions}}
+        view.Should().Be(new UserView { Login = "ada", Email = "ada@example.com" });
+{{else if cs.xunit}}
+        Assert.Equal(new UserView { Login = "ada", Email = "ada@example.com" }, view);
+{{else if cs.mstest}}
+        Assert.AreEqual(new UserView { Login = "ada", Email = "ada@example.com" }, view);
+{{else}}
+        Assert.That(view, Is.EqualTo(new UserView { Login = "ada", Email = "ada@example.com" }));
+{{/if}}
+    }
+}
+{{/if}}

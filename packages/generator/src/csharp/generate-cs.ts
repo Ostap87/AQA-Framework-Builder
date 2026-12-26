@@ -36,7 +36,7 @@ import { csLayoutOf, csRouteOf, csTestProjects } from './layout.ts';
 import type { CsLayout, CsProject } from './layout.ts';
 import { runnerAttrsOf } from './runner-attrs.ts';
 import type { CsRunnerAttrs } from './runner-attrs.ts';
-import { csCiOf } from './ci.ts';
+import { CS_REPORTS_FOLDER, csCiOf } from './ci.ts';
 import type { CsCi } from './ci.ts';
 import { reportToolsOf } from '../shared/report-tools.ts';
 import type { ReportTools } from '../shared/report-tools.ts';
@@ -391,8 +391,10 @@ export interface CsFacts extends CsLayout {
    * `Cloud`, the `cloud` tagged run).
    */
   dockerTests: boolean;
-  /** Docker tests of the infrastructure step (`Tests/Infra/`), next to or without those of the db step. */
-  infraDockerTests: boolean;
+  /** Docker tests of the other steps (`DockerRuntime.TimeLimit`), next to or without those of the db step. */
+  otherDockerTests: boolean;
+  /** An option adds the folder Infra/ (environment variables, Docker, servers) to the framework. */
+  infra: boolean;
   cloudTests: boolean;
   /**
    * The test case filter of `Directory.Build.props` that leaves those categories out of a `dotnet test` without
@@ -643,9 +645,11 @@ export function csFactsOf(resolved: ResolvedProject, has: Record<string, boolean
       selenium,
       dotnetFormat: has['dotnet-format'] === true,
       allure: has['allure'] === true,
+      nonfunctionalReports: resolved.options.some(({ option }) => (option.templates ?? []).includes(CS_REPORTS_FOLDER)),
     }),
     dockerTests,
-    infraDockerTests: examples && resolved.options.some(({ option, variant }) => option.step === 'infrastructure' && variant.taggedRuns?.includes('docker') === true),
+    otherDockerTests: examples && resolved.options.some(({ option, variant }) => option.step !== 'db' && variant.taggedRuns?.includes('docker') === true),
+    infra: resolved.options.some(({ option }) => (option.templates ?? []).includes('infra-base')),
     cloudTests: tags.has('cloud'),
     gatedFilter: gated.map((c) => `${attrs.category}!=${c}`).join('&'),
     remotePlaywright: has['playwright'] === true && (has['playwright-server'] === true || cloudBrowsers),

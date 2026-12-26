@@ -1,0 +1,64 @@
+{{#if project.includeExamples}}
+using System.Globalization;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Hardware;
+
+namespace {{cs.name}}.Tests.Hardware;
+
+/// <summary>A simulated device sends telemetry and receives a command through the MQTT broker of the simulator.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class MqttDeviceTests
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task ExchangesTelemetryAndACommand()
+    {
+        await using var broker = await MqttSimulator.StartAsync();
+        await using var device = await MqttDevice.ConnectAsync(MqttSimulator.Host, broker.Port, Timeout);
+        await using var tests = await MqttDevice.ConnectAsync(MqttSimulator.Host, broker.Port, Timeout);
+        await tests.SubscribeAsync("devices/+/telemetry");
+        await device.SubscribeAsync("devices/pump-1/commands");
+
+        await device.PublishAsync("devices/pump-1/telemetry", "21.5");
+        var telemetry = await tests.NextMessageAsync(Timeout);
+        await tests.PublishAsync("devices/pump-1/commands", "stop");
+        var command = await device.NextMessageAsync(Timeout);
+
+        var temperature = double.Parse(telemetry.Payload, CultureInfo.InvariantCulture);
+{{#if has.awesomeAssertions}}
+        telemetry.Topic.Should().Be("devices/pump-1/telemetry");
+        temperature.Should().BeInRange(15.0, 30.0);
+        command.Payload.Should().Be("stop");
+{{else if cs.xunit}}
+        Assert.Equal("devices/pump-1/telemetry", telemetry.Topic);
+        Assert.InRange(temperature, 15.0, 30.0);
+        Assert.Equal("stop", command.Payload);
+{{else if cs.mstest}}
+        Assert.AreEqual("devices/pump-1/telemetry", telemetry.Topic);
+        Assert.IsInRange(15.0, 30.0, temperature);
+        Assert.AreEqual("stop", command.Payload);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(telemetry.Topic, Is.EqualTo("devices/pump-1/telemetry"));
+            Assert.That(temperature, Is.InRange(15.0, 30.0));
+            Assert.That(command.Payload, Is.EqualTo("stop"));
+        }
+{{/if}}
+    }
+}
+{{/if}}

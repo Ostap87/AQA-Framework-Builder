@@ -1,0 +1,50 @@
+id: stylecop
+step: quality
+group: checks
+name: StyleCop.Analyzers
+summary:
+  en: >-
+    StyleCop.Analyzers 1.3.180: Roslyn analyzers for the layout, naming, ordering and readability of the C# code,
+    reported by the IDE and the build (errors in the CI build with -warnaserror).
+  uk: >-
+    StyleCop.Analyzers 1.3.180: аналізатори Roslyn для розмітки, іменування, порядку й читабельності коду C#, про які
+    повідомляють IDE і збірка (помилки в CI-збірці з -warnaserror).
+details:
+  en: >-
+    Why chosen: StyleCop.Analyzers is the common style checker of C# (the Checkstyle of .NET); it runs inside the
+    compiler, so the IDE shows the same findings as the build. What is generated: the package in Directory.Packages.props
+    and the test project, and a [*.cs] section in .editorconfig that turns off the rules that disagree with the code style of
+    the project or ask for the XML documentation of every member (this. qualification, member order, file headers, the
+    documentation rules). The CI build (-warnaserror, with dotnet format) and dotnet format --verify-no-changes fail on a
+    finding. Licence: MIT. When not: dotnet format and the .NET analyzers of the SDK are enough for your team, or a team
+    style guide disagrees with many StyleCop rules.
+  uk: >-
+    Чому обирають: StyleCop.Analyzers — поширений перевіряльник стилю C# (Checkstyle для .NET); він працює всередині
+    компілятора, тож IDE показує ті самі зауваження, що й збірка. Що генерується: пакет у Directory.Packages.props і
+    тестовому проєкті та розділ [*.cs] у .editorconfig, що вимикає правила, які суперечать стилю коду проєкту або
+    вимагають XML-документації кожного члена (кваліфікація this., порядок членів, заголовки файлів, правила
+    документації). CI-збірка (-warnaserror, з dotnet format) і dotnet format --verify-no-changes падають на
+    зауваженні. Ліцензія: MIT. Коли не підходить: команді досить dotnet format і аналізаторів .NET з SDK або
+    командний посібник зі стилю не погоджується з багатьма правилами StyleCop.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: wired
+module: root
+versions:
+  - label: current
+    version: 1.3.180
+    artifacts: []
+    nuget:
+      - id: StyleCop.Analyzers
+        version: 1.3.180
+templates: []
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://www.nuget.org/packages/StyleCop.Analyzers/1.3.180
+  - https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/DOCUMENTATION.md
+docsUrl: https://github.com/DotNetAnalyzers/StyleCopAnalyzers/blob/master/DOCUMENTATION.md
+githubRepo: DotNetAnalyzers/StyleCopAnalyzers

@@ -1,0 +1,121 @@
+using Renci.SshNet;
+using Renci.SshNet.Common;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// Commands and files on a remote host over SSH and SFTP with SSH.NET: prepare test data on a server, read a log,
+/// restart a service. A client trusts only the host key with the expected SHA-256 fingerprint (the output of
+/// <c>ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256</c> on the host: the Ed25519 host key, the type
+/// SSH.NET negotiates first; with or without its <c>SHA256:</c> prefix): without one it does not connect, and with
+/// another key it fails, so nobody between the test and the host can take the password. Keep the fingerprint with the
+/// host in the settings and the password, or the path and the passphrase of the private key, in the user secrets or the
+/// CI secrets.
+/// </summary>
+public static class SshCommands
+{
+    /// <summary>An SSH client signed in with a password and connected to the host with that key.</summary>
+    public static Task<SshClient> ConnectAsync(
+        string host, int port, string user, string password, string hostKeySha256, CancellationToken cancellationToken = default) =>
+        ConnectAsync(new SshClient(host, port, user, password), host, hostKeySha256, cancellationToken);
+
+    /// <summary>An SFTP client signed in with a password and connected to the host with that key.</summary>
+    public static Task<SftpClient> ConnectSftpAsync(
+        string host, int port, string user, string password, string hostKeySha256, CancellationToken cancellationToken = default) =>
+        ConnectAsync(new SftpClient(host, port, user, password), host, hostKeySha256, cancellationToken);
+
+    /// <summary>
+    /// An SSH client signed in with a private key file (OpenSSH or PEM; <paramref name="passphrase"/> null for a key
+    /// without one) and connected to the host with that key.
+    /// </summary>
+    public static Task<SshClient> ConnectWithKeyAsync(
+        string host,
+        int port,
+        string user,
+        string privateKeyPath,
+        string? passphrase,
+        string hostKeySha256,
+        CancellationToken cancellationToken = default) =>
+        SignedInWithKeyAsync(privateKeyPath, passphrase, key =>
+            ConnectAsync(new SshClient(host, port, user, key), host, hostKeySha256, cancellationToken));
+
+    /// <summary>An SFTP client signed in with a private key file and connected to the host with that key.</summary>
+    public static Task<SftpClient> ConnectSftpWithKeyAsync(
+        string host,
+        int port,
+        string user,
+        string privateKeyPath,
+        string? passphrase,
+        string hostKeySha256,
+        CancellationToken cancellationToken = default) =>
+        SignedInWithKeyAsync(privateKeyPath, passphrase, key =>
+            ConnectAsync(new SftpClient(host, port, user, key), host, hostKeySha256, cancellationToken));
+
+    /// <summary>
+    /// The standard output of the command; throws when its exit status is not zero. The message of the exception holds
+    /// the command and its error output, so do not put a secret in the command text. SSH.NET sets no time limit of its own:
+    /// pass a token that ends a command that hangs.
+    /// </summary>
+    public static async Task<string> RunAsync(SshClient client, string commandText, CancellationToken cancellationToken = default)
+    {
+        using var command = client.CreateCommand(commandText);
+        await command.ExecuteAsync(cancellationToken);
+        if (command.ExitStatus != 0)
+        {
+            throw new InvalidOperationException($"The command {commandText} ended with the exit status {command.ExitStatus}: {command.Error}");
+        }
+        return command.Result;
+    }
+
+    // The key signs only the sign-in, so it is disposed once the client is connected.
+    private static async Task<TClient> SignedInWithKeyAsync<TClient>(
+        string privateKeyPath, string? passphrase, Func<PrivateKeyFile, Task<TClient>> connect)
+    {
+        using var key = new PrivateKeyFile(privateKeyPath, passphrase);
+        return await connect(key);
+    }
+
+    private static async Task<TClient> ConnectAsync<TClient>(TClient client, string host, string hostKeySha256, CancellationToken cancellationToken)
+        where TClient : BaseClient
+    {
+        try
+        {
+            var expected = Fingerprint(hostKeySha256);
+            string? received = null;
+            client.HostKeyReceived += (_, key) =>
+            {
+                received = key.FingerPrintSHA256;
+                key.CanTrust = string.Equals(received, expected, StringComparison.Ordinal);
+            };
+            try
+            {
+                await client.ConnectAsync(cancellationToken);
+            }
+            catch (SshConnectionException) when (received is not null && received != expected)
+            {
+                throw new InvalidOperationException($"The host key of {host} has the fingerprint SHA256:{received}, not the expected SHA256:{expected}.");
+            }
+            return client;
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+    }
+
+    private static string Fingerprint(string hostKeySha256)
+    {
+        var fingerprint = hostKeySha256?.Trim() ?? "";
+        if (fingerprint.StartsWith("SHA256:", StringComparison.Ordinal))
+        {
+            fingerprint = fingerprint["SHA256:".Length..];
+        }
+        fingerprint = fingerprint.TrimEnd('=');
+        if (fingerprint.Length == 0)
+        {
+            throw new ArgumentException("Give the SHA-256 fingerprint of the host key (ssh-keygen -lf <host key>.pub -E sha256).", nameof(hostKeySha256));
+        }
+        return fingerprint;
+    }
+}

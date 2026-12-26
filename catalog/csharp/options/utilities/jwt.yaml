@@ -1,0 +1,53 @@
+id: jwt
+step: utilities
+group: security
+name: JSON Web Tokens
+summary:
+  en: >-
+    Microsoft.IdentityModel.JsonWebTokens creates, signs, reads and validates JSON Web Tokens, so a test can make the
+    token an API expects or check the claims of the token it returns.
+  uk: >-
+    Microsoft.IdentityModel.JsonWebTokens створює, підписує, читає й перевіряє JSON Web Token, тож тест може зробити
+    токен, який очікує API, або перевірити claims токена, який API повертає.
+details:
+  en: >-
+    Why chosen: the JWT library ASP.NET Core and Microsoft Entra ID use themselves (the successor of
+    System.IdentityModel.Tokens.Jwt), under MIT; it is the Nimbus JOSE + JWT of the Java catalog. What is generated:
+    Utilities/JwtTokens.cs (a signed HS256 token with the given claims and lifetime, its validation and the claims of a
+    token read without validation) and, with the examples, a test that signs, validates and tampers with a token. The
+    signing key is made at run time; no key is in the code. Microsoft.Bcl.Cryptography 11.0.1 is referenced directly: the
+    tokens package asks for 10.0.2 or later, and 10.0.2 has the high severity advisory GHSA-jhxf-6qff-p2jg. MIT. When not: the tests only pass a token they get from a
+    login; send it as it is.
+  uk: >-
+    Чому обирають: бібліотека JWT, яку використовують самі ASP.NET Core і Microsoft Entra ID (наступниця
+    System.IdentityModel.Tokens.Jwt), під MIT; це аналог Nimbus JOSE + JWT з каталогу Java. Що генерується:
+    Utilities/JwtTokens.cs (підписаний HS256-токен із заданими claims і строком дії, його перевірка і claims токена,
+    прочитані без перевірки) і, з прикладами, тест, що підписує, перевіряє й підробляє токен. Ключ підпису створюється
+    під час запуску; у коді ключа немає. Microsoft.Bcl.Cryptography 11.0.1 підключено напряму: пакет токенів просить 10.0.2
+    або новішу, а 10.0.2 має вразливість високого рівня GHSA-jhxf-6qff-p2jg. MIT. Коли не підходить: тести лише передають токен, отриманий під час входу;
+    надсилайте його як є.
+status: active
+pricing:
+  model: free
+license:
+  spdx: MIT
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: 8.26.0
+    artifacts: []
+    nuget:
+      - id: Microsoft.IdentityModel.JsonWebTokens
+        version: 8.26.0
+      - id: Microsoft.Bcl.Cryptography
+        version: 11.0.1
+templates: [util-jwt]
+verifiedAt: "2026-12-25"
+sourceUrls:
+  - https://www.nuget.org/packages/Microsoft.IdentityModel.JsonWebTokens/8.26.0
+  - https://learn.microsoft.com/en-us/dotnet/api/microsoft.identitymodel.jsonwebtokens.jsonwebtokenhandler
+  - https://github.com/advisories/GHSA-jhxf-6qff-p2jg
+docsUrl: https://learn.microsoft.com/en-us/dotnet/api/microsoft.identitymodel.jsonwebtokens.jsonwebtokenhandler
+githubRepo: AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet

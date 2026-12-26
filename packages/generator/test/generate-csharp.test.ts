@@ -1459,3 +1459,91 @@ describe('reports, test management and snapshots (plan 10e)', () => {
     expect(ids.some((id) => /^Verify(\.|$)/.test(id))).toBe(false);
   });
 });
+
+describe('utilities, devices, non-functional checks and analyzers (plan 10f)', () => {
+  it('leaves the Docker category out of dotnet test and runs it in the docker job of the CI exactly with a container option', () => {
+    const docker = gen(combo('cs-utilities-docker-single'));
+    expect(text(docker, 'Directory.Build.props')).toContain('<VSTestTestCaseFilter>Category!=Docker</VSTestTestCaseFilter>');
+    expect(text(docker, '.github/workflows/tests.yml')).toContain('--filter Category=Docker');
+    const offline = gen(combo('cs-utilities-offline-single'));
+    expect(text(offline, 'Directory.Build.props')).not.toContain('VSTestTestCaseFilter');
+    expect(text(offline, '.github/workflows/tests.yml')).not.toContain('Category=Docker');
+  });
+
+  it('uploads the non-functional reports only with an option that writes them', () => {
+    expect(text(gen(combo('cs-a11y-visual-playwright-single')), '.github/workflows/tests.yml')).toContain('**/nonfunctional-reports/');
+    expect(text(gen(combo('cs-hardware-simulators-single')), '.github/workflows/tests.yml')).not.toContain('nonfunctional-reports');
+  });
+
+  it('writes the StyleCop section of .editorconfig and the sonar job only for their options', () => {
+    const analyzers = gen(combo('cs-quality-analyzers-single'));
+    expect(text(analyzers, '.editorconfig')).toContain('dotnet_diagnostic.SA1101.severity = none');
+    expect(text(analyzers, '.github/workflows/tests.yml')).toContain('dotnet sonarscanner begin');
+    const defaults = gen(combo('cs-defaults-single'));
+    expect(text(defaults, '.editorconfig')).not.toContain('StyleCop');
+    expect(text(defaults, '.github/workflows/tests.yml')).not.toContain('sonar');
+  });
+
+  it('writes the examples of every option with the attributes and assertions of the chosen runner (R-C331)', () => {
+    const forbidden: Record<string, RegExp> = {
+      'cs-10f-all-xunit-multi': /\[Test\]|\[TestMethod\]|Assert\.That\(|Assert\.IsTrue\(|NUnit\./,
+      'cs-10f-all-mstest-multi': /\[Test\]|\[Fact\]|Assert\.That\(|Assert\.Equal\(|NUnit\.|Xunit/,
+    };
+    for (const [name, foreign] of Object.entries(forbidden)) {
+      const sources = textFiles(gen(combo(name))).filter(([path]) => path.endsWith('.cs'));
+      expect(sources.filter(([, content]) => foreign.test(content)).map(([path]) => path), name).toEqual([]);
+      for (const file of ['LoadTests.cs', 'SecurityScanTests.cs', 'OpcUaDeviceDockerTests.cs', 'SshCommandsTests.cs', 'AccessibilityTests.cs']) {
+        expect(sources.some(([path]) => path.endsWith(`/${file}`)), `${name}: ${file}`).toBe(true);
+      }
+    }
+  });
+
+  it('gives the analyzers to every project of a multi solution and the test doubles only to the test projects (R-C337)', () => {
+    for (const name of ['cs-10f-all-xunit-multi', 'cs-10f-all-mstest-multi']) {
+      const projects = textFiles(gen(combo(name))).filter(([path]) => path.endsWith('.csproj'));
+      expect(projects.length).toBeGreaterThanOrEqual(3);
+      for (const [path, content] of projects) {
+        const references = packageReferences(content);
+        for (const analyzer of ['StyleCop.Analyzers', 'Roslynator.Analyzers', 'Microsoft.CodeAnalysis.NetAnalyzers']) expect(references, path).toContain(analyzer);
+        if (path.startsWith('src/')) expect(references, path).not.toContain('NSubstitute');
+      }
+    }
+  });
+
+  it('publishes the container ports on 127.0.0.1 and gates every Docker test on the engine (R-C330, R-C333)', () => {
+    for (const name of ['cs-10f-all-xunit-multi', 'cs-10f-all-mstest-multi', 'cs-utilities-docker-single', 'cs-nonfunctional-docker-single', 'cs-hardware-opcua-docker-single']) {
+      const selection = combo(name);
+      const attrs = runnerAttrsOf(selection.choices.runner![0]!, 0, 'other');
+      for (const [path, content] of textFiles(gen(selection)).filter(([file]) => file.endsWith('.cs'))) {
+        if (content.includes('.WithPortBinding(')) expect(content, `${name}: ${path}`).toContain('DockerRuntime.OnLoopback');
+        if (path.includes('/Tests/') && content.includes(attrs.docker)) expect(content, `${name}: ${path}`).toContain('DockerRuntime.');
+      }
+    }
+  });
+
+  it('writes the utilities section and folder into the README only when the project has them (review 10f M2, M3)', () => {
+    const polly = text(gen(combo('cs-api-all-single')), 'README.md');
+    expect(polly).not.toContain('## Utilities, devices and non-functional checks');
+    expect(polly).not.toContain('  Utilities/ ');
+    for (const name of ['cs-utilities-offline-single', 'cs-utilities-docker-single', 'cs-10f-no-examples-single', 'cs-10f-all-xunit-multi']) {
+      const tree = gen(combo(name));
+      const readme = text(tree, 'README.md');
+      expect(readme, name).toContain('## Utilities, devices and non-functional checks');
+      expect(readme.includes('  Utilities/ '), name).toBe([...tree.keys()].some((path) => path.includes('/Utilities/') && !path.includes('/Tests/')));
+      expect(readme, name).not.toContain('docker.junit.xml');
+    }
+  });
+
+  it('adds the Loadable Component and axe for Selenium only with Selenium (R-C338, R-C339)', () => {
+    const tree = gen(combo('cs-patterns-selenium-single'));
+    const file = (end: string): string => textFiles(tree).find(([path]) => path.endsWith(end))?.[1] ?? '';
+    expect(file('/Pages/LoginPageLoadable.cs')).toContain(': LoadableComponent<LoginPageLoadable>');
+    expect(file('/Nonfunctional/AccessibilityChecker.cs')).toContain('new AxeBuilder(driver)');
+    expect(file('/Nonfunctional/AccessibilityChecker.cs')).not.toContain('Playwright');
+    const playwright = combo('cs-a11y-visual-playwright-single');
+    const choices = { ...playwright.choices, patterns: ['loadable-component'], nonfunctional: ['axe-selenium'] };
+    expect(validateSelection(catalog, { ...playwright, choices }).map((issue) => `${issue.code} ${issue.optionId}`)).toEqual(
+      expect.arrayContaining(['SELECTED_DISABLED loadable-component', 'SELECTED_DISABLED axe-selenium']),
+    );
+  });
+});

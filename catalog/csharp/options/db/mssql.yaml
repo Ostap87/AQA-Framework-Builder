@@ -20,7 +20,7 @@ details:
     ACCEPT_EULA=Y, which accepts that license for you. Its connection string has TrustServerCertificate=True because the
     container's certificate is self-signed; for a real server keep encryption on and trust its certificate instead of
     copying that setting. MIT, with a native Windows part under Microsoft terms (see the license note). The project
-    also pins Microsoft.Bcl.Cryptography 10.0.16: the driver asks for 10.0.15, which has a known vulnerability
+    also pins Microsoft.Bcl.Cryptography 11.0.1: the driver asks for 10.0.15, which has a known vulnerability
     (CVE-2026-128145). When not: the product does not use SQL Server.
   uk: >-
     Чому обирають: актуальний драйвер Microsoft (System.Data.SqlClient застарів), з автентифікацією Microsoft Entra.
@@ -33,7 +33,7 @@ details:
     тобто приймає цю ліцензію за вас. Його рядок підключення містить TrustServerCertificate=True, бо сертифікат
     контейнера самопідписаний; для справжнього сервера залиште шифрування увімкненим і довіряйте його сертифікату, а не
     копіюйте це налаштування. MIT, з нативною частиною для Windows за умовами Microsoft (див. примітку до ліцензії).
-    Проєкт також фіксує Microsoft.Bcl.Cryptography 10.0.16: драйвер просить 10.0.15 з відомою вразливістю
+    Проєкт також фіксує Microsoft.Bcl.Cryptography 11.0.1: драйвер просить 10.0.15 з відомою вразливістю
     (CVE-2026-128145). Коли не підходить: продукт не використовує SQL Server.
 status: active
 pricing:
@@ -76,7 +76,7 @@ versions:
       - id: Microsoft.Data.SqlClient
         version: 8.0.0
       - id: Microsoft.Bcl.Cryptography
-        version: 10.0.16
+        version: 11.0.1
 templates: []
 verifiedAt: "2026-12-22"
 sourceUrls:

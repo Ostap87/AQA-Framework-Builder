@@ -5,7 +5,7 @@ using {{cs.name}}.Config;
 namespace {{cs.name}}.Infra;
 
 /// <summary>
-/// The environment variables of the infrastructure (identity provider, secret stores, remote browsers): read when a
+/// The environment variables of the {{#if has.infrastructure}}infrastructure (identity provider, secret stores, remote browsers){{else}}Docker tests{{/if}}: read when a
 /// client starts, never kept in the test settings, so no key is printed with them{{#if has.dotnetenv}}. The .env file is loaded into the
 /// environment first (TestSettings){{/if}}. On CI they come from the secrets of the pipeline.
 /// </summary>

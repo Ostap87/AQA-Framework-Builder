@@ -1,0 +1,61 @@
+id: renovate
+step: quality
+group: updates
+name: Renovate
+summary:
+  en: >-
+    Renovate opens one pull request a week with the minor and patch updates of the NuGet packages, the SDK of
+    global.json, the .NET tools and the CI actions, from renovate.json, on GitHub, GitLab, Bitbucket and Azure DevOps.
+  uk: >-
+    Renovate щотижня відкриває один pull request з мінорними й патч-оновленнями пакетів NuGet, SDK з global.json,
+    інструментів .NET і дій CI, з файлу renovate.json, на GitHub, GitLab, Bitbucket і Azure DevOps.
+details:
+  en: >-
+    Why chosen: Renovate works on every git host and its nuget manager reads Central Package Management
+    (Directory.Packages.props), global.json and the tool manifest .config/dotnet-tools.json; it is the Renovate option
+    of the other catalogs. What is generated: renovate.json with the recommended preset and one grouped pull request on
+    Monday mornings for the minor and patch updates; major updates come apart; a version only 3 days after its
+    release (minimumReleaseAge). Install the Mend Renovate app (GitHub, Bitbucket Cloud) or run the bot on your own
+    CI. When not: the repository is on GitHub and the simpler built-in Dependabot is enough; do not run both.
+  uk: >-
+    Чому обирають: Renovate працює на кожному git-хостингу, а його менеджер nuget читає Central Package Management
+    (Directory.Packages.props), global.json і маніфест інструментів .config/dotnet-tools.json; це опція Renovate з
+    інших каталогів. Що генерується: renovate.json з рекомендованим набором налаштувань і одним згрупованим pull
+    request у понеділок зранку з мінорними й патч-оновленнями; мажорні оновлення йдуть окремо; версія — лише через 3
+    дні після випуску (minimumReleaseAge). Встановіть застосунок Mend Renovate (GitHub, Bitbucket Cloud) або
+    запускайте бота у власному CI. Коли не підходить: репозиторій на GitHub, і простішого вбудованого Dependabot
+    досить; не запускайте обидва.
+status: active
+pricing:
+  model: free
+  note:
+    en: The Mend Renovate app for GitHub is free; self-hosting needs your own runner.
+    uk: Застосунок Mend Renovate для GitHub безкоштовний; власне розгортання потребує вашого runner.
+license:
+  spdx: AGPL-3.0-only
+  note:
+    en: Only renovate.json is generated; the bot runs outside your project.
+    uk: Генерується лише renovate.json; бот працює поза вашим проєктом.
+constraints:
+  - type: conflictsWith
+    options: [dependabot]
+    reason:
+      en: Renovate and Dependabot would open duplicate update pull requests. Keep one of them.
+      uk: Renovate і Dependabot відкривали б однакові pull request з оновленнями. Залиште один із них.
+    fixStep: quality
+    alternatives: [dependabot]
+default: false
+depth: full
+module: root
+versions:
+  - label: current
+    version: n/a
+    artifacts: []
+templates: [quality-renovate]
+verifiedAt: "2026-12-22"
+sourceUrls:
+  - https://docs.renovatebot.com/
+  - https://docs.renovatebot.com/modules/manager/nuget/
+  - https://github.com/renovatebot/renovate
+docsUrl: https://docs.renovatebot.com/modules/manager/nuget/
+githubRepo: renovatebot/renovate

@@ -1,5 +1,4 @@
-{{#if has.infrastructure}}
-{{#if project.includeExamples}}
+{{#if (and project.includeExamples has.infrastructure)}}
 using System.Net;
 using System.Text;
 
@@ -22,5 +21,4 @@ internal sealed class StubHttpHandler(Func<HttpRequestMessage, HttpResponseMessa
         return answer(request);
     }
 }
-{{/if}}
 {{/if}}

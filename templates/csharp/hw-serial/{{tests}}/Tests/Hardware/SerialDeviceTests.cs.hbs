@@ -1,0 +1,62 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Hardware;
+
+namespace {{cs.name}}.Tests.Hardware;
+
+/// <summary>Queries the firmware console of a simulated device over its serial line and checks the answers with limits.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class SerialDeviceTests
+{
+    private static readonly string[] ExpectedCommands = ["VER?", "TEMP?"];
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void ReadsTheVersionAndATemperature()
+    {
+        var simulator = new SerialSimulator(command => command switch
+        {
+            "VER?" => "FW 2.4.1",
+            "TEMP?" => "36.6",
+            _ => "ERR unknown command",
+        });
+        using var device = new SerialDevice(simulator.Line);
+
+        var version = device.Query("VER?");
+        var temperature = device.QueryNumber("TEMP?");
+
+{{#if has.awesomeAssertions}}
+        version.Should().StartWith("FW 2.");
+        temperature.Should().BeInRange(20.0, 45.0);
+        simulator.Commands.Should().Equal(ExpectedCommands);
+{{else if cs.xunit}}
+        Assert.StartsWith("FW 2.", version, StringComparison.Ordinal);
+        Assert.InRange(temperature, 20.0, 45.0);
+        Assert.Equal(ExpectedCommands, simulator.Commands);
+{{else if cs.mstest}}
+        Assert.StartsWith("FW 2.", version);
+        Assert.IsInRange(20.0, 45.0, temperature);
+        CollectionAssert.AreEqual(ExpectedCommands, simulator.Commands.ToList());
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(version, Does.StartWith("FW 2."));
+            Assert.That(temperature, Is.InRange(20.0, 45.0));
+            Assert.That(simulator.Commands, Is.EqualTo(ExpectedCommands));
+        }
+{{/if}}
+    }
+}
+{{/if}}

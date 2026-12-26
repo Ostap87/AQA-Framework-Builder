@@ -1,0 +1,47 @@
+using System.Security.Claims;
+using System.Security.Cryptography;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+
+namespace {{cs.name}}.Utilities;
+
+/// <summary>
+/// JSON Web Tokens with Microsoft.IdentityModel.JsonWebTokens: a signed HS256 token for an API that trusts a shared
+/// key, its validation, and the claims of a token read without validation (a token an API returned). Never put a
+/// signing key in the code: make one with <see cref="NewSigningKey"/> or read it from the user secrets or the CI secrets.
+/// </summary>
+public static class JwtTokens
+{
+    private const int KeyBytes = 32;
+    private static readonly JsonWebTokenHandler Handler = new();
+
+    /// <summary>A new random 256-bit key for HS256.</summary>
+    public static SymmetricSecurityKey NewSigningKey() => new(RandomNumberGenerator.GetBytes(KeyBytes));
+
+    /// <summary>A signed token with the claims, valid for the lifetime from now.</summary>
+    public static string Create(SecurityKey key, string issuer, string audience, IDictionary<string, object> claims, TimeSpan lifetime)
+    {
+        var now = DateTime.UtcNow;
+        return Handler.CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = issuer,
+            Audience = audience,
+            Claims = claims,
+            NotBefore = now,
+            Expires = now.Add(lifetime),
+            SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256),
+        });
+    }
+
+    /// <summary>Validates the signature, the issuer, the audience and the lifetime of a token.</summary>
+    public static Task<TokenValidationResult> ValidateAsync(string token, SecurityKey key, string issuer, string audience) =>
+        Handler.ValidateTokenAsync(token, new TokenValidationParameters
+        {
+            ValidIssuer = issuer,
+            ValidAudience = audience,
+            IssuerSigningKey = key,
+        });
+
+    /// <summary>The claims of a token, read without checking its signature.</summary>
+    public static IReadOnlyList<Claim> ClaimsOf(string token) => [.. Handler.ReadJsonWebToken(token).Claims];
+}

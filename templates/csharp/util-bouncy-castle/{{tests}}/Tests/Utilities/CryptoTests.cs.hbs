@@ -1,0 +1,73 @@
+{{#if project.includeExamples}}
+using System.Text;
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>Checks the SHA3-256 hash against its standard test vector and an Ed25519 signature.</summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+public sealed class CryptoTests
+{
+    // The SHA3-256 hash of "abc" from the test vectors of FIPS 202.
+    private const string AbcSha3 = "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532";
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void HashesWithSha3()
+    {
+{{#if has.awesomeAssertions}}
+        Crypto.Sha3Hex("abc").Should().Be(AbcSha3);
+{{else if cs.xunit}}
+        Assert.Equal(AbcSha3, Crypto.Sha3Hex("abc"));
+{{else if cs.mstest}}
+        Assert.AreEqual(AbcSha3, Crypto.Sha3Hex("abc"));
+{{else}}
+        Assert.That(Crypto.Sha3Hex("abc"), Is.EqualTo(AbcSha3));
+{{/if}}
+    }
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public void VerifiesTheSignatureOfTheSignedDataOnly()
+    {
+        var keys = Crypto.NewEd25519KeyPair();
+        var data = Encoding.UTF8.GetBytes("""{"amount":42}""");
+        var signature = Crypto.Sign(keys.Private, data);
+
+        var valid = Crypto.Verify(keys.Public, data, signature);
+        var changed = Crypto.Verify(keys.Public, Encoding.UTF8.GetBytes("""{"amount":43}"""), signature);
+
+{{#if has.awesomeAssertions}}
+        valid.Should().BeTrue();
+        changed.Should().BeFalse();
+{{else if cs.xunit}}
+        Assert.True(valid);
+        Assert.False(changed);
+{{else if cs.mstest}}
+        Assert.IsTrue(valid);
+        Assert.IsFalse(changed);
+{{else}}
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(valid, Is.True);
+            Assert.That(changed, Is.False);
+        }
+{{/if}}
+    }
+}
+{{/if}}

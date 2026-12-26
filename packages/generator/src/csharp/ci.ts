@@ -49,7 +49,7 @@ export interface CsCi {
   chrome: string;
   /**
    * The folder names of the reports the CI keeps: the test results, Allure's results, the evidence of the failed web
-   * tests (Playwright traces, Selenium screenshots) and the logs.
+   * tests (Playwright traces, Selenium screenshots), the reports of the non-functional checks and the logs.
    */
   reportDirs: string[];
   /** {@link reportDirs} as globs relative to the repository. */
@@ -60,6 +60,9 @@ export interface CsCi {
 
 const CHROME_DEB =
   'curl -fsSLo /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && apt-get update && apt-get install -y /tmp/chrome.deb';
+
+/** The template folder of `Nonfunctional/NonfunctionalReports.cs`: an option that lists it writes `nonfunctional-reports/`. */
+export const CS_REPORTS_FOLDER = 'nf-reports';
 
 export interface CsCiInput {
   testsDir: string;
@@ -73,6 +76,8 @@ export interface CsCiInput {
   selenium: boolean;
   dotnetFormat: boolean;
   allure: boolean;
+  /** The non-functional checks write to `nonfunctional-reports/` (the template folder {@link CS_REPORTS_FOLDER}). */
+  nonfunctionalReports: boolean;
 }
 
 export function csCiOf(input: CsCiInput): CsCi {
@@ -103,6 +108,7 @@ export function csCiOf(input: CsCiInput): CsCi {
     ...(input.allure ? ['allure-results'] : []),
     ...(input.playwrightWeb ? ['playwright-traces'] : []),
     ...(input.selenium ? ['screenshots'] : []),
+    ...(input.nonfunctionalReports ? ['nonfunctional-reports'] : []),
     'logs',
   ];
   return {

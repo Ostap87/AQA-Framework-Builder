@@ -1,0 +1,74 @@
+{{#if project.includeExamples}}
+{{#if has.allure}}
+using Allure.NUnit;
+{{/if}}
+{{#if has.awesomeAssertions}}
+using AwesomeAssertions;
+{{/if}}
+using DotNet.Testcontainers.Builders;
+using {{cs.name}}.Infra;
+using {{cs.name}}.Utilities;
+
+namespace {{cs.name}}.Tests.Utilities;
+
+/// <summary>
+/// Writes and reads an object on RustFS, an S3-compatible server in Docker, with the MinIO client and keys made for
+/// this run; making the bucket a second time keeps it. Docker category: dotnet test skips it, dotnet test --filter
+/// {{cs.attrs.category}}=Docker runs it.
+/// </summary>
+{{#if has.allure}}
+[AllureNUnit]
+{{/if}}
+{{#if cs.attrs.testClass}}
+{{{cs.attrs.testClass}}}
+{{/if}}
+{{{cs.attrs.docker}}}
+public sealed class ObjectStorageDockerTests
+{
+{{#if cs.attrs.contextProperty}}
+    /// <summary>The context of the running test, set by MSTest: its cancellation token cancels the test's calls.</summary>
+    {{{cs.attrs.contextProperty}}}
+
+{{/if}}
+    private const string Image = "rustfs/rustfs:1.0.7";
+    private const int S3Port = 9000;
+
+    {{{cs.attrs.test}}}
+{{#if cs.attrs.retry}}
+    {{{cs.attrs.retry}}}
+{{/if}}
+    public async Task WritesAndReadsAnObject()
+    {
+        var accessKey = Guid.NewGuid().ToString("N");
+        var secretKey = Guid.NewGuid().ToString("N");
+        using var deadline = DockerRuntime.Deadline({{{cs.testToken}}});
+        await using var server = DockerRuntime.Build(
+            () => new ContainerBuilder(Image)
+                .WithEnvironment("RUSTFS_ACCESS_KEY", accessKey)
+                .WithEnvironment("RUSTFS_SECRET_KEY", secretKey)
+                .WithPortBinding(S3Port, assignRandomHostPort: true)
+                .WithCreateParameterModifier(DockerRuntime.OnLoopback)
+                // /health answers before the S3 API does (which returns 503 for a moment); /health/ready waits for the API.
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPort(S3Port).ForPath("/health/ready")))
+                .Build(),
+            reason => {{cs.attrs.skip}}(reason));
+        await server.StartAsync(deadline.Token);
+        using var minio = ObjectStorage.Connect($"{server.Hostname}:{server.GetMappedPublicPort(S3Port)}", accessKey, secretKey, secure: false);
+
+        await ObjectStorage.EnsureBucketAsync(minio, "reports", deadline.Token);
+        await ObjectStorage.EnsureBucketAsync(minio, "reports", deadline.Token);
+        await ObjectStorage.PutTextAsync(minio, "reports", "daily/summary.txt", "42 passed", deadline.Token);
+        var text = await ObjectStorage.GetTextAsync(minio, "reports", "daily/summary.txt", deadline.Token);
+
+{{#if has.awesomeAssertions}}
+        text.Should().Be("42 passed");
+{{else if cs.xunit}}
+        Assert.Equal("42 passed", text);
+{{else if cs.mstest}}
+        Assert.AreEqual("42 passed", text);
+{{else}}
+        Assert.That(text, Is.EqualTo("42 passed"));
+{{/if}}
+    }
+}
+{{/if}}

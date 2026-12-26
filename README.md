@@ -268,8 +268,10 @@ starters `minimal` and `web-api`; 10d adds databases (ADO.NET, Dapper and Entity
 MySQL, MariaDB, SQL Server and Oracle, MongoDB, Redis, migrations with DbUp or FluentMigrator, and throwaway servers with
 Testcontainers); 10e adds CSV, YAML and Excel test data, AutoFixture, dependency injection, NLog, Shouldly,
 Snapshooter, Allure Report 3, ReportPortal and the test management step (Xray, Zephyr Scale, TestRail, Qase, Allure TestOps and
-Azure Test Plans); only
-packages that pass the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
+Azure Test Plans); 10f adds utilities (cloud storage SDKs, mail, SSH, PDF, HTML, JWT, mapping, test doubles), hardware
+clients with simulators, non-functional checks (axe-core, k6, OWASP ZAP, Toxiproxy, visual comparison, NuGet audit),
+StyleCop, Roslynator, .NET analyzers, Renovate, SonarQube, Object Mother and Loadable Component; only packages that pass
+the licence policy (MIT, Apache-2.0, BSD and similar; no FluentAssertions, Moq or other denied ids)
 are offered, and the harness audits the licence of every resolved package. `fb freshness`, `fb metrics`, `fb status`
 and `fb upgrade` do not support C# yet (plan 10i adds NuGet).
 

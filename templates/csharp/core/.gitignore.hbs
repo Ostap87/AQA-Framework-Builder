@@ -12,6 +12,9 @@ TestResults/
 allure-results/
 allure-report/
 logs/
+{{#if has.sonar}}
+.sonarqube/
+{{/if}}
 {{#if has.snapshot}}
 # Snapshooter: the actual value of a failed snapshot test, for review (the approved files are in __snapshots__/)
 __mismatch__/

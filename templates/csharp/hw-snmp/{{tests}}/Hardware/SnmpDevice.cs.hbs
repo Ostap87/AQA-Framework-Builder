@@ -1,0 +1,49 @@
+using System.Globalization;
+using System.Net;
+using Lextm.SharpSnmpLib;
+using Lextm.SharpSnmpLib.Messaging;
+
+namespace {{cs.name}}.Hardware;
+
+/// <summary>
+/// An SNMP v2c agent read through #SNMP: get by OID and numeric reads, a missing object or an error of the agent as an
+/// exception. Put the address and the community of a real device in the settings and the secrets.
+/// </summary>
+public sealed class SnmpDevice
+{
+    private readonly IPEndPoint endpoint;
+    private readonly OctetString community;
+    private readonly TimeSpan timeout;
+
+    public SnmpDevice(IPEndPoint endpoint, string community, TimeSpan timeout)
+    {
+        this.endpoint = endpoint;
+        this.community = new OctetString(community);
+        this.timeout = timeout;
+    }
+
+    /// <summary>The value of an object as text, for example of 1.3.6.1.2.1.1.5.0 (sysName).</summary>
+    public async Task<string> GetAsync(string oid)
+    {
+        using var expiry = new CancellationTokenSource(timeout);
+        IList<Variable> variables;
+        try
+        {
+            variables = await Messenger.GetAsync(VersionCode.V2, endpoint, community, [new Variable(new ObjectIdentifier(oid))], expiry.Token);
+        }
+        catch (OperationCanceledException) when (expiry.IsCancellationRequested)
+        {
+            throw new System.TimeoutException($"The SNMP agent {endpoint} did not answer within {timeout}.");
+        }
+        var data = variables.Single().Data;
+        if (data.TypeCode is SnmpType.NoSuchObject or SnmpType.NoSuchInstance or SnmpType.EndOfMibView)
+        {
+            throw new KeyNotFoundException($"The SNMP agent {endpoint} has no object {oid}.");
+        }
+        return data.ToString();
+    }
+
+    /// <summary>The value of a numeric object (Integer32, Gauge32, Counter32 and the like).</summary>
+    public async Task<long> GetNumberAsync(string oid) =>
+        long.Parse(await GetAsync(oid), NumberStyles.Integer, CultureInfo.InvariantCulture);
+}

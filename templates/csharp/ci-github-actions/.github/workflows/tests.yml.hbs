@@ -8,6 +8,9 @@
 {{#if (or has.docker cs.dockerTests)}}
 # - nightly and manually (the docker job): {{#if has.docker}}docker compose config, docker build{{#if cs.dockerTests}}; {{/if}}{{/if}}{{#if cs.dockerTests}}the Docker tests if RUN_DOCKER_TESTS=true{{/if}}
 {{/if}}
+{{#if has.sonar}}
+# - pull requests and manual runs: the Sonar analysis, when the SONAR_TOKEN secret exists (the sonar job)
+{{/if}}
 {{#if cs.browsers.matrix}}
 # Every run repeats the tests in each browser: {{cs.browsers.title}}.
 {{/if}}
@@ -130,6 +133,14 @@ jobs:
       - name: Check the formatting and the code style
         if: github.event_name != 'schedule'
         run: dotnet format --verify-no-changes --no-restore
+{{/if}}
+{{#if has.nugetAudit}}
+
+      # NuGetAudit (Directory.Build.props) is the gate: the restore above fails on a known vulnerability of moderate or
+      # higher severity that no NuGetAuditSuppress item covers. This step only lists every vulnerable package in the log,
+      # the transitive, the low and the suppressed ones too (dotnet list package does not read NuGetAuditSuppress).
+      - name: List the packages with known vulnerabilities
+        run: dotnet list package --vulnerable --include-transitive
 {{/if}}
 {{#if has.playwright}}
 
@@ -393,6 +404,61 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $dir/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf "$dir/gitleaks.tar.gz" -C "$dir" gitleaks
           "$dir/gitleaks" git --redact --verbose --no-banner .
+{{/if}}
+{{#if has.sonar}}
+
+  # Sonar runs on pull requests and manual runs when the SONAR_TOKEN secret exists. The SONAR_HOST_URL variable selects a
+  # SonarQube Server (none: SonarQube Cloud, which also needs the SONAR_ORGANIZATION variable); SONAR_PROJECT_KEY is optional.
+  sonar:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # HAS_SONAR tells the steps whether the secret exists; the token itself reaches only the analysis step.
+    env:
+      HAS_SONAR: $\{{ secrets.SONAR_TOKEN != '' }}
+      SONAR_HOST_URL: $\{{ vars.SONAR_HOST_URL }}
+      SONAR_ORGANIZATION: $\{{ vars.SONAR_ORGANIZATION }}
+      SONAR_PROJECT_KEY: $\{{ vars.SONAR_PROJECT_KEY }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+    steps:
+      - name: Report a missing SONAR_TOKEN
+        if: env.HAS_SONAR != 'true'
+        run: echo "SONAR_TOKEN is not set; the Sonar analysis is skipped."
+
+      - uses: actions/checkout@v7
+        if: env.HAS_SONAR == 'true'
+        with:
+          # Sonar reads the git history for the new code and the blame.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: env.HAS_SONAR == 'true'
+        with:
+          global-json-file: global.json
+
+      # The SonarScanner for .NET of the tool manifest (.config/dotnet-tools.json) wraps a build: begin, build, end. It
+      # downloads its Java runtime from the server.
+      - name: Run the Sonar analysis
+        if: env.HAS_SONAR == 'true'
+        shell: bash
+        env:
+          SONAR_TOKEN: $\{{ secrets.SONAR_TOKEN }}
+        run: |
+          set -euo pipefail
+          dotnet tool restore
+          key="$SONAR_PROJECT_KEY"
+          [ -n "$key" ] || key={{cs.name}}
+          set -- /k:"$key" /d:sonar.token="$SONAR_TOKEN"
+          if [ -n "$SONAR_HOST_URL" ]; then
+            set -- "$@" /d:sonar.host.url="$SONAR_HOST_URL"
+          else
+            set -- "$@" /d:sonar.host.url=https://sonarcloud.io /o:"$SONAR_ORGANIZATION"
+          fi
+          dotnet sonarscanner begin "$@"
+          dotnet build --no-incremental
+          dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
 {{/if}}
 {{#if (or has.xray has.zephyrScale has.testrail)}}
 

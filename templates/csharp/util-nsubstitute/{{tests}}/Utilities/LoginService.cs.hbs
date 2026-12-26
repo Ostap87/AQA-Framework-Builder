@@ -1,0 +1,11 @@
+{{#if project.includeExamples}}
+namespace {{cs.name}}.Utilities;
+
+/// <summary>Checks a login against a user directory: a small helper with a dependency, tested with a substitute.</summary>
+public sealed class LoginService(IUserDirectory directory)
+{
+    /// <summary>True when the directory has the user and the password matches.</summary>
+    public bool CanLogIn(string username, string password) =>
+        directory.Find(username) is { } user && string.Equals(user.Password, password, StringComparison.Ordinal);
+}
+{{/if}}
