@@ -246,7 +246,7 @@ export function renderDotnetCi(report: DotnetCiReport): string[] {
     '',
     ...table(
       ['.NET', 'In the catalog', 'Released', 'End of life', 'Latest patch', 'Status'],
-      report.dotnetVersions.map((v) => [String(v.major), v.inCatalog ? 'yes' : 'no', v.releaseDate ?? '', v.eolFrom ?? '', v.latest ?? '', VERSION_STATUS[v.status]]),
+      report.dotnetVersions.map((v) => [String(v.major), v.inCatalog ? 'yes' : 'no', registryText(v.releaseDate), registryText(v.eolFrom), registryText(v.latest), VERSION_STATUS[v.status]]),
     ),
     ...(report.errors.length === 0 ? [] : ['Not checked this run:', '', ...report.errors.map((e) => `- ${registryText(e)}`), '']),
   ];
