@@ -1,0 +1,66 @@
+{
+  "language": "csharp",
+  "project": {
+    "name": "Cs Bdd Allure Selenium Single",
+    "artifactId": "cs-bdd-allure-selenium-single",
+    "groupId": "com.example",
+    "basePackage": "com.example.csbddallureseleniumsingle",
+    "version": "0.1.0",
+    "description": "Allure.Reqnroll on NUnit with Selenium WebDriver and RestSharp: the screenshot and page source of a failed scenario in the Allure results",
+    "environments": [
+      "dev",
+      "stage"
+    ],
+    "includeExamples": true
+  },
+  "structure": "single",
+  "choices": {
+    "build": [
+      "dotnet-10"
+    ],
+    "runner": [
+      "nunit"
+    ],
+    "approach": [
+      "reqnroll"
+    ],
+    "web": [
+      "selenium"
+    ],
+    "browsers": [],
+    "api": [
+      "restsharp"
+    ],
+    "assertions": [],
+    "data": [
+      "data-json"
+    ],
+    "config": [
+      "ms-configuration"
+    ],
+    "logging": [
+      "serilog"
+    ],
+    "reports": [
+      "allure-reqnroll"
+    ],
+    "patterns": [],
+    "vcs": [
+      "github"
+    ],
+    "ci": [
+      "github-actions"
+    ],
+    "quality": [],
+    "infrastructure": [],
+    "learning": [],
+    "mobile": []
+  },
+  "expect": {
+    "smokeTestsMin": 5,
+    "smokeTestsMax": 5,
+    "fullTestsMin": 16,
+    "fullTestsMax": 16,
+    "fullRunExceedsSmoke": true
+  }
+}
