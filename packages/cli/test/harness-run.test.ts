@@ -58,7 +58,8 @@ describe.skipIf(major === undefined && !process.env['CI'])('a run of the harness
     }
     // The modules the harness imports from the packages are the real ones, except for the generator CLI.
     for (const file of [
-      'generator/src/commands.ts', 'generator/src/python/checks.ts', 'cli/src/fs-catalog.ts', 'engine/src/versions.ts', 'cli/src/nuget-licence.ts',
+      'generator/src/commands.ts', 'generator/src/python/checks.ts', 'cli/src/fs-catalog.ts', 'engine/src/versions.ts', 'engine/src/nuget.ts',
+      'cli/src/nuget-licence.ts',
     ]) {
       const path = join(root, 'packages', file);
       mkdirSync(join(path, '..'), { recursive: true });
